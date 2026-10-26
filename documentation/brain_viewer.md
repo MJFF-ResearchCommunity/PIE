@@ -39,9 +39,8 @@ Four openly licensed participants, no PPMI access needed: about 220 MB of downlo
 plus a FastSurfer run for the 3-D structures.
 
 ```bash
-# once: viewer deps and frontend build (scripts/setup_imaging.sh clones FastSurfer into third_party/)
-venv_imaging/bin/python -m pip install -r pie/imaging/viewer/requirements.txt
-npm --prefix brain-viewer ci && npm --prefix brain-viewer run build
+# once: imaging environment, FastSurfer and the frontend build (pass "cpu" without an NVIDIA GPU)
+bash scripts/setup_imaging.sh
 
 # 1. fetch: download, verify SHA-256, derive display copies, write Imaging/examples/manifest.json
 venv_imaging/bin/python scripts/fetch_viewer_examples.py
@@ -116,13 +115,14 @@ From the repository root. `pie` is not installed into the environment; every
 `python -m pie...` command below must be run from the repo root.
 
 ```bash
-python3 -m venv venv_imaging                     # skip if the imaging env exists
-venv_imaging/bin/python -m pip install -r pie/imaging/viewer/requirements.txt
-npm --prefix brain-viewer ci                     # Node.js 18+ (Vite 6)
+bash scripts/setup_imaging.sh                    # needs uv; builds the frontend if Node.js 18+ is installed
 ```
 
-`requirements.txt`: fastapi, uvicorn, nibabel, numpy, scipy, scikit-image, SimpleITK,
-pandas, httpx (httpx is only for the API tests). The API needs no GPU. Rendering needs
+The imaging lock it installs includes the viewer's Python packages (fastapi, uvicorn, nibabel,
+numpy, scipy, scikit-image, SimpleITK, pandas, httpx; httpx is only for the API tests).
+`pie/imaging/viewer/requirements.txt` lists the same packages for running the viewer in another
+environment. The frontend needs Node.js 18+ (Vite 6): `npm --prefix brain-viewer ci && npm --prefix
+brain-viewer run build` if you install Node after the setup script. The API needs no GPU. Rendering needs
 WebGL2: a current Chrome/Chromium or Firefox with hardware acceleration.
 
 The `prepare_viewer_*` scripts additionally need `dcm2niix` at

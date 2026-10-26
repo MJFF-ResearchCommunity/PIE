@@ -65,10 +65,12 @@ The T1 run comes first: every other modality uses the subject's FastSurfer segme
 bash scripts/setup_imaging.sh          # or: bash scripts/setup_imaging.sh cpu   (default backend cu128)
 ```
 
-The script (needs [`uv`](https://docs.astral.sh/uv/)) clones FastSurfer into `third_party/FastSurfer`, creates a
-Python 3.12 `venv_imaging/` with FastSurfer's requirements (torch for the chosen backend, SimpleITK,
-scikit-image, MONAI, …) plus `dcm2niix pydicom nibabel pandas numpy neuroCombat scikit-learn dipy nilearn antspyx
-matplotlib pytest` and the modelling libraries, and tries `endgame-ml[tabular]`. Of those, DIPY is what the
+The script (needs [`uv`](https://docs.astral.sh/uv/)) clones FastSurfer at the validated commit into
+`third_party/FastSurfer`, creates a Python 3.12 `venv_imaging/` and installs `requirements-imaging.lock`
+(`requirements-imaging-cpu.lock` with `cpu`): the hash-pinned environment CI and `docker/Dockerfile` use, with
+FastSurfer's requirements (torch for the chosen backend, SimpleITK, scikit-image, MONAI, …) plus dcm2niix, pydicom,
+nibabel, neuroCombat, DIPY, nilearn, ANTsPy, TrUE-Net, the Brain Explorer backend and the modelling libraries
+(`requirements-imaging.in` lists them). With Node.js 18+ installed it also builds the Brain Explorer frontend. Of those, DIPY is what the
 diffusion fits need, scikit-image the DaTscan reconstruction and the NM template masks, and nilearn and ANTsPy the
 two optional deformable passes (`dwi_refine`, `nm_template`). The MNI target of the default registrations is
 bundled with PIE, so no template is downloaded.
@@ -935,7 +937,7 @@ Tyszka 2018) in the authors' MNI152NLin2009cAsym 1 mm projection, reduced to a d
 label, one-based, where that probability >= 0.25). Labels 1-16: `Pu Ca NAC EXA GPe GPi SNc RN SNr PBP VTA VeP HN
 HTH MN STH`. The JSON records source URL and SHA-256, file SHA-256, shape, affine, threshold, citation and the
 correction date (2026-09-15). The same directory holds the registration reference the atlas belongs to,
-`MNI152NLin2009cAsym_brain_2mm.nii.gz` + `.json` + `_LICENSE.txt`. `setup.py` ships all five files as package data.
+`MNI152NLin2009cAsym_brain_2mm.nii.gz` + `.json` + `_LICENSE.txt`. `pyproject.toml` ships all five files as package data.
 
 | Function | What it does |
 |---|---|
@@ -989,7 +991,7 @@ failure is not a scan exclusion. Tests: `tests/test_staging.py`, `tests/test_sta
 ## Using the IDPs in the PIE pipeline
 
 ```bash
-python pie/pipeline.py --data-dir PPMI --output-dir <output> \
+python -m pie.pipeline --data-dir PPMI --output-dir <output> \
     --target-column COHORT --imaging-features <derived>/fastsurfer_idps.csv
 ```
 

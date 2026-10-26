@@ -222,7 +222,7 @@ SELECTED = PROJECT_ROOT / "output" / "selected_train_data.csv"
 @pytest.mark.skipif(not SELECTED.exists(), reason="needs output/selected_*.csv from a PPMI pipeline run")
 def test_classification_pipeline():
     """Runs generate_report on the selected CSVs of an earlier real-data pipeline run."""
-    leakage = [l.strip() for l in (PROJECT_ROOT / "config" / "leakage_features.txt").read_text().splitlines() if l.strip()]
+    leakage = [l.strip() for l in (PROJECT_ROOT / "pie" / "leakage_features.txt").read_text().splitlines() if l.strip()]
     result = generate_report(train_csv_path=str(SELECTED), test_csv_path=str(PROJECT_ROOT / "output" / "selected_test_data.csv"),
                              use_feature_selection=False, target_column="COHORT", exclude_features=leakage,
                              tune_best_model=False, generate_plots=True, budget_time_minutes=30.0)

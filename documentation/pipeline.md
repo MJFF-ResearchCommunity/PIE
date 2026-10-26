@@ -29,7 +29,7 @@ Two rules hold throughout, because PPMI has several visits per participant:
 ## CLI
 
 ```bash
-python pie/pipeline.py --data-dir ./PPMI --output-dir output/pd_vs_hc --target-column COHORT \
+python -m pie.pipeline --data-dir ./PPMI --output-dir output/pd_vs_hc --target-column COHORT \
     --modalities "subject_characteristics motor_assessments non_motor_assessments" \
     --fs-method fdr --fs-param 0.05 --n-models 3 --tune --budget 60
 ```
@@ -39,7 +39,7 @@ python pie/pipeline.py --data-dir ./PPMI --output-dir output/pd_vs_hc --target-c
 | `--data-dir` | `./PPMI` | PPMI study-data download. Read only by stage 1. |
 | `--output-dir` | `output/pipeline_run` | Run directory; created if missing. |
 | `--target-column` | `COHORT` | Column to predict. Must hold class labels, as text or integer codes (0/1, 1/2/3); a continuous column stops stage 3 with `ValueError` (regression is out of scope). Only when it is `COHORT` does stage 1 drop rows without a valid cohort. |
-| `--leakage-features-path` | `config/leakage_features.txt` | Columns removed before selection and again before classification ([Leakage list](#leakage-list)). A path that does not exist logs a warning and the run continues with nothing removed. |
+| `--leakage-features-path` | `pie/leakage_features.txt` (ships with the package) | Columns removed before selection and again before classification ([Leakage list](#leakage-list)). A path that does not exist logs a warning and the run continues with nothing removed. |
 | `--modalities` | five core | Comma-, semicolon- or space-separated, case-insensitive, any of `KNOWN_MODALITIES`: the five core modalities (`subject_characteristics`, `medical_history`, `motor_assessments`, `non_motor_assessments`, `biospecimen`) and PIE-clean's extended folders (`study_enrollment`, `imaging`, `ppmi_online`, `remote_screening`, `found`, `roche_app`). Unknown names are dropped with a warning; if none is left, the five core modalities load. |
 | `--imaging-features` | none | CSV of imaging-derived phenotypes keyed by `PATNO`/`EVENT_ID` ([below](#imaging-features)). |
 | `--fs-method` | `fdr` | Any `FeatureSelector` method (`SUPPORTED_METHODS`); argparse rejects other names. The endgame methods need endgame installed. |
@@ -160,7 +160,7 @@ run_pipeline(
     data_dir="./PPMI",
     output_dir="output/pd_vs_hc",
     target_column="COHORT",
-    leakage_features_path="config/leakage_features.txt",   # required here, no default
+    leakage_features_path="pie/leakage_features.txt",   # required here, no default
     modalities=None,               # list; None -> ALL_MODALITIES
     fs_method="fdr",
     fs_param_value=0.05,
@@ -218,11 +218,11 @@ pd.read_csv(out / "selected_train_data.csv").columns.tolist()
 # ['motor_assessments_NP3TOT', 'PATNO', 'COHORT']      APPRDX removed as leakage, AGE not significant
 ```
 
-`python pie/pipeline.py --output-dir demo_run --skip-to classification` continues from there.
+`python -m pie.pipeline --output-dir demo_run --skip-to classification` continues from there.
 
 ## Leakage list
 
-`config/leakage_features.txt` holds one column name per line, matched exactly against the prefixed
+`pie/leakage_features.txt` holds one column name per line, matched exactly against the prefixed
 names stage 1 produces (`subject_characteristics_APPRDX`, not `APPRDX`). `config/constants.py`
 defines the same names as the Python list `LEAKAGE_FEATURES`. The list's `PATNO` and `EVENT_ID`
 entries are harmless: IDs and the target are handled explicitly and never removed by it.

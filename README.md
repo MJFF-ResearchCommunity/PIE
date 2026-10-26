@@ -32,31 +32,39 @@ impairment, with FastSurfer's caudate and putamen (OpenNeuro ds005892, CC0). See
 
 ## Installation
 
-PIE needs Python 3.10 or newer. The imaging layer pins FastSurfer's scientific stack, so it
-lives in a second environment.
+PIE needs Python 3.10 or newer. One command installs the tabular pipeline, statistics and
+experiment tools, with PIE-clean. That covers Quick starts 1–3:
 
 ```bash
-git clone https://github.com/MJFF-ResearchCommunity/PIE.git
-cd PIE
-python -m venv venv && source venv/bin/activate
-pip install -r requirements.txt     # includes PIE-clean
-pip install -e .
+pip install git+https://github.com/MJFF-ResearchCommunity/PIE.git
 ```
 
-Optional extras:
+Run it inside a virtual environment (`python -m venv pie-env && source pie-env/bin/activate`).
+Recent Linux distributions refuse `pip install` into the system Python.
+
+Imaging, fMRI and the Brain Explorer pin FastSurfer's scientific stack, so they run from a clone in
+a second environment. One script builds it:
 
 ```bash
-bash scripts/setup_imaging.sh        # imaging venv (venv_imaging) with FastSurfer; pass "cpu" without a GPU
-venv_imaging/bin/python -m pip install -r pie/imaging/viewer/requirements.txt   # Brain Explorer backend
-npm --prefix brain-viewer ci         # Brain Explorer frontend (Node.js 18+)
+git clone https://github.com/MJFF-ResearchCommunity/PIE.git && cd PIE
+bash scripts/setup_imaging.sh        # pass "cpu" on a machine without an NVIDIA GPU
 ```
 
+The script needs [uv](https://docs.astral.sh/uv/). It creates `venv_imaging` with the hash-pinned
+package versions PIE's imaging values were validated on (the same ones CI and the
+[container](docker/README.md) use). It also fetches the FastSurfer commit PIE was validated against
+and, if Node.js 18+ is installed, builds the Brain Explorer. Some imaging steps also call FSL,
+FreeSurfer, ANTs or MRtrix3. [Imaging setup](documentation/imaging.md#setup) lists which, and the
+container bundles them all.
+
+Working on PIE itself or running the walkthrough notebooks? In the clone, run
+`pip install -e ".[dev]"` instead of the first command. It adds pytest and JupyterLab.
 [Environments](documentation/README.md#environments) explains which layer runs where.
 
 ## PPMI data layout
 
-Download the study data and, if you need them, the image collections from LONI. Place them at the
-repository root. Both folders are gitignored.
+Download the study data and, if you need them, the image collections from LONI. Place them in the
+folder you run PIE from (the repository root if you cloned it). In a clone, both folders are gitignored.
 
 ```plaintext
 PIE/
@@ -79,7 +87,7 @@ PIE/
 ### 1. Run the tabular pipeline
 
 ```bash
-python pie/pipeline.py --data-dir ./PPMI --output-dir output/pd_vs_hc --target-column COHORT \
+python -m pie.pipeline --data-dir ./PPMI --output-dir output/pd_vs_hc --target-column COHORT \
     --fs-method fdr --fs-param 0.05 --n-models 3 --tune --budget 60
 ```
 
@@ -93,10 +101,10 @@ The split is stratified by class and grouped by `PATNO`, so no participant appea
 sides. Scaling, imputation, cross-validation folds and tuning folds all respect that split.
 
 Each stage writes its data file and an HTML report to `--output-dir`, and `pipeline_report.html`
-links them all. Before a real run, review `config/leakage_features.txt`. It lists the columns
+links them all. Before a real run, review `pie/leakage_features.txt`. It lists the columns
 that would leak the target (for example, the clinician's diagnosis when you are predicting
-`COHORT`), and the right list depends on your question. [Pipeline](documentation/pipeline.md)
-documents every flag and output.
+`COHORT`), and the right list depends on your question. To use your own, copy the file and pass
+`--leakage-features-path`. [Pipeline](documentation/pipeline.md) documents every flag and output.
 
 <p align="center">
   <img src="assets/screenshots/classification_report_leaderboard.png" width="90%" alt="Classification report: a leaderboard of 13 models scored on accuracy, AUC, recall, precision, F1, MCC and kappa, with the selected model highlighted">
@@ -161,7 +169,7 @@ venv_imaging/bin/python -m pie.imaging.run \
     --ppmi-dir PPMI --work-dir Imaging/derived \
     --loni-csv Imaging/MRI_First_Study_9_07_2026.csv --ida-metadata Imaging/MRI_First_Study_IDA_Metadata.zip
 
-python pie/pipeline.py --data-dir ./PPMI --imaging-features Imaging/derived/fastsurfer_idps.csv ...
+python -m pie.pipeline --data-dir ./PPMI --imaging-features Imaging/derived/fastsurfer_idps.csv ...
 ```
 
 Diffusion, neuromelanin and DaTscan have their own runners, described in

@@ -1,7 +1,7 @@
 # DataLoader (`pie_clean.DataLoader`)
 
 `DataLoader` lives in the companion package **PIE-clean** (`pie_clean`), not in this repository. PIE
-installs it from `requirements.txt` (`pie-clean @ git+https://github.com/MJFF-ResearchCommunity/PIE-clean@main`)
+installs it as a dependency (`pie-clean @ git+https://github.com/MJFF-ResearchCommunity/PIE-clean@main`)
 and calls it in step 1 of the [pipeline](pipeline.md). This page covers what PIE relies on; the
 per-modality loaders are documented in
 [PIE-clean/documentation](https://github.com/MJFF-ResearchCommunity/PIE-clean/tree/main/documentation).

@@ -6,11 +6,11 @@ cd "$PIE_VIEWER_ROOT"
 PIE_VIEWER_PYTHON="${PIE_VIEWER_PYTHON:-$PIE_VIEWER_ROOT/venv_imaging/bin/python}"
 
 if [[ ! -x "$PIE_VIEWER_PYTHON" ]]; then
-  echo "Create venv_imaging first (see documentation/brain_viewer.md), or set PIE_VIEWER_PYTHON."
+  echo "Create venv_imaging first: bash scripts/setup_imaging.sh (or set PIE_VIEWER_PYTHON)."
   exit 1
 fi
 if ! "$PIE_VIEWER_PYTHON" -c 'import fastapi, uvicorn, nibabel, numpy, scipy, pandas, skimage, SimpleITK' 2>/dev/null; then
-  echo "Install viewer dependencies: $PIE_VIEWER_PYTHON -m pip install -r pie/imaging/viewer/requirements.txt"
+  echo "Install viewer dependencies: bash scripts/setup_imaging.sh (or pip install -r pie/imaging/viewer/requirements.txt into $PIE_VIEWER_PYTHON)"
   exit 1
 fi
 if [[ ! -d brain-viewer/node_modules ]]; then

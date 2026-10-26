@@ -69,7 +69,7 @@ An empty table gets `summary_stats = {"shape": (0, 0), "info": "Empty DataFrame"
 - Every non-key column is renamed `<modality>_<column>`, or `<modality>_<table>_<column>` for nested
   tables (`medical_history_Vital_Signs_SYSSUP`). Prefixing everything means the same PPMI variable
   name in two forms can never collide, and a column's origin is visible in every downstream report.
-  Leakage lists (`config/leakage_features.txt`) use these prefixed names.
+  Leakage lists (`pie/leakage_features.txt`) use these prefixed names.
 - `PATNO` is cast to `str`.
 - Tables without both `PATNO` and `EVENT_ID` are skipped with a warning.
 - Duplicate `PATNO`/`EVENT_ID` rows within one table are collapsed to the first non-null value per

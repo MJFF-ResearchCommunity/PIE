@@ -42,18 +42,24 @@ FastSurfer's torch/numpy requirements), so they live in separate environments.
 
 | Environment | Used for | Create |
 |---|---|---|
-| Tabular (Python ≥ 3.10) | `pipeline`, `pie_clean`, `pie.stats`, `pie.experiment` | `pip install -r requirements.txt && pip install -e .` |
-| `venv_imaging` (Python 3.12) | `pie.imaging`, fMRI, Brain Explorer backend, `pie.experiment` | `bash scripts/setup_imaging.sh [cu128\|cpu]`, then `venv_imaging/bin/python -m pip install -r pie/imaging/viewer/requirements.txt` for the viewer |
-| Node | Brain Explorer frontend | `npm --prefix brain-viewer ci` |
+| Tabular (Python ≥ 3.10) | `pipeline`, `pie_clean`, `pie.stats`, `pie.experiment` | `pip install git+https://github.com/MJFF-ResearchCommunity/PIE.git`, or `pip install -e ".[dev]"` in a clone (adds pytest and JupyterLab) |
+| `venv_imaging` (Python 3.12) | `pie.imaging`, fMRI, Brain Explorer backend, `pie.experiment` | `bash scripts/setup_imaging.sh [cu128\|cpu]` in a clone |
+| Node 18+ | Brain Explorer frontend | built by `setup_imaging.sh` when Node is installed; by hand, `npm --prefix brain-viewer ci && npm --prefix brain-viewer run build` |
 
-Python ≥ 3.10 is the floor because `endgame-ml` requires it. `setup.py` still says 3.8, but
-that isn't enough to run the classifier.
+`pyproject.toml` declares the tabular environment, PIE-clean included. Python ≥ 3.10 is the floor because
+`endgame-ml` requires it.
+
+`setup_imaging.sh` installs `requirements-imaging.lock` (`requirements-imaging-cpu.lock` with `cpu`), the hash-pinned
+environment that CI and [`docker/Dockerfile`](../docker/Dockerfile) also install, so a new `venv_imaging` holds the
+package versions that produced PIE's validated imaging values. It covers the Brain Explorer backend too. Re-running it
+brings an existing `venv_imaging` back to the lock's versions and leaves anything else installed there alone.
+`pie` itself is not installed into `venv_imaging`: run `venv_imaging/bin/python -m pie...` from the repository root.
 
 `pie.stats` pulls in `pingouin`, `scikit-posthocs` and `lifelines` only in the functions that
-use them. lifelines 0.30 requires pandas < 3, so it lives in the general environment (`venv_py311`), never in
+use them. lifelines 0.30 requires pandas < 3, so it lives in the tabular environment, never in
 `venv_imaging`, whose pandas 3.0.3 produced the validated imaging values; installing it there would downgrade pandas.
-Run survival analyses (and `tests/test_stats_survive.py`) in `venv_py311`. They are in `requirements.txt`, but if you install PIE any other way, the posthoc,
-partial-correlation and survival functions raise `ModuleNotFoundError` until you install them.
+Run survival analyses (and `tests/test_stats_survive.py`) in the tabular environment. In `venv_imaging` the survival
+functions raise `ModuleNotFoundError`.
 
 ## Tests
 

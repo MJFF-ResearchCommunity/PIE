@@ -8,7 +8,7 @@ import shutil
 
 import pytest
 
-# pie-clean (requirements.txt, git main) is outside the imaging environment, and these modules import it at the top
+# pie-clean (a PIE dependency, git main) is outside the imaging environment, and these modules import it at the top
 if importlib.util.find_spec("pie_clean") is None:
     collect_ignore = ["test_data_loader.py", "test_data_reducer.py", "test_from_fs.py", "test_pie_clean.py",
                       "test_pipeline.py"]

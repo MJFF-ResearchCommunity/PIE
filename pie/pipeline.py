@@ -652,7 +652,7 @@ if __name__ == "__main__":
     parser.add_argument('--data-dir', type=str, default='./PPMI', help='Path to raw PPMI data directory.')
     parser.add_argument('--output-dir', type=str, default='output/pipeline_run', help='Directory to save all pipeline outputs and reports.')
     parser.add_argument('--target-column', type=str, default='COHORT', help='Name of the target variable.')
-    parser.add_argument('--leakage-features-path', type=str, default='config/leakage_features.txt', help='Path to a file containing features to exclude to prevent data leakage.')
+    parser.add_argument('--leakage-features-path', type=str, default=str(Path(__file__).with_name('leakage_features.txt')), help="Path to a file containing features to exclude to prevent data leakage. Default: PIE's list for predicting COHORT (pie/leakage_features.txt).")
     parser.add_argument('--modalities', type=str, default='', help='Comma/space-separated list of modalities to include. Default: the five core modalities. Options: ' + ', '.join(KNOWN_MODALITIES))
     parser.add_argument('--imaging-features', type=str, default=None, help='Optional CSV of imaging-derived phenotypes keyed by PATNO/EVENT_ID (see pie/imaging/run.py) to add as the "imaging" modality.')
     

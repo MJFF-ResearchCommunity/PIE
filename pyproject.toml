@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "parkinsons-insight-engine"
+version = "0.0.1"
+description = "A data preprocessing and analysis pipeline for Parkinson's research (PIE)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"  # endgame-ml requires 3.10+
+authors = [
+    {name = "Cameron Hamilton", email = "cameron@allianceai.co"},
+    {name = "Victoria Catterson"},
+    {name = "the Data Modality and Methodology Task Force"},
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+# The imaging layer is not here: it runs in its own environment, pinned by requirements-imaging.lock
+# (scripts/setup_imaging.sh), because FastSurfer pins torch and PIE's imaging values were validated on pandas 3,
+# which lifelines (below) does not allow.
+dependencies = [
+    # First stages of data processing. PyPI refuses direct URL dependencies, so publishing PIE there needs
+    # pie-clean on PyPI first.
+    "pie-clean @ git+https://github.com/MJFF-ResearchCommunity/PIE-clean@v0.2",
+    # Core data and ML
+    "numpy>=1.21.2",
+    "pandas>=1.3.3,<3",  # lifelines 0.30.1+ requires pandas < 3; without this, pip pairs pandas 3 with 0.30.0
+    "scikit-learn>=0.24.2",
+    # Classical statistics
+    "statsmodels>=0.14.0",
+    "pingouin>=0.5.0",
+    "scikit-posthocs>=0.9.0",
+    "lifelines>=0.27.0",
+    # Automated ML and model interpretation
+    "endgame-ml[tabular]>=1.1.0",
+    "pyarrow",  # endgame converts polars frames to pandas (create_interactions) without declaring it
+    "shap>=0.41.0",
+    # Visualization
+    "matplotlib>=3.4.3",
+    "seaborn>=0.11.2",
+    "plotly>=5.3.1",
+    # System utilities
+    "psutil>=5.8.0",
+]
+
+[project.optional-dependencies]
+# Tests and the walkthrough notebooks
+dev = ["pytest>=6.2.5", "httpx>=0.27", "jupyterlab>=4.3.5"]
+
+[project.urls]
+Homepage = "https://github.com/MJFF-ResearchCommunity/PIE"
+Documentation = "https://github.com/MJFF-ResearchCommunity/PIE/blob/main/documentation/README.md"
+
+[tool.setuptools.packages.find]
+include = ["pie*"]
+
+[tool.setuptools.package-data]
+pie = ["leakage_features.txt"]
+"pie.imaging" = ["data/atlases/*"]
+"pie.imaging.viewer" = ["atlas.tsv", "ATLAS_NOTICE.md"]

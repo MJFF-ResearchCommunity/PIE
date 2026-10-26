@@ -36,7 +36,7 @@ from pie.stats import welch_ttest, adjust_pvalues
   makes p-values too small. Reduce to one row per `PATNO` first, or use the mixed model.
 - **Optional dependencies are imported inside the function.** `partial_correlation`
   needs `pingouin`, `dunn_posthoc` needs `scikit-posthocs`, and the survival functions that
-  fit KM, Cox or AFT models need `lifelines`. All three are in `requirements.txt`. Without them, `import pie.stats`
+  fit KM, Cox or AFT models need `lifelines`. All three are PIE dependencies, absent only from `venv_imaging`. Without them, `import pie.stats`
   still works and only those calls raise `ModuleNotFoundError`.
 - **Fixed thresholds.** The `reject` flags in `tukey_hsd`, `dunn_posthoc`, the
   `violates_ph` flag in `cox_regression` and the `missingness_report` interpretation all use
@@ -727,5 +727,5 @@ venv_py311/bin/python -m pytest tests/test_stats_*.py -q
 ```
 
 The survival, `partial_correlation` and `dunn_posthoc` tests need `lifelines`, `pingouin` and
-`scikit-posthocs` (`pip install -r requirements.txt`). Without them those tests fail on import
+`scikit-posthocs`, which the tabular environment has and `venv_imaging` does not. Without them those tests fail on import
 and the rest pass.

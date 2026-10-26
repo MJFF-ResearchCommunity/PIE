@@ -8,7 +8,7 @@ Stage 4 of the [pipeline](pipeline.md). Two layers:
 | `classifier.py` | `Classifier`: the engine. Model catalog, cross-validated comparison, tuning, held-out evaluation, prediction, persistence, and wrappers over endgame-ml (AutoML, ensembles, calibration, explanation). |
 
 The engine is [endgame-ml](https://pypi.org/project/endgame-ml/) (`endgame-ml[tabular]>=1.1.0` in
-`requirements.txt`) with scikit-learn fallbacks. PyCaret is no longer used. Method names and many
+`pyproject.toml`) with scikit-learn fallbacks. PyCaret is no longer used. Method names and many
 arguments keep PyCaret's signatures so older scripts still run; arguments listed as *ignored* below
 are accepted and have no effect.
 
@@ -108,7 +108,7 @@ with those names (`auc.png`, `pr.png`, `learning.png`, `umap_visualization.png`,
 ```bash
 python pie/classification_report.py \
     --train-csv-path output/run/selected_train_data.csv --test-csv-path output/run/selected_test_data.csv \
-    --target-column COHORT --exclude-features-file config/leakage_features.txt \
+    --target-column COHORT --exclude-features-file pie/leakage_features.txt \
     --output-dir output/run/classification --generate-plots --tune-best-model
 ```
 
