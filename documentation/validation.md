@@ -52,7 +52,7 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | DWI | Nigral FA/MD (single-shell tensor) | **Exploratory** | Pre-registered PPMI 2.0 re-test failed: AUROC 0.574 (0.495–0.652); MD ρ −0.01 vs PPMI's hand-drawn ROIs | — |
 | DWI | Single-shell free water | Quarantined | Age r +0.02; PD vs HC AUROC 0.50; ill-posed on one shell | — |
 | DWI | Multi-shell posterior-SN free water (`dwisf_*`) | **Failed** (31 Oct) | Prodromal DaT-deficient vs DaT-normal AUROC 0.483 [0.418, 0.545] (146 / 239); PD vs DaT-normal prodromal 0.532 [0.476, 0.585]; ρ with SBR +0.04; age ρ +0.11 | Not used for prediction; the SAA follow-on was gated and did not run; QSIPrep agreement still pre-registered |
-| FLAIR | WMH volume, TrUE-Net | **In validation** | Preprocessing agreement on 60 FLAIRs: Dice 0.872, volume ICC 0.984 | Accuracy vs manual labels; biology on PPMI |
+| FLAIR | WMH volume, TrUE-Net | **Exploratory** (G2 failed, 11 Nov) | Age partial ρ 0.337 [0.288, 0.386] against a 0.35 bar (n 1,227); vascular-risk ρ 0.067 [0.014, 0.124] passed; FastSurfer's T1 WM-hypointensity volume tracks age better (0.477). Preprocessing agreement on 60 FLAIRs: Dice 0.872, volume ICC 0.984 | G1 accuracy vs manual labels (runner written; data not yet downloaded) |
 | FLAIR | WMH volume, threshold method | Exploratory (superseded) | Age ρ 0.18 | — |
 | rs-fMRI | fMRIPrep + XCP-D connectivity | **Not yet validated** | No real-data run since the October fixes | Pre-registered plan (below) |
 | PET | AV-133 striatal SBR | **Validated, with limits** | vs all three PPMI pipelines: posterior putamen r 0.92–0.97; caudate r 0.79–0.95 with a fixed offset; no partial-volume correction | Remaining scans |
@@ -191,10 +191,22 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
   - volume r 0.991, ICC 0.984;
   - FastSurfer preprocessing gives volumes about 10 % smaller.
 
-  The cohort run is in progress.
-- **Pre-registered test** ([preregistration_flair_wmh.md](preregistration_flair_wmh.md), frozen 15 Oct; caveat: whether the distributed `mwsc` weights saw the challenge test set is not yet confirmed):
-  - accuracy against manual WMH labels on the public MICCAI WMH 2017 challenge test set, which is independent of TrUE-Net's training data;
-  - associations with age and vascular risk in PPMI.
+- **Pre-registered test** ([preregistration_flair_wmh.md](preregistration_flair_wmh.md), frozen 15 Oct). Validation needs G1 and
+  both parts of G2.
+  - **G2, PPMI biology: failed (run once, 11 Nov).** 1,340 participants with a FLAIR, 1,227 analysed: 3 processing
+    errors, 106 FLAIR QC failures, 4 without age, sex or cohort. Partial Spearman ρ, adjusted for sex, eTIV, FLAIR batch
+    and cohort:
+    - **G2a, age: ρ 0.337 [0.288, 0.386]. Fail** (bar ρ ≥ 0.35 with CI lower bound > 0.18; the bound passed).
+    - **G2b, vascular-risk count (also adjusted for age): ρ 0.067 [0.014, 0.124], n 1,214. Pass.**
+    - Reported without a gate: FastSurfer's T1-based `vol_WM_hypointensities` against age 0.477 [0.433, 0.521] in the
+      same participants. TrUE-Net against age by cohort: HC 0.468 (n 138), PD 0.373 (443), prodromal 0.261 (629). 2D
+      FLAIR 0.448 (432), 3D 0.256 (795). Periventricular 0.348, deep 0.160. Hypertension 0.116, diabetes 0.056,
+      hyperlipidaemia −0.021, systolic BP 0.087, ever-smoking −0.007 (n 427), G2b in 3D only 0.093.
+  - **Consequence.** TrUE-Net WMH stays **Exploratory** whatever G1 shows, and FastSurfer `vol_WM_hypointensities`
+    stays PIE's vascular covariate.
+  - **G1, accuracy against manual labels on the MICCAI WMH 2017 test set:** runner written 11 Nov, before any challenge
+    file was downloaded. Not yet run. Caveat: whether the distributed `mwsc` weights saw the test set is not
+    confirmed.
 
 ### Resting-state fMRI
 
@@ -246,7 +258,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_dwi_fw.md](preregistration_dwi_fw.md) | Posterior-SN free water, prodromal DaT contrast (+ PD secondaries) | Run 31 Oct: **failed** (0.483 [0.418, 0.545]) |
 | [preregistration_dwi_fw_saa.md](preregistration_dwi_fw_saa.md) | Posterior-SN free water vs CSF SAA, paper's clinical cohort | Frozen 30 Oct (Amendment 1 before the run); not run: gated on the DaT test |
 | [preregistration_dwi_qsiprep.md](preregistration_dwi_qsiprep.md) | PIE vs QSIPrep free-water agreement | Frozen 15 Oct; runs after the FW run |
-| [preregistration_flair_wmh.md](preregistration_flair_wmh.md) | TrUE-Net WMH accuracy (MICCAI 2017 test set) and PPMI biology | Frozen 15 Oct; awaiting the test-set download and G1 runner; weights caveat open |
+| [preregistration_flair_wmh.md](preregistration_flair_wmh.md) | TrUE-Net WMH accuracy (MICCAI 2017 test set) and PPMI biology | G2 run 11 Nov: **failed** (age ρ 0.337 vs 0.35; vascular passed). G1 runner written; awaiting the test-set download; weights caveat open |
 | [preregistration_fmri.md](preregistration_fmri.md) | rs-fMRI throughput, motion (QC-FC), reliability, per protocol | Frozen 15 Oct; awaiting the PPMI-1 census and the run step |
 | [preregistration_t1_surfaces.md](preregistration_t1_surfaces.md) | Cortical thickness vs PPMI FS7, repeatability, age; T1 QC vs MRIQC | Frozen 15 Oct; runs after Ch4 |
 | [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s |
@@ -261,6 +273,9 @@ script hashes, before its data are processed.
 Newest first.
 
 - **2026-11-11**
+  - **FLAIR WMH G2 failed** (run once): age partial ρ 0.337 [0.288, 0.386] against a 0.35 bar; vascular-risk ρ 0.067
+    [0.014, 0.124] passed. TrUE-Net WMH stays Exploratory; FastSurfer's T1 WM-hypointensity volume (age ρ 0.477) stays
+    the vascular covariate. G1 runner written before any challenge file was downloaded.
   - TrUE-Net PPMI cohort resumed after an 11-day pause (880 of 938). The 6 jobs in flight timed out and are re-run.
   - Cortical thickness: `select` ran as frozen (473 scans: 165 HC, 29 same-day pairs, 250 seeded baseline scans).
     The first attempt failed on a `nu.mgz` that the eTIV stage deletes. `fastsurfer.surfaces` now rebuilds it, a
