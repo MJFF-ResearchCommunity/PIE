@@ -265,11 +265,16 @@ Newest first.
   - Cortical thickness: `select` ran as frozen (473 scans: 165 HC, 29 same-day pairs, 250 seeded baseline scans).
     The first attempt failed on a `nu.mgz` that the eTIV stage deletes. `fastsurfer.surfaces` now rebuilds it, a
     deviation logged before any thickness value existed, and the run restarted.
-  - **Data integrity:** 152 of 2,922 FastSurfer subjects hold another subject's `aseg.auto_noCCseg.mgz`, written by
-    asynchronous saves in FastSurfer's multi-subject mode (header and voxel match to the other subject). `mask.mgz`,
-    `orig.mgz` and the segmentation itself are consistent everywhere. In all 152, `orig_nu.mgz` was written after the stray file, so
-    N4 used the other subject's segmentation. `orig_nu` feeds the partial-volume-corrected stats and eTIV, so these
-    subjects' validated T1 measures may be affected. Impact not yet measured; repair pending.
+  - **Data integrity:** 152 of 2,922 FastSurfer subjects held another subject's `aseg.auto_noCCseg.mgz`.
+    - **Cause.** A bug in FastSurfer's multi-subject `run_prediction.py` (pinned d0d7d39): the subject loop reassigns
+      `aseg_name`, so each batch's later asegs were saved into its first subject's folder.
+    - **Census by voxel content.** Exactly these 152; no mask differs. `orig.mgz` and the segmentation are consistent
+      everywhere.
+    - **Consequence.** In all 152, N4 (`orig_nu.mgz`) ran on the wrong aseg. `orig_nu` feeds the partial-volume-corrected
+      stats, eTIV, TrUE-Net's FastSurfer preparation (67 participants) and `embed`/`cnn`.
+    - **Fix.** `complete_segmentation` now keeps a mask or aseg only if it equals the derivation from the subject's own
+      segmentation. Being repaired with `scripts/repair_aseg_swap.py` (old files backed up). One subject so far: volumes
+      changed by a median 0.04 % (max 0.6 %). The impact across all 152 will be reported here.
 - **2026-10-31**
   - DWI multi-shell posterior-SN free water failed its pre-registered prodromal DaT test: AUROC 0.483 [0.418, 0.545]
     (146 / 239). PD vs DaT-normal prodromal 0.532. The SAA follow-on was gated and did not run.

@@ -658,6 +658,30 @@ def test_surface_stream_rebuilds_nu_that_the_etiv_stage_deleted(tmp_path, monkey
     assert [c[0] for c in calls[1:]] == [calls[1][0]] * 2 and calls[1][0].endswith("recon-surf.sh")   # FRESH: untouched
 
 
+def test_complete_segmentation_replaces_another_scans_aseg(tmp_path):
+    # 11 Nov 2026: FastSurfer's multi-subject mode left 152 of 2,922 subjects with another scan's aseg.auto_noCCseg.mgz
+    import nibabel as nib
+    from pie.imaging import fastsurfer
+    seg = np.zeros((32, 32, 32), np.int16)
+    seg[6:26, 6:26, 6:26], seg[10:22, 10:16, 10:22], seg[10:22, 16:22, 10:22] = 1002, 2, 41
+    seg[6:26, 16:26, 6:26][seg[6:26, 16:26, 6:26] == 1002] = 2002
+    mri = tmp_path / "S1" / "mri"
+    mri.mkdir(parents=True)
+    nib.save(nib.MGHImage(seg, np.eye(4)), mri / "aparc.DKTatlas+aseg.deep.mgz")
+    assert fastsurfer.complete_segmentation(tmp_path, "S1")
+    mask, aseg = (np.asarray(nib.load(mri / f).dataobj) for f in ("mask.mgz", "aseg.auto_noCCseg.mgz"))
+    assert set(np.unique(aseg)) == {0, 2, 3, 41, 42} and mask.any()
+    t = (mri / "mask.mgz").stat().st_mtime_ns
+    shifted = np.eye(4)
+    shifted[:3, 3] = 4.0
+    nib.save(nib.MGHImage(np.roll(aseg, 3, axis=0), shifted), mri / "aseg.auto_noCCseg.mgz")   # another scan's file
+    assert fastsurfer.complete_segmentation(tmp_path, "S1")
+    fixed = nib.load(mri / "aseg.auto_noCCseg.mgz")
+    assert np.array_equal(np.asarray(fixed.dataobj), aseg) and np.allclose(fixed.affine, np.eye(4))
+    assert (mri / "mask.mgz").stat().st_mtime_ns == t                                       # a matching file is kept
+    assert not list(mri.glob(".tmp*"))
+
+
 def test_assembly_reads_nm_template_features_with_their_own_qc(tmp_path):
     _idps(tmp_path)
     (tmp_path / "nm").mkdir()

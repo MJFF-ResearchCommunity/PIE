@@ -159,8 +159,20 @@ as such, and the frozen analysis is reported beside it.
   - **Records.** New `fastsurfer.py` sha256: `422621a4bdb62f1554e7c6893c2599553b0d607f505be418f3b5753bda38520f`. No
     scan had produced `?h.aparc.stats`. The attempt-1 error list is kept as `surfaces_errors.attempt1_nu_missing.csv`
     in the output folder, and `run` restarted with the frozen command.
-- **2026-11-11, open, decided before any thickness value: 29 of the 473 scans carry another subject's
-  `aseg.auto_noCCseg.mgz`.**
+- **2026-11-11, decided before any thickness value (user): 29 of the 473 scans carried another subject's
+  `aseg.auto_noCCseg.mgz`. They are repaired and run in pass 2, before `analyse`.**
+  - **Cause.** A bug in FastSurfer's multi-subject `run_prediction.py` (pinned d0d7d39): the subject loop reassigns
+    `aseg_name`. After a batch's first subject, every aseg is saved into that subject's folder. It ends with the
+    batch's last aseg, and the others get none; PIE's `complete_segmentation` derived those, correctly.
+  - **Census by voxel content, all 2,922 subjects.** Exactly the 152 the header check found; no mask differs. Every
+    other subject's files equal the derivation exactly.
+  - **Repair** (`scripts/repair_aseg_swap.py`). The aseg is rederived and N4, the stats and the Talairach registration
+    are recomputed in a scratch copy with PIE's own functions. The old files are backed up, then the new ones
+    installed, the aseg last.
+  - **Prevention.** `complete_segmentation` now keeps an existing mask or aseg only if it equals the derivation. `surfaces` is
+    unchanged; `fastsurfer.py` sha256 now `598580d366d517cb0360f36a6420f7d2bf6f66b28f6273976c5288a0bdbbf723`.
+  - **Pass 2.** It re-runs the frozen `run` command after pass 1 and the repair; finished scans are skipped. Pass 1's
+    error list is kept as `surfaces_errors.pass1.csv`.
   - **Finding.** The 37th failure was FastSurfer's corpus-callosum step refusing a segmentation not aligned with
     `orig.mgz`. Across all 2,922 FastSurfer subjects, 152 hold another subject's file. The headers match exactly, and
     the voxel Dice with that subject's segmentation is 1.0. In 142 of the 152, both subjects were segmented within
@@ -196,3 +208,4 @@ PYTHONPATH=. venv_imaging/bin/python $S analyse --out $O         # -> $O/t1_surf
 | 2026-10-15 | Draft | Script, test and synthetic dry run (median CCC 0.90, same-day ICC 0.94, HC age r −0.42, all on fake data). Counts above from identifiers and labels |
 | 2026-10-15 | **Frozen** | Gates as above, approved. sha256: `analyse_t1_surfaces.py` `6b222ef6cbcad7ace78f59460193866a11763261b029cdc0e34996851672040b`; `fastsurfer.py` `fb5fb32af9006426934a097d414e90d2fa04182edef42878123654fad76ace07`. No thickness value exists |
 | 2026-11-11 | `select`, `run` started | Both sha256 re-checked: unchanged. `select`: 1,283 baseline scans (165 HC), 29 same-day pairs, 473 scans to run, as at the freeze. `run` started with the frozen command (4 workers × 2 threads) after the TrUE-Net cohort pass, under a 24 GB memory cap. Its wrapper stops the run if the NVMe falls below 10 GB free; a stopped scan's leftovers are cleared and it is redone on the next call (scheduling only). No thickness value read |
+| 2026-11-11 | `run` restarted; pass 2 queued | Attempt 1 stopped after 37 scans (36 missing `nu.mgz`, 1 misfiled aseg; see Deviations). Restarted with the fix. First scans: 1.6–1.9 h each at 4 workers × 2 threads, so about a week for 473, not the estimated 3 days; about 220 MB each, about 105 GB in all. Pass 2 queued after pass 1 and the aseg repair. No thickness value read |

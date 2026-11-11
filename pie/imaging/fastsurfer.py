@@ -148,12 +148,29 @@ def segment_batch(niftis, subjects_dir, threads=4, device="cuda", batch=4, fasts
     return [n.name.removesuffix("_T1w.nii.gz") for n in todo if (sd / n.name.removesuffix("_T1w.nii.gz") / SEG_FILE).exists()]
 
 
-def complete_segmentation(subjects_dir, sid, fastsurfer_home=FASTSURFER_HOME):
-    """Derive mri/mask.mgz and mri/aseg.auto_noCCseg.mgz from the saved aparc.DKTatlas+aseg segmentation,
-    exactly as FastSurfer's run_prediction does (its multi-subject mode saves them asynchronously and
-    can drop them). Idempotent; returns True if both files exist afterwards."""
+def derive_mask_aseg(seg_img, fastsurfer_home=FASTSURFER_HOME):
+    """(mask, aseg) uint8 arrays from an aparc.DKTatlas+aseg segmentation, exactly as FastSurfer's run_prediction
+    derives mask.mgz and aseg.auto_noCCseg.mgz."""
     import sys
 
+    import numpy as np
+
+    if str(fastsurfer_home) not in sys.path:
+        sys.path.insert(0, str(fastsurfer_home))
+    from FastSurferCNN import reduce_to_aseg as rta
+
+    pred = np.asarray(seg_img.dataobj).astype(np.int16)
+    bm = rta.create_mask(pred.copy(), 5, 4)
+    aseg = rta.reduce_to_aseg(pred)
+    aseg[bm == 0] = 0
+    return bm.astype(np.uint8), rta.flip_wm_islands(aseg).astype(np.uint8)
+
+
+def complete_segmentation(subjects_dir, sid, fastsurfer_home=FASTSURFER_HOME):
+    """Derive mri/mask.mgz and mri/aseg.auto_noCCseg.mgz from the saved aparc.DKTatlas+aseg segmentation,
+    exactly as FastSurfer's run_prediction does. Its multi-subject mode saves them asynchronously: it can drop them,
+    and it wrote another scan's aseg into 152 of 2,922 PIE subjects (found 11 Nov 2026). An existing file is kept only
+    if it equals the derivation (data and affine). Idempotent; returns True if both files exist afterwards."""
     import nibabel as nib
     import numpy as np
 
@@ -161,22 +178,16 @@ def complete_segmentation(subjects_dir, sid, fastsurfer_home=FASTSURFER_HOME):
     seg = mri / "aparc.DKTatlas+aseg.deep.mgz"
     if not seg.exists():
         return False
-    if (mri / "mask.mgz").exists() and (mri / "aseg.auto_noCCseg.mgz").exists():
-        return True
-    if str(fastsurfer_home) not in sys.path:
-        sys.path.insert(0, str(fastsurfer_home))
-    from FastSurferCNN import reduce_to_aseg as rta
-
     img = nib.load(seg)
-    pred = np.asarray(img.dataobj).astype(np.int16)
-    bm = rta.create_mask(pred.copy(), 5, 4)
-    if not (mri / "mask.mgz").exists():
-        nib.save(nib.MGHImage(bm.astype(np.uint8), img.affine, img.header), mri / "mask.mgz")
-    if not (mri / "aseg.auto_noCCseg.mgz").exists():
-        aseg = rta.reduce_to_aseg(pred)
-        aseg[bm == 0] = 0
-        aseg = rta.flip_wm_islands(aseg)
-        nib.save(nib.MGHImage(aseg.astype(np.uint8), img.affine, img.header), mri / "aseg.auto_noCCseg.mgz")
+    for name, arr in zip(("mask.mgz", "aseg.auto_noCCseg.mgz"), derive_mask_aseg(img, fastsurfer_home)):
+        f = mri / name
+        if f.exists():
+            old = nib.load(f)
+            if np.allclose(old.affine, img.affine) and np.array_equal(np.asarray(old.dataobj), arr):
+                continue
+        tmp = mri / f".tmp.{name}"
+        nib.save(nib.MGHImage(arr, img.affine, img.header), tmp)
+        tmp.replace(f)                          # atomic: a reader never sees a half-written file
     return True
 
 
