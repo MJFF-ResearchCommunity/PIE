@@ -10,6 +10,7 @@ batch's last aseg, the others get none (``fastsurfer.complete_segmentation`` der
            functions; back the old files up; install the new ones, aseg last (until it is replaced the surface
            stream's alignment check refuses the subject, so no run reads a half-repaired subject)
   impact   old vs new volumes and eTIV (aggregates only)
+  idps     rebuild fastsurfer_idps.csv; flair / embed  drop the rows built on a repaired subject (backed up first)
 
 Identifiers stay in --out, outside the repository.
 """
@@ -77,6 +78,7 @@ def _repair_one(job):
             (live / rel).unlink(missing_ok=True)
         for rel in new + ["mri/aseg.auto_noCCseg.mgz"]:             # aseg last; each file replaced atomically
             tmp = (live / rel).with_name(f".repair.{Path(rel).name}")
+            tmp.parent.mkdir(parents=True, exist_ok=True)               # no transforms/ in subjects never run --etiv
             tmp.unlink(missing_ok=True)
             shutil.copy2(scratch / rel, tmp, follow_symlinks=False)
             os.replace(tmp, live / rel)
@@ -176,8 +178,10 @@ def flair(out):
     """Drop TrUE-Net rows built on a repaired subject (their orig_nu changed), so the frozen FLAIR command redoes them."""
     f = FS.parent / "flair_truenet_fs" / "flair_features.csv"
     backup = f.with_name("flair_features.pre_20261111.csv")
-    if not backup.exists():
-        shutil.copy2(f, backup)
+    if backup.exists():                                         # a second pass would drop the rows already redone
+        print(f"flair: {backup.name} exists, rows already dropped once; nothing done", flush=True)
+        return
+    shutil.copy2(f, backup)
     t = pd.read_csv(f, low_memory=False)
     drop = t["fs_image_id"].astype(str).isin(_repaired(out))
     t[~drop].to_csv(f.with_name(".flair_features.partial.csv"), index=False)
@@ -185,13 +189,30 @@ def flair(out):
     print(f"flair rows {len(t)}; dropped {int(drop.sum())} built on a repaired subject", flush=True)
 
 
+def embed(out):
+    """Drop embedding rows of repaired subjects (built on the old orig_nu): ``embed run`` skips ids already present."""
+    rep = _repaired(out)
+    for f in sorted(f for f in FS.parent.glob("embeddings*.csv") if ".pre_" not in f.name):
+        backup = f.with_name(f"{f.stem}.pre_20261111.csv")
+        if backup.exists():
+            print(f"{f.name}: backup exists, rows already dropped once; nothing done", flush=True)
+            continue
+        shutil.copy2(f, backup)
+        t = pd.read_csv(f, dtype={"IMAGEID": str}, low_memory=False)
+        drop = t["IMAGEID"].isin(rep)
+        t[~drop].to_csv(f.with_name(f".{f.name}.partial"), index=False)
+        os.replace(f.with_name(f".{f.name}.partial"), f)
+        print(f"{f.name}: rows {len(t)}; dropped {int(drop.sum())} built on a repaired subject", flush=True)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", choices=["census", "repair", "impact", "idps", "flair"])
+    ap.add_argument("step", choices=["census", "repair", "impact", "idps", "flair", "embed"])
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--threads", type=int, default=2)
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     {"census": lambda: census(a.out, a.workers), "repair": lambda: repair(a.out, a.workers, a.threads),
-     "impact": lambda: impact(a.out), "idps": lambda: idps(a.out), "flair": lambda: flair(a.out)}[a.step]()
+     "impact": lambda: impact(a.out), "idps": lambda: idps(a.out), "flair": lambda: flair(a.out),
+     "embed": lambda: embed(a.out)}[a.step]()

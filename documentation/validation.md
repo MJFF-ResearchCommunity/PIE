@@ -273,8 +273,22 @@ Newest first.
     - **Consequence.** In all 152, N4 (`orig_nu.mgz`) ran on the wrong aseg. `orig_nu` feeds the partial-volume-corrected
       stats, eTIV, TrUE-Net's FastSurfer preparation (67 participants) and `embed`/`cnn`.
     - **Fix.** `complete_segmentation` now keeps a mask or aseg only if it equals the derivation from the subject's own
-      segmentation. Being repaired with `scripts/repair_aseg_swap.py` (old files backed up). One subject so far: volumes
-      changed by a median 0.04 % (max 0.6 %). The impact across all 152 will be reported here.
+      segmentation. All 152 repaired with `scripts/repair_aseg_swap.py` (old files backed up). 16 needed a second pass:
+      they had never run eTIV, so they had no `mri/transforms/` folder to install into.
+    - **Impact, 152 subjects, 105 measures.** r ≥ 0.9995 for every measure. The largest median absolute change is
+      0.33 % (accumbens), the largest 95th percentile 0.96 %, and the largest single change 3.2 % (one inferior lateral
+      ventricle). Whole-brain volumes change by less than 0.06 %. eTIV, for the 98 that had one: median 0.06 %, max
+      1.4 %; no Talairach QC pass/fail flips. The 54 that never had an eTIV now have one. These changes are below
+      same-day test-retest noise, so the validated T1 results are not re-run.
+    - **Downstream.** `fastsurfer_idps.csv` rebuilt (old copy `fastsurfer_idps.pre_20261111.csv`). 149 repaired rows
+      changed; 3 repaired subjects have no row. TrUE-Net: the 67 rows built on a repaired subject were re-run, and all
+      67 processed. `embeddings*.csv`: 94 stale rows dropped from each file (backed up); the next `embed run`
+      recomputes them.
+    - **Ch4 in the IDP table.** The rebuild also changed 8 CAT12/Ch4 columns in 659 rows that were not repaired. The
+      table had last been built on 15 Oct, before `build_idp_table` switched to the default configuration only
+      (`julich303-1mm`, Ch4 v2; 9bbae26). The table now holds v2 for 249 rows instead of v1 for 472; v1 results stay
+      in `stats/cat12_ch4.json`. No frozen script reads Ch4 from the table, but the manifest takes every `vol_*`
+      column. Running v2 on the remaining subjects is a separate decision.
 - **2026-10-31**
   - DWI multi-shell posterior-SN free water failed its pre-registered prodromal DaT test: AUROC 0.483 [0.418, 0.545]
     (146 / 239). PD vs DaT-normal prodromal 0.532. The SAA follow-on was gated and did not run.
