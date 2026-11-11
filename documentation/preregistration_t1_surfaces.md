@@ -149,6 +149,27 @@ Part B changes no status.
 Any change after the freeze is dated here with its reason. A change made after any thickness value was seen is labelled
 as such, and the frozen analysis is reported beside it.
 
+- **2026-11-11, before any thickness value existed: `fastsurfer.surfaces` rebuilds `mri/nu.mgz`.**
+  - **What went wrong.** The first `run` attempt failed 36 of its first 37 scans in `mri_mask`: `nu.mgz` was missing.
+  - **Cause.** The eTIV stage (`talairach_etiv`, run on the cohort 12 Oct) keeps the Talairach transforms but deletes the
+    `nu.mgz` that `talairach-reg.sh` writes. recon-surf then skips its own Talairach step, the one that writes `nu.mgz`.
+  - **Fix.** When both Talairach LTAs exist and `nu.mgz` does not, `surfaces` runs that step's own command first:
+    `mri_add_xform_to_header -c talairach.xfm orig_nu.mgz nu.mgz`. The file is the same one recon-surf would have
+    used. Regression test: `test_surface_stream_rebuilds_nu_that_the_etiv_stage_deleted`.
+  - **Records.** New `fastsurfer.py` sha256: `422621a4bdb62f1554e7c6893c2599553b0d607f505be418f3b5753bda38520f`. No
+    scan had produced `?h.aparc.stats`. The attempt-1 error list is kept as `surfaces_errors.attempt1_nu_missing.csv`
+    in the output folder, and `run` restarted with the frozen command.
+- **2026-11-11, open, decided before any thickness value: 29 of the 473 scans carry another subject's
+  `aseg.auto_noCCseg.mgz`.**
+  - **Finding.** The 37th failure was FastSurfer's corpus-callosum step refusing a segmentation not aligned with
+    `orig.mgz`. Across all 2,922 FastSurfer subjects, 152 hold another subject's file. The headers match exactly, and
+    the voxel Dice with that subject's segmentation is 1.0. In 142 of the 152, both subjects were segmented within
+    30 minutes, which points to the asynchronous saves of FastSurfer's multi-subject mode.
+  - **Scope.** `mask.mgz`, `orig.mgz` and `aparc.DKTatlas+aseg.deep.mgz` are consistent in every subject. These scans
+    stop at the alignment check without producing thickness.
+  - **Open.** Whether they are repaired and re-run before `analyse` or counted as "surfaces failed" is decided
+    separately, before `analyse` runs.
+
 ## Analysis code
 
 ```bash

@@ -626,6 +626,38 @@ def test_surface_stream_runs_the_cc_step_first_and_resumes_on_the_done_marker(tm
     assert calls[0][2]["PYTHONPATH"] == env["PYTHONPATH"]
 
 
+def test_surface_stream_rebuilds_nu_that_the_etiv_stage_deleted(tmp_path, monkeypatch):
+    # 11 Nov 2026: talairach_etiv keeps talairach.lta/_with_skull.lta but deletes nu.mgz, so recon-surf skipped its
+    # talairach step (which writes nu.mgz) and mri_mask failed on 36 of 37 scans
+    from pie.imaging import fastsurfer
+    calls = []
+
+    def fake_run(cmd, log, cwd, env=None, timeout=3600):
+        cmd = [str(c) for c in cmd]
+        calls.append(cmd)
+        if cmd[0] == "mri_add_xform_to_header":
+            Path(cmd[-1]).touch()
+        if cmd[0].endswith("recon-surf.sh"):
+            assert (Path(cmd[cmd.index("--sd") + 1]) / cmd[cmd.index("--sid") + 1] / "mri" / "nu.mgz").exists()
+            (Path(cmd[cmd.index("--sd") + 1]) / cmd[cmd.index("--sid") + 1] / "scripts" / "recon-surf.done").touch()
+
+    monkeypatch.setattr(fastsurfer.freesurfer, "run", fake_run)
+    for sid, tal in (("ETIV", True), ("FRESH", False)):
+        t = tmp_path / sid / "mri" / "transforms"
+        t.mkdir(parents=True)
+        (t.parent / "aseg.auto.mgz").touch()
+        if tal:
+            for f in ("talairach.xfm", "talairach.lta", "talairach_with_skull.lta"):
+                (t / f).touch()
+        else:
+            (t.parent / "nu.mgz").touch()        # stands in for recon-surf's own talairach step, which writes it
+        fastsurfer.surfaces(tmp_path, sid, env={"FS_LICENSE": "/lic.txt"})
+    mri = tmp_path / "ETIV" / "mri"
+    assert calls[0] == ["mri_add_xform_to_header", "-c", str(mri / "transforms" / "talairach.xfm"),
+                        str(mri / "orig_nu.mgz"), str(mri / "nu.mgz")]                # talairach-reg.sh's own command
+    assert [c[0] for c in calls[1:]] == [calls[1][0]] * 2 and calls[1][0].endswith("recon-surf.sh")   # FRESH: untouched
+
+
 def test_assembly_reads_nm_template_features_with_their_own_qc(tmp_path):
     _idps(tmp_path)
     (tmp_path / "nm").mkdir()

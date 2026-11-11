@@ -286,6 +286,12 @@ def surfaces(subjects_dir, sid, threads=4, env=None, ignore_fs_version=False, fa
                         "-aseg", mri / "aseg.auto.mgz"], log, fs, env=env, timeout=600)
     for leftover in ("wm.mgz", "aparc.DKTatlas+aseg.orig.mgz"):
         (mri / leftover).unlink(missing_ok=True)
+    tal = mri / "transforms"
+    if all((tal / f).exists() for f in ("talairach.lta", "talairach_with_skull.lta")) and not (mri / "nu.mgz").exists():
+        # talairach_etiv kept the transforms but deleted nu.mgz, so recon-surf skips the talairach step that writes it:
+        # rebuild it with that step's own command (orig_nu with the talairach xform in its header)
+        freesurfer.run(["mri_add_xform_to_header", "-c", tal / "talairach.xfm", mri / "orig_nu.mgz", mri / "nu.mgz"],
+                       log, mri, env=env, timeout=300)
     cmd = [fs / "recon_surf" / "recon-surf.sh", "--sid", sid, "--sd", sd, "--t1", mri / "orig.mgz", "--mask_name", mri / "mask.mgz",
            "--asegdkt_segfile", mri / "aparc.DKTatlas+aseg.deep.mgz", "--fs_license", env["FS_LICENSE"], "--threads", threads,
            "--parallel", "--fsaparc", "--py", python] + (["--ignore_fs_version"] if ignore_fs_version else [])
