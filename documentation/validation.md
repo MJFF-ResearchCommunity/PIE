@@ -260,6 +260,10 @@ script hashes, before its data are processed.
 
 Newest first.
 
+- **2026-11-11**
+  - TrUE-Net PPMI cohort resumed after an 11-day pause (880 of 938). The 6 jobs in flight timed out and are re-run.
+  - Cortical thickness: `select` ran as frozen (473 scans: 165 HC, 29 same-day pairs, 250 seeded baseline scans);
+    the run starts after the TrUE-Net pass.
 - **2026-10-31**
   - DWI multi-shell posterior-SN free water failed its pre-registered prodromal DaT test: AUROC 0.483 [0.418, 0.545]
     (146 / 239). PD vs DaT-normal prodromal 0.532. The SAA follow-on was gated and did not run.

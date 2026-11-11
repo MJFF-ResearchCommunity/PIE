@@ -358,3 +358,4 @@ threshold or statistic.
 | Date | Gate | Commit | Result |
 |---|---|---|---|
 | 2026-10-15 | — | the freeze commit | **Frozen.** sha256: `analyse_flair_wmh.py` `6fb59500a5650d3d10abfc34eae961f55252ef7859fcc9bcbaf0230a68827b5b`; `flair.py` `7ca4bc11609ae349cd5dd377e613a54955577c6f519f21bf9d80dd8b97741899`. Open items 1–5 as listed. No challenge file downloaded; no gate statistic computed |
+| 2026-11-11 | — | — | PPMI cohort processing (TrUE-Net, FastSurfer prep): the unit was paused 31 Oct–11 Nov at 880 of 938. On resume, the 6 jobs in flight hit `TimeoutExpired` (wall-clock limit counted through the pause). They are re-run with the same command plus `--retry-errors` after the pass; `flair.py` sha256 unchanged. Scheduling only; no WMH value read |
