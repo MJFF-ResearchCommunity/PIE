@@ -1,7 +1,7 @@
 # Imaging validation: status, evidence and log
 
 What PIE's imaging measures have been validated against, how, with what result, and what is still being validated.
-Updated **15 October 2026**. Detailed methods and tables live in the module pages
+Updated **3 December 2026**. Detailed methods and tables live in the module pages
 ([imaging.md](imaging.md), [imaging_nm_datscan.md](imaging_nm_datscan.md), [imaging_dwi.md](imaging_dwi.md),
 [fmriprep.md](fmriprep.md)) and in the pre-registrations linked below. This page is the summary and the running log.
 It is updated whenever a validation result or a pre-registration changes.
@@ -35,7 +35,7 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 `PET_AV133_VALIDATED` (True), all in `pie/imaging/manifest.py`. They are exported as `nm_validated`,
 `dwi_nigral_validated` and `pet_av133_validated`.
 
-## Summary (31 October 2026)
+## Summary (3 December 2026)
 
 | Modality | Measure | Status | Key evidence | Next |
 |---|---|---|---|---|
@@ -44,7 +44,7 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | T1 | Normative z-scores (age, sex, TIV) | **Validated** | Controls' out-of-fold z: mean within 0.013 of 0, SD 1.01–1.03 | — |
 | T1 | Basal forebrain, ScLimbic | In use; descriptive checks only | Age r −0.43 in controls; no PD–HC difference; same-day ICC 0.97 | None planned: Ch4 v2 dropped the convergence gate (ρ with Ch4 0.14, reported); 1,055 October scans still to run |
 | T1 | Nucleus basalis (Ch4), CAT12.9, `julich303-1mm` | **Validated** (24 Oct), probability-weighted grey matter (`vol_ch4_*_pgm`) | IXI ≥ 50: left/right 1.04 (bar 0.9–1.2), age r −0.39 [−0.49, −0.29] (bar ≤ −0.30); same-day ICC 0.87 [0.75, 0.97] (bar 0.75). ρ with ScLimbic 0.14 in 162 PD (reported, no gate). The 13 Oct configuration (v3.1 map) failed | Convergence against manual tracing; prognosis (Ray 2018) and SAA association |
-| T1 | Cortical thickness, hippocampal subfields, SynthSeg (legacy 1.5 T), medial-temporal index | Not yet run | Code and synthetic tests | Agreement with PPMI's `FS7_APARC_CTH`; same-day ICC |
+| T1 | Cortical thickness, hippocampal subfields, SynthSeg (legacy 1.5 T), medial-temporal index | Thickness **in validation** (frozen run, 58 of 473 scans by 3 Dec); the rest not yet run | Code and synthetic tests | Agreement with PPMI's `FS7_APARC_CTH`; same-day ICC |
 | DaT-SPECT | PPMI core-lab SBRs (Xing; Invicro fallback) | **Validated** (reference values) | PPMI's own endpoint; PD vs HC AUROC 0.99 | — |
 | DaT-SPECT | PIE's own reconstruction (`datscan_2026_10`) | **Validated** | 1,452 of 1,459 scans pass QC. vs Xing: putamen r 0.851, CCC 0.87, deficit κ 0.80. vs Invicro: r 0.887. The two core labs agree with each other at r 0.88 | Non-PPMI reconstructed stacks |
 | NM-MRI | snceg contrast ratio (`nm_primary_cr`) | **Exploratory**, 2 of 3 stages passed | Stage 1 technical: projected ICC 0.945. Stage 2b: prodromal DaT-deficient vs normal AUROC 0.693 [0.625, 0.758] (scans largely shared with an earlier analysis; see below). PD vs HC on Siemens GRE-MT: 0.631, at the published like-for-like level (0.633) | Stage 2a (longitudinal), Stage 3 (fresh HC/PD); downloads pending |
@@ -52,7 +52,7 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | DWI | Nigral FA/MD (single-shell tensor) | **Exploratory** | Pre-registered PPMI 2.0 re-test failed: AUROC 0.574 (0.495–0.652); MD ρ −0.01 vs PPMI's hand-drawn ROIs | — |
 | DWI | Single-shell free water | Quarantined | Age r +0.02; PD vs HC AUROC 0.50; ill-posed on one shell | — |
 | DWI | Multi-shell posterior-SN free water (`dwisf_*`) | **Failed** (31 Oct) | Prodromal DaT-deficient vs DaT-normal AUROC 0.483 [0.418, 0.545] (146 / 239); PD vs DaT-normal prodromal 0.532 [0.476, 0.585]; ρ with SBR +0.04; age ρ +0.11 | Not used for prediction; the SAA follow-on was gated and did not run; QSIPrep agreement still pre-registered |
-| FLAIR | WMH volume, TrUE-Net | **Exploratory** (G2 failed, 11 Nov) | Age partial ρ 0.337 [0.288, 0.386] against a 0.35 bar (n 1,227); vascular-risk ρ 0.067 [0.014, 0.124] passed; FastSurfer's T1 WM-hypointensity volume tracks age better (0.477). Preprocessing agreement on 60 FLAIRs: Dice 0.872, volume ICC 0.984 | G1 accuracy vs manual labels (runner written; data not yet downloaded) |
+| FLAIR | WMH volume, TrUE-Net | **Exploratory** (G2 failed, 11 Nov) | Age partial ρ 0.337 [0.288, 0.386] against a 0.35 bar (n 1,227); vascular-risk ρ 0.067 [0.014, 0.124] passed; FastSurfer's T1 WM-hypointensity volume tracks age better (0.477). Preprocessing agreement on 60 FLAIRs: Dice 0.872, volume ICC 0.984 | G1 accuracy vs manual labels (data downloaded and metric check passed 3 Dec; not yet run) |
 | FLAIR | WMH volume, threshold method | Exploratory (superseded) | Age ρ 0.18 | — |
 | rs-fMRI | fMRIPrep + XCP-D connectivity | **Not yet validated** | No real-data run since the October fixes | Pre-registered plan (below) |
 | PET | AV-133 striatal SBR | **Validated, with limits** | vs all three PPMI pipelines: posterior putamen r 0.92–0.97; caudate r 0.79–0.95 with a fixed offset; no partial-volume correction | Remaining scans |
@@ -205,7 +205,8 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
   - **Consequence.** TrUE-Net WMH stays **Exploratory** whatever G1 shows, and FastSurfer `vol_WM_hypointensities`
     stays PIE's vascular covariate.
   - **G1, accuracy against manual labels on the MICCAI WMH 2017 test set:** runner written 11 Nov, before any challenge
-    file was downloaded. Not yet run. Caveat: whether the distributed `mwsc` weights saw the test set is not
+    file was downloaded. Data downloaded 3 Dec; PIE's metrics match the challenge's `evaluation.py` on training data
+    (max difference 1.1e-16, bar 1e-6). Not yet run. Caveat: whether the distributed `mwsc` weights saw the test set is not
     confirmed.
 
 ### Resting-state fMRI
@@ -258,7 +259,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_dwi_fw.md](preregistration_dwi_fw.md) | Posterior-SN free water, prodromal DaT contrast (+ PD secondaries) | Run 31 Oct: **failed** (0.483 [0.418, 0.545]) |
 | [preregistration_dwi_fw_saa.md](preregistration_dwi_fw_saa.md) | Posterior-SN free water vs CSF SAA, paper's clinical cohort | Frozen 30 Oct (Amendment 1 before the run); not run: gated on the DaT test |
 | [preregistration_dwi_qsiprep.md](preregistration_dwi_qsiprep.md) | PIE vs QSIPrep free-water agreement | Frozen 15 Oct; runs after the FW run |
-| [preregistration_flair_wmh.md](preregistration_flair_wmh.md) | TrUE-Net WMH accuracy (MICCAI 2017 test set) and PPMI biology | G2 run 11 Nov: **failed** (age ρ 0.337 vs 0.35; vascular passed). G1 runner written; awaiting the test-set download; weights caveat open |
+| [preregistration_flair_wmh.md](preregistration_flair_wmh.md) | TrUE-Net WMH accuracy (MICCAI 2017 test set) and PPMI biology | G2 run 11 Nov: **failed** (age ρ 0.337 vs 0.35; vascular passed). G1 runner written; data downloaded and metric check passed 3 Dec; weights caveat open; G1 not yet run |
 | [preregistration_fmri.md](preregistration_fmri.md) | rs-fMRI throughput, motion (QC-FC), reliability, per protocol | Frozen 15 Oct; awaiting the PPMI-1 census and the run step |
 | [preregistration_t1_surfaces.md](preregistration_t1_surfaces.md) | Cortical thickness vs PPMI FS7, repeatability, age; T1 QC vs MRIQC | Frozen 15 Oct; runs after Ch4 |
 | [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s |
@@ -271,6 +272,12 @@ script hashes, before its data are processed.
 ## Log
 
 Newest first.
+
+- **2026-12-03**
+  - Cortical thickness: the run, paused since 11 Nov at 58 of 473 scans (none failed), restarted with the frozen
+    command. Idle folders were moved to an external drive to make room. No thickness value read.
+  - FLAIR WMH G1: the 450 challenge files are downloaded (checksums verified). `mask_metrics` agrees with the
+    challenge's `evaluation.py` on 60 training subjects (Dice 1.1e-16, others 0; bar 1e-6). No test subject scored.
 
 - **2026-11-11**
   - **FLAIR WMH G2 failed** (run once): age partial ρ 0.337 [0.288, 0.386] against a 0.35 bar; vascular-risk ρ 0.067
