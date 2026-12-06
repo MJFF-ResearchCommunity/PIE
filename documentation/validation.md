@@ -44,7 +44,7 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | T1 | Normative z-scores (age, sex, TIV) | **Validated** | Controls' out-of-fold z: mean within 0.013 of 0, SD 1.01–1.03 | — |
 | T1 | Basal forebrain, ScLimbic | In use; descriptive checks only | Age r −0.43 in controls; no PD–HC difference; same-day ICC 0.97 | None planned: Ch4 v2 dropped the convergence gate (ρ with Ch4 0.14, reported); 1,055 October scans still to run |
 | T1 | Nucleus basalis (Ch4), CAT12.9, `julich303-1mm` | **Validated** (24 Oct), probability-weighted grey matter (`vol_ch4_*_pgm`) | IXI ≥ 50: left/right 1.04 (bar 0.9–1.2), age r −0.39 [−0.49, −0.29] (bar ≤ −0.30); same-day ICC 0.87 [0.75, 0.97] (bar 0.75). ρ with ScLimbic 0.14 in 162 PD (reported, no gate). The 13 Oct configuration (v3.1 map) failed | Convergence against manual tracing; prognosis (Ray 2018) and SAA association |
-| T1 | Cortical thickness, hippocampal subfields, SynthSeg (legacy 1.5 T), medial-temporal index | Thickness **in validation** (frozen run, 58 of 473 scans by 3 Dec); the rest not yet run | Code and synthetic tests | Agreement with PPMI's `FS7_APARC_CTH`; same-day ICC |
+| T1 | Cortical thickness, hippocampal subfields, SynthSeg (legacy 1.5 T), medial-temporal index | Thickness **in validation** (frozen run paused 5 Dec at 232 of 473 scans); the rest not yet run | Code and synthetic tests | Agreement with PPMI's `FS7_APARC_CTH`; same-day ICC |
 | DaT-SPECT | PPMI core-lab SBRs (Xing; Invicro fallback) | **Validated** (reference values) | PPMI's own endpoint; PD vs HC AUROC 0.99 | — |
 | DaT-SPECT | PIE's own reconstruction (`datscan_2026_10`) | **Validated** | 1,452 of 1,459 scans pass QC. vs Xing: putamen r 0.851, CCC 0.87, deficit κ 0.80. vs Invicro: r 0.887. The two core labs agree with each other at r 0.88 | Non-PPMI reconstructed stacks |
 | NM-MRI | snceg contrast ratio (`nm_primary_cr`) | **Exploratory**, 2 of 3 stages passed | Stage 1 technical: projected ICC 0.945. Stage 2b: prodromal DaT-deficient vs normal AUROC 0.693 [0.625, 0.758] (scans largely shared with an earlier analysis; see below). PD vs HC on Siemens GRE-MT: 0.631, at the published like-for-like level (0.633) | Stage 2a (longitudinal), Stage 3 (fresh HC/PD); downloads pending |
@@ -272,6 +272,9 @@ script hashes, before its data are processed.
 ## Log
 
 Newest first.
+
+- **2026-12-05**
+  - Cortical thickness run paused at the user's request at 232 of 473 scans, none failed. No thickness value read.
 
 - **2026-12-03**
   - Cortical thickness: the run, paused since 11 Nov at 58 of 473 scans (none failed), restarted with the frozen
