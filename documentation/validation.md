@@ -1,7 +1,7 @@
 # Imaging validation: status, evidence and log
 
 What PIE's imaging measures have been validated against, how, with what result, and what is still being validated.
-Updated **15 October 2026**. Detailed methods and tables live in the module pages
+Updated **3 December 2026**. Detailed methods and tables live in the module pages
 ([imaging.md](imaging.md), [imaging_nm_datscan.md](imaging_nm_datscan.md), [imaging_dwi.md](imaging_dwi.md),
 [fmriprep.md](fmriprep.md)) and in the pre-registrations linked below. This page is the summary and the running log.
 It is updated whenever a validation result or a pre-registration changes.
@@ -35,24 +35,24 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 `PET_AV133_VALIDATED` (True), all in `pie/imaging/manifest.py`. They are exported as `nm_validated`,
 `dwi_nigral_validated` and `pet_av133_validated`.
 
-## Summary (15 October 2026)
+## Summary (3 December 2026)
 
 | Modality | Measure | Status | Key evidence | Next |
 |---|---|---|---|---|
 | T1 | Subcortical volumes (FastSurfer, pinned build) | **Validated** | vs PPMI FreeSurfer 7: r 0.81–0.96, median CCC 0.87 (1,080 scans); same-day ICC 0.97–1.00 (29 pairs) | Visual QC ratings of flagged scans |
 | T1 | eTIV (FreeSurfer 7.4.1) | **Validated** | r 0.992 vs PPMI FS7 eTIV, +0.3 % (40 scans; pre-registered gate r ≥ 0.95, < 5 %) | — |
 | T1 | Normative z-scores (age, sex, TIV) | **Validated** | Controls' out-of-fold z: mean within 0.013 of 0, SD 1.01–1.03 | — |
-| T1 | Basal forebrain, ScLimbic | In use; descriptive checks only | Age r −0.43 in controls; no PD–HC difference | Convergence gate within the Ch4 test |
+| T1 | Basal forebrain, ScLimbic | In use; descriptive checks only | Age r −0.43 in controls; no PD–HC difference; same-day ICC 0.97 | None planned: Ch4 v2 dropped the convergence gate (ρ with Ch4 0.14, reported); 1,055 October scans still to run |
 | T1 | Nucleus basalis (Ch4), CAT12.9, `julich303-1mm` | **Validated** (24 Oct), probability-weighted grey matter (`vol_ch4_*_pgm`) | IXI ≥ 50: left/right 1.04 (bar 0.9–1.2), age r −0.39 [−0.49, −0.29] (bar ≤ −0.30); same-day ICC 0.87 [0.75, 0.97] (bar 0.75). ρ with ScLimbic 0.14 in 162 PD (reported, no gate). The 13 Oct configuration (v3.1 map) failed | Convergence against manual tracing; prognosis (Ray 2018) and SAA association |
-| T1 | Cortical thickness, hippocampal subfields, SynthSeg (legacy 1.5 T), medial-temporal index | Not yet run | Code and synthetic tests | Agreement with PPMI's `FS7_APARC_CTH`; same-day ICC |
+| T1 | Cortical thickness, hippocampal subfields, SynthSeg (legacy 1.5 T), medial-temporal index | Thickness **in validation** (frozen run paused 5 Dec at 232 of 473 scans); the rest not yet run | Code and synthetic tests | Agreement with PPMI's `FS7_APARC_CTH`; same-day ICC |
 | DaT-SPECT | PPMI core-lab SBRs (Xing; Invicro fallback) | **Validated** (reference values) | PPMI's own endpoint; PD vs HC AUROC 0.99 | — |
 | DaT-SPECT | PIE's own reconstruction (`datscan_2026_10`) | **Validated** | 1,452 of 1,459 scans pass QC. vs Xing: putamen r 0.851, CCC 0.87, deficit κ 0.80. vs Invicro: r 0.887. The two core labs agree with each other at r 0.88 | Non-PPMI reconstructed stacks |
 | NM-MRI | snceg contrast ratio (`nm_primary_cr`) | **Exploratory**, 2 of 3 stages passed | Stage 1 technical: projected ICC 0.945. Stage 2b: prodromal DaT-deficient vs normal AUROC 0.693 [0.625, 0.758] (scans largely shared with an earlier analysis; see below). PD vs HC on Siemens GRE-MT: 0.631, at the published like-for-like level (0.633) | Stage 2a (longitudinal), Stage 3 (fresh HC/PD); downloads pending |
 | DWI | Stripped-gradient recovery | **Validated** | 36 series rebuilt across 5 protocols; leave-one-out error ≤ 0.42°; MD r > 0.9999 | — |
 | DWI | Nigral FA/MD (single-shell tensor) | **Exploratory** | Pre-registered PPMI 2.0 re-test failed: AUROC 0.574 (0.495–0.652); MD ρ −0.01 vs PPMI's hand-drawn ROIs | — |
 | DWI | Single-shell free water | Quarantined | Age r +0.02; PD vs HC AUROC 0.50; ill-posed on one shell | — |
-| DWI | Multi-shell posterior-SN free water (`dwisf_*`) | **In validation** | Pre-registered 14 Oct (prodromal DaT contrast); run in progress | Result expected late October; QSIPrep comparator |
-| FLAIR | WMH volume, TrUE-Net | **In validation** | Preprocessing agreement on 60 FLAIRs: Dice 0.872, volume ICC 0.984 | Accuracy vs manual labels; biology on PPMI |
+| DWI | Multi-shell posterior-SN free water (`dwisf_*`) | **Failed** (31 Oct) | Prodromal DaT-deficient vs DaT-normal AUROC 0.483 [0.418, 0.545] (146 / 239); PD vs DaT-normal prodromal 0.532 [0.476, 0.585]; ρ with SBR +0.04; age ρ +0.11 | Not used for prediction; the SAA follow-on was gated and did not run; QSIPrep agreement still pre-registered |
+| FLAIR | WMH volume, TrUE-Net | **Exploratory** (G2 failed, 11 Nov) | Age partial ρ 0.337 [0.288, 0.386] against a 0.35 bar (n 1,227); vascular-risk ρ 0.067 [0.014, 0.124] passed; FastSurfer's T1 WM-hypointensity volume tracks age better (0.477). Preprocessing agreement on 60 FLAIRs: Dice 0.872, volume ICC 0.984 | G1 accuracy vs manual labels (data downloaded and metric check passed 3 Dec; not yet run) |
 | FLAIR | WMH volume, threshold method | Exploratory (superseded) | Age ρ 0.18 | — |
 | rs-fMRI | fMRIPrep + XCP-D connectivity | **Not yet validated** | No real-data run since the October fixes | Pre-registered plan (below) |
 | PET | AV-133 striatal SBR | **Validated, with limits** | vs all three PPMI pipelines: posterior putamen r 0.92–0.97; caudate r 0.79–0.95 with a fixed offset; no partial-volume correction | Remaining scans |
@@ -178,7 +178,9 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 - **Multi-shell posterior-SN free water** (`dwi --eddy --study`, PPMI 2.0 three-shell). Brain free water tracks age (r +0.49, 68 scans).
   - **Pre-registered test** ([preregistration_dwi_fw.md](preregistration_dwi_fw.md), frozen 14 Oct): prodromal DaT-deficient vs DaT-normal, as NM Stage 2b. PD vs HC is infeasible because PPMI holds three-shell DWI for only 13 controls.
   - **Freeze counts:** 275 DaT-normal, 184 DaT-deficient; power about 0.91 at AUROC 0.60.
-  - **Running.** Sessions without a usable b0 reference are counted as exclusions.
+  - **Result (31 Oct): failed.** AUROC 0.483 [0.418, 0.545] (146 deficient / 239 normal), with the point estimate on the wrong side of chance. PD vs DaT-normal prodromal 0.532 [0.476, 0.585]; ρ with putamen SBR +0.04; age ρ in DaT-normal +0.11. Every number is in the pre-registration.
+  - Scope (post hoc, 31 Oct): the result is effectively Siemens-only (390 of 392 passing); TR 3.8–5.0 s is below the > 6 s the method's originators recommend; QC failures were more often DaT-deficient (34 of 61), though restoring 44 of them left the result unchanged (0.493). Left/right ρ is 0.61. Striatal free water was not tested.
+  - The SAA follow-on ([preregistration_dwi_fw_saa.md](preregistration_dwi_fw_saa.md), frozen 30 Oct) was gated on this test and did not run.
 - **Pre-registered** ([preregistration_dwi_qsiprep.md](preregistration_dwi_qsiprep.md), frozen 15 Oct): agreement of posterior-SN free water between PIE's preprocessing and QSIPrep 26.0.0 (40 sessions, ICC(2,1) ≥ 0.75), after the FW run.
 
 ### FLAIR white-matter hyperintensities
@@ -189,10 +191,23 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
   - volume r 0.991, ICC 0.984;
   - FastSurfer preprocessing gives volumes about 10 % smaller.
 
-  The cohort run is in progress.
-- **Pre-registered test** ([preregistration_flair_wmh.md](preregistration_flair_wmh.md), frozen 15 Oct; caveat: whether the distributed `mwsc` weights saw the challenge test set is not yet confirmed):
-  - accuracy against manual WMH labels on the public MICCAI WMH 2017 challenge test set, which is independent of TrUE-Net's training data;
-  - associations with age and vascular risk in PPMI.
+- **Pre-registered test** ([preregistration_flair_wmh.md](preregistration_flair_wmh.md), frozen 15 Oct). Validation needs G1 and
+  both parts of G2.
+  - **G2, PPMI biology: failed (run once, 11 Nov).** 1,340 participants with a FLAIR, 1,227 analysed: 3 processing
+    errors, 106 FLAIR QC failures, 4 without age, sex or cohort. Partial Spearman ρ, adjusted for sex, eTIV, FLAIR batch
+    and cohort:
+    - **G2a, age: ρ 0.337 [0.288, 0.386]. Fail** (bar ρ ≥ 0.35 with CI lower bound > 0.18; the bound passed).
+    - **G2b, vascular-risk count (also adjusted for age): ρ 0.067 [0.014, 0.124], n 1,214. Pass.**
+    - Reported without a gate: FastSurfer's T1-based `vol_WM_hypointensities` against age 0.477 [0.433, 0.521] in the
+      same participants. TrUE-Net against age by cohort: HC 0.468 (n 138), PD 0.373 (443), prodromal 0.261 (629). 2D
+      FLAIR 0.448 (432), 3D 0.256 (795). Periventricular 0.348, deep 0.160. Hypertension 0.116, diabetes 0.056,
+      hyperlipidaemia −0.021, systolic BP 0.087, ever-smoking −0.007 (n 427), G2b in 3D only 0.093.
+  - **Consequence.** TrUE-Net WMH stays **Exploratory** whatever G1 shows, and FastSurfer `vol_WM_hypointensities`
+    stays PIE's vascular covariate.
+  - **G1, accuracy against manual labels on the MICCAI WMH 2017 test set:** runner written 11 Nov, before any challenge
+    file was downloaded. Data downloaded 3 Dec; PIE's metrics match the challenge's `evaluation.py` on training data
+    (max difference 1.1e-16, bar 1e-6). Not yet run. Caveat: whether the distributed `mwsc` weights saw the test set is not
+    confirmed.
 
 ### Resting-state fMRI
 
@@ -241,9 +256,10 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_nm_staged_validation.md](preregistration_nm_staged_validation.md) | NM staged: technical, biological, clinical | Stage 1 and 2b frozen and run (passed; 2b overlap disclosed). Stage 3 and 2b-R (Amendment 1) frozen 15 Oct, awaiting downloads. Stages 2a and 2c DRAFT |
 | [preregistration_ch4_cat12.md](preregistration_ch4_cat12.md) | Nucleus basalis (Ch4), CAT12.9 | Run 15 Oct: not validated |
 | [preregistration_ch4_v2.md](preregistration_ch4_v2.md) | Ch4 v2: v3.0.3 map, 1 mm, probability-weighted; IXI ≥ 50 for age; symmetry gate | Run 24 Oct: **validated** |
-| [preregistration_dwi_fw.md](preregistration_dwi_fw.md) | Posterior-SN free water, prodromal DaT contrast (+ PD secondaries) | Frozen 14 Oct; running |
+| [preregistration_dwi_fw.md](preregistration_dwi_fw.md) | Posterior-SN free water, prodromal DaT contrast (+ PD secondaries) | Run 31 Oct: **failed** (0.483 [0.418, 0.545]) |
+| [preregistration_dwi_fw_saa.md](preregistration_dwi_fw_saa.md) | Posterior-SN free water vs CSF SAA, paper's clinical cohort | Frozen 30 Oct (Amendment 1 before the run); not run: gated on the DaT test |
 | [preregistration_dwi_qsiprep.md](preregistration_dwi_qsiprep.md) | PIE vs QSIPrep free-water agreement | Frozen 15 Oct; runs after the FW run |
-| [preregistration_flair_wmh.md](preregistration_flair_wmh.md) | TrUE-Net WMH accuracy (MICCAI 2017 test set) and PPMI biology | Frozen 15 Oct; awaiting the test-set download and G1 runner; weights caveat open |
+| [preregistration_flair_wmh.md](preregistration_flair_wmh.md) | TrUE-Net WMH accuracy (MICCAI 2017 test set) and PPMI biology | G2 run 11 Nov: **failed** (age ρ 0.337 vs 0.35; vascular passed). G1 runner written; data downloaded and metric check passed 3 Dec; weights caveat open; G1 not yet run |
 | [preregistration_fmri.md](preregistration_fmri.md) | rs-fMRI throughput, motion (QC-FC), reliability, per protocol | Frozen 15 Oct; awaiting the PPMI-1 census and the run step |
 | [preregistration_t1_surfaces.md](preregistration_t1_surfaces.md) | Cortical thickness vs PPMI FS7, repeatability, age; T1 QC vs MRIQC | Frozen 15 Oct; runs after Ch4 |
 | [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s |
@@ -257,6 +273,51 @@ script hashes, before its data are processed.
 
 Newest first.
 
+- **2026-12-05**
+  - Cortical thickness run paused at the user's request at 232 of 473 scans, none failed. No thickness value read.
+
+- **2026-12-03**
+  - Cortical thickness: the run, paused since 11 Nov at 58 of 473 scans (none failed), restarted with the frozen
+    command. Idle folders were moved to an external drive to make room. No thickness value read.
+  - FLAIR WMH G1: the 450 challenge files are downloaded (checksums verified). `mask_metrics` agrees with the
+    challenge's `evaluation.py` on 60 training subjects (Dice 1.1e-16, others 0; bar 1e-6). No test subject scored.
+
+- **2026-11-11**
+  - **FLAIR WMH G2 failed** (run once): age partial ρ 0.337 [0.288, 0.386] against a 0.35 bar; vascular-risk ρ 0.067
+    [0.014, 0.124] passed. TrUE-Net WMH stays Exploratory; FastSurfer's T1 WM-hypointensity volume (age ρ 0.477) stays
+    the vascular covariate. G1 runner written before any challenge file was downloaded.
+  - TrUE-Net PPMI cohort resumed after an 11-day pause (880 of 938). The 6 jobs in flight timed out and are re-run.
+  - Cortical thickness: `select` ran as frozen (473 scans: 165 HC, 29 same-day pairs, 250 seeded baseline scans).
+    The first attempt failed on a `nu.mgz` that the eTIV stage deletes. `fastsurfer.surfaces` now rebuilds it, a
+    deviation logged before any thickness value existed, and the run restarted.
+  - **Data integrity:** 152 of 2,922 FastSurfer subjects held another subject's `aseg.auto_noCCseg.mgz`.
+    - **Cause.** A bug in FastSurfer's multi-subject `run_prediction.py` (pinned d0d7d39): the subject loop reassigns
+      `aseg_name`, so each batch's later asegs were saved into its first subject's folder.
+    - **Census by voxel content.** Exactly these 152; no mask differs. `orig.mgz` and the segmentation are consistent
+      everywhere.
+    - **Consequence.** In all 152, N4 (`orig_nu.mgz`) ran on the wrong aseg. `orig_nu` feeds the partial-volume-corrected
+      stats, eTIV, TrUE-Net's FastSurfer preparation (67 participants) and `embed`/`cnn`.
+    - **Fix.** `complete_segmentation` now keeps a mask or aseg only if it equals the derivation from the subject's own
+      segmentation. All 152 repaired with `scripts/repair_aseg_swap.py` (old files backed up). 16 needed a second pass:
+      they had never run eTIV, so they had no `mri/transforms/` folder to install into.
+    - **Impact, 152 subjects, 105 measures.** r ≥ 0.9995 for every measure. The largest median absolute change is
+      0.33 % (accumbens), the largest 95th percentile 0.96 %, and the largest single change 3.2 % (one inferior lateral
+      ventricle). Whole-brain volumes change by less than 0.06 %. eTIV, for the 98 that had one: median 0.06 %, max
+      1.4 %; no Talairach QC pass/fail flips. The 54 that never had an eTIV now have one. These changes are below
+      same-day test-retest noise, so the validated T1 results are not re-run.
+    - **Downstream.** `fastsurfer_idps.csv` rebuilt (old copy `fastsurfer_idps.pre_20261111.csv`). 149 repaired rows
+      changed; 3 repaired subjects have no row. TrUE-Net: the 67 rows built on a repaired subject were re-run, and all
+      67 processed. `embeddings*.csv`: 94 stale rows dropped from each file (backed up); the next `embed run`
+      recomputes them.
+    - **Ch4 in the IDP table.** The rebuild also changed 8 CAT12/Ch4 columns in 659 rows that were not repaired. The
+      table had last been built on 15 Oct, before `build_idp_table` switched to the default configuration only
+      (`julich303-1mm`, Ch4 v2; 9bbae26). The table now holds v2 for 249 rows instead of v1 for 472; v1 results stay
+      in `stats/cat12_ch4.json`. No frozen script reads Ch4 from the table, but the manifest takes every `vol_*`
+      column. Running v2 on the remaining subjects is a separate decision.
+- **2026-10-31**
+  - DWI multi-shell posterior-SN free water failed its pre-registered prodromal DaT test: AUROC 0.483 [0.418, 0.545]
+    (146 / 239). PD vs DaT-normal prodromal 0.532. The SAA follow-on was gated and did not run.
+  - Processing finished after retry passes 5 and 6; the 26–30 Oct pause cost 3 runs, which were re-run.
 - **2026-10-24**
   - Survival positive control passed: baseline DaT predicts PD/DLB in 1,992 prodromal participants, HR 2.41
     [2.09, 2.78] per SD lower.
