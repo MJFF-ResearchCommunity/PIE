@@ -92,11 +92,13 @@ cortical thickness); `run --etiv`, `run --long` and `fastsurfer.surfaces` do nee
 
 ### Other CPU architectures: ARM64 Linux
 
-**Status: a trial (11 December 2026), not a validated platform.** Every result in [validation.md](validation.md) was
-produced on x86-64. On ARM64 the steps below run, and the checks in the table passed on public and synthetic data
-only: no PPMI scan has been processed there, and no whole pipeline has been compared with an x86-64 run of the same
-scan. Running a pre-registered analysis on ARM64 changes the validated environment: log it as a deviation and show
-equivalence on shared scans first.
+**Status: one step checked against x86-64 (12 December 2026); the rest is a trial.** Every result in
+[validation.md](validation.md) was produced on x86-64. FastSurfer segmentation and stats on ARM64 passed a
+pre-registered comparison with the x86-64 output of the same ten scans
+([preregistration_platform_arm64.md](preregistration_platform_arm64.md)), so that step may be used for
+pre-registered tests, logged as a deviation each time. Everything else below ran on public and synthetic data only
+and has not been compared with an x86-64 run of the same scan. Running a pre-registered analysis on ARM64 changes
+the validated environment: log it as a deviation and show equivalence on shared scans first.
 
 PIE does not swap one tool for another by platform, because a different tool is a different measurement. The same
 pinned version runs natively where an ARM64 build is published, and the same x86-64 program runs through an emulator
@@ -112,7 +114,7 @@ python3 pie/imaging/host.py --libs   # the same, as a file: standard library onl
 | Component | On aarch64 | Checked on 11 Dec 2026 (Ubuntu 24.04 under WSL2, 20 cores, one NVIDIA GPU shared with another job) |
 |---|---|---|
 | Python environment | native, `requirements-imaging-aarch64.lock` | The versions of `requirements-imaging.lock`, with two differences: torchvision 0.22.1 comes from PyPI (no `+cu128` aarch64 build is published; `torch 2.7.1+cu128` has one), and the 14 `nvidia-*-cu12` wheels are not dependencies on aarch64. Hash-verified install; CUDA available; a 3D convolution gives the same values on CPU and GPU |
-| FastSurfer segmentation | native, GPU | FreeSurfer's public sample scan through `fastsurfer.segment`: 55 s |
+| FastSurfer segmentation | native, GPU | FreeSurfer's public sample scan through `fastsurfer.segment`: 55 s. **Checked against x86-64 on 12 Dec** (10 PPMI scans, pre-registered): label maps differ in 1 to 7 voxels per scan; the 13 validated volumes agree within 0.20 % (bar 1 %), lowest Dice 0.99983 (bar 0.99); about 64 s per scan with N4 and stats. N4's `orig_nu.mgz` is not bit-identical across the two machines |
 | FSL 6.0.7.23 | native: the official installer publishes `linux-aarch64` at the same version, `eddy_cuda` included | Synthetic 70-volume phantom: `eddy_cuda` 261 s, `eddy_cpu` on 8 threads 737 s; corrected images r 0.999994 between the two |
 | FreeSurfer 7.4.1 | x86-64 only: runs through [FEX-Emu](https://fex-emu.com), on the CPU | On FreeSurfer's public sample subject, `mri_normalize` and `mris_inflate` give bit-identical output under FEX and under QEMU (an independent emulator), and identical to the files FreeSurfer ships, which were made on x86-64 hardware. FreeSurfer's sample scan through PIE's own functions: eTIV step 35 s; surface stream (`fastsurfer.surfaces`, 2 threads) 50 min for one scan, complete, no error, about 5 GB peak memory. The whole stream has not been compared with an x86-64 run of the same scan |
 | CAT12 + MATLAB Runtime; fMRIPrep, XCP-D and QSIPrep images; MRtrix3 | x86-64 only, or not tried | Not tried |

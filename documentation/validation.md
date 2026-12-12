@@ -265,7 +265,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s |
 | [preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md) | ComBat across PPMI's own scanners | Frozen 15 Oct; runs after `run --etiv` |
 | [preregistration_survival_positive_control.md](preregistration_survival_positive_control.md) | Survival layer: baseline DaT predicts phenoconversion | Run 24 Oct: **passed** (HR 2.41 [2.09, 2.78]) |
-| [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Frozen 12 Dec; not yet run |
+| [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %) |
 
 A DRAFT has a fully synthetic dry run and tests but has computed nothing on real outcomes. It is frozen, with its
 script hashes, before its data are processed.
@@ -282,6 +282,17 @@ Newest first.
     thickness sample are segmented with FastSurfer on the ARM64 machine and compared with the laptop's label maps
     and volumes. Pass needs Dice ≥ 0.99 and volumes within 1 % for the 13 structures whose repeatability this page
     reports. Script `scripts/check_platform_segmentation.py`, synthetic tests. Nothing run yet; no status changed.
+  - **Platform check run once: passed.** Ten scans (4 Siemens, 3 GE, 3 Philips; ten participants, none in the
+    frozen thickness sample), 640 s on the ARM64 machine's GPU, all ten processed. Over the 130 structure-by-scan
+    pairs the lowest Dice is 0.99983 (bar 0.99) and the largest volume difference 0.199 % (bar 1 %). The label
+    maps differ in 1 to 7 voxels per scan out of about a million; the other 82 labels: lowest Dice 0.99965,
+    largest volume difference 0.51 %. `orig.mgz` is identical in all ten; the N4-corrected `orig_nu.mgz` is not,
+    and in one scan N4 ended on a slightly different field, which is where both largest volume differences sit
+    (the stats volumes are partial-volume estimates read from `orig_nu.mgz`). In the other nine scans no volume
+    moves by more than 0.05 %. For scale: same-day rescans move these volumes by about 5 % (95 % MDC).
+    **Consequence:** the ARM64 machine may run PIE's FastSurfer segmentation and stats for pre-registered tests,
+    each logging the machine as a deviation. This covers that step only: FreeSurfer under emulation, the ARM
+    build of FSL, TrUE-Net, `eddy_cuda` and CAT12 are not checked. No measure's validation status changed.
 
 - **2026-12-11**
   - Work moved to a second machine, which is ARM64 (aarch64 Linux under WSL2), not x86-64 as planned. No frozen run
