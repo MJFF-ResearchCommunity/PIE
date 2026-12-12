@@ -293,6 +293,12 @@ Newest first.
     **Consequence:** the ARM64 machine may run PIE's FastSurfer segmentation and stats for pre-registered tests,
     each logging the machine as a deviation. This covers that step only: FreeSurfer under emulation, the ARM
     build of FSL, TrUE-Net, `eddy_cuda` and CAT12 are not checked. No measure's validation status changed.
+  - FLAIR WMH G1 is about to run, once, on the ARM64 machine (approved by the user). The deviation is logged in
+    [preregistration_flair_wmh.md](preregistration_flair_wmh.md#run-log) before any test subject is processed:
+    the FastSurfer step is covered by the platform check, the FSL preparation and TrUE-Net inference are not
+    (same pinned versions, never compared between the two machines). The four script hashes are unchanged. The
+    question to TrUE-Net's authors about the weights' training data has not been sent, so G1 will be reported
+    with that caveat. Whatever G1 shows, the measure stays Exploratory (G2 failed on 11 Nov).
 
 - **2026-12-11**
   - Work moved to a second machine, which is ARM64 (aarch64 Linux under WSL2), not x86-64 as planned. No frozen run
