@@ -1,7 +1,7 @@
 # Imaging validation: status, evidence and log
 
 What PIE's imaging measures have been validated against, how, with what result, and what is still being validated.
-Updated **11 December 2026**. Detailed methods and tables live in the module pages
+Updated **12 December 2026**. Detailed methods and tables live in the module pages
 ([imaging.md](imaging.md), [imaging_nm_datscan.md](imaging_nm_datscan.md), [imaging_dwi.md](imaging_dwi.md),
 [fmriprep.md](fmriprep.md)) and in the pre-registrations linked below. This page is the summary and the running log.
 It is updated whenever a validation result or a pre-registration changes.
@@ -265,6 +265,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s |
 | [preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md) | ComBat across PPMI's own scanners | Frozen 15 Oct; runs after `run --etiv` |
 | [preregistration_survival_positive_control.md](preregistration_survival_positive_control.md) | Survival layer: baseline DaT predicts phenoconversion | Run 24 Oct: **passed** (HR 2.41 [2.09, 2.78]) |
+| [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Frozen 12 Dec; not yet run |
 
 A DRAFT has a fully synthetic dry run and tests but has computed nothing on real outcomes. It is frozen, with its
 script hashes, before its data are processed.
@@ -272,6 +273,15 @@ script hashes, before its data are processed.
 ## Log
 
 Newest first.
+
+- **2026-12-12**
+  - Work is now split between two machines: the x86-64 laptop keeps the CPU-only and x86-only work (the cortical
+    thickness run, QSIPrep, CAT12, the containers); the ARM64 machine takes GPU steps that run natively there.
+  - Platform check frozen before any comparison scan was processed
+    ([preregistration_platform_arm64.md](preregistration_platform_arm64.md)): ten scans from outside the frozen
+    thickness sample are segmented with FastSurfer on the ARM64 machine and compared with the laptop's label maps
+    and volumes. Pass needs Dice ≥ 0.99 and volumes within 1 % for the 13 structures whose repeatability this page
+    reports. Script `scripts/check_platform_segmentation.py`, synthetic tests. Nothing run yet; no status changed.
 
 - **2026-12-11**
   - Work moved to a second machine, which is ARM64 (aarch64 Linux under WSL2), not x86-64 as planned. No frozen run
