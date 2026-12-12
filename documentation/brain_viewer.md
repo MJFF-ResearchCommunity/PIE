@@ -831,6 +831,42 @@ in the archive is refused.
 
 See [fMRI inspection](fmri_viewer.md#getting-bold-into-the-viewer).
 
+## Clips without the viewer
+
+`scripts/render_scan_clip.py` writes a short looping MP4 straight from a scan's files: slice
+planes sweeping through the volume, drawn frame by frame and piped to `ffmpeg`. Nothing is
+captured from a screen, so a 10–12 s clip is 2–13 MB and can be re-made from its command.
+
+```bash
+S=Imaging/examples/fastsurfer/ds005892_sub-MJF001/mri
+# a segmentation wiped in over the skull-stripped T1 (FreeSurfer colours)
+venv_imaging/bin/python scripts/render_scan_clip.py labels --image $S/orig.mgz \
+    --labels $S/aparc.DKTatlas+aseg.deep.mgz --mask $S/mask.mgz \
+    --lut third_party/FastSurfer/FastSurferCNN/config/FreeSurferColorLUT.txt \
+    --credit "Data: OpenNeuro ds005892, sub-MJF001 (CC0)" --out t1_segmentation.mp4
+# direction-encoded colour FA fitted from a DWI
+venv_imaging/bin/python scripts/render_scan_clip.py dti --dwi dwi.nii.gz --bval dwi.bval --bvec dwi.bvec --out dti.mp4
+# any volume through a colour map; one pane, square, framed on part of the volume
+venv_imaging/bin/python scripts/render_scan_clip.py map --image pet_1mm.nii.gz --cmap inferno \
+    --planes axial --layout square --crop z=0.44:0.94 --inset 0.06 --out pet.mp4
+```
+
+- **Layouts:** `portrait` (1080×1920, the default), `landscape` (1920×1080), `square`
+  (1080×1080). `--planes` picks the panes; the first is the large one.
+- **Convention:** volumes are reoriented to RAS. Axial and coronal panes show the
+  participant's left on the image's left, marked "L"; the sagittal pane has the front of
+  the head on the right. In colour FA, red is left–right, green front–back, blue up–down.
+- **It is a picture, not a measurement.** The `dti` mode fits a tensor to the DWI as given
+  (median-Otsu mask, WLS, no motion or distortion correction). Use `pie.imaging.dwi` for
+  values.
+- **Faces.** A head image that is not skull-stripped shows the face in outline in sagittal
+  slices and the eyes and nose in low axial slices. Pass `--mask`, or leave the sagittal
+  plane out and `--crop` to the part above the eyes, then look at the result before
+  sharing it. `--credit` draws the data source and licence on every frame.
+- Use only images you may publish. PPMI images may not be shared.
+
+Tests: `tests/test_render_scan_clip.py` (synthetic volumes; the encoder test needs `ffmpeg`).
+
 ## Example data: attribution and licences
 
 `scripts/fetch_viewer_examples.py` downloads these from their original hosts, each
