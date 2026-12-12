@@ -100,6 +100,14 @@ pre-registered tests, logged as a deviation each time. Everything else below ran
 and has not been compared with an x86-64 run of the same scan. Running a pre-registered analysis on ARM64 changes
 the validated environment: log it as a deviation and show equivalence on shared scans first.
 
+**Keep a laptop awake during long runs.** On the ARM64 laptop under WSL2, Windows Modern Standby froze the Linux
+virtual machine for five hours in the middle of a run (12 December 2026). Three things follow:
+- A job in flight when the machine freezes is killed on wake if its wall-clock limit has passed. Re-run it and
+  log the event.
+- `/proc/uptime` does not count the frozen time, so it measures compute time, not elapsed time.
+- Once in about 220 launches, two minutes after a standby entry, PyTorch 2.7.1 aborted while loading with
+  `getCount is non-monotonic` (`c10/util/ApproximateClock.cpp`). The re-run was clean.
+
 PIE does not swap one tool for another by platform, because a different tool is a different measurement. The same
 pinned version runs natively where an ARM64 build is published, and the same x86-64 program runs through an emulator
 where none is. `pie/imaging/host.py` reports which, without changing anything:
@@ -447,6 +455,13 @@ missing at random: report it by `flair_batch` (vendor x 2D/3D), adjust for 2D/3D
 analysis. FastSurfer's T1-based `vol_WM_hypointensities` is the sanity reference. Tests: `tests/test_flair.py`.
 
 ### TrUE-Net validation plan (before WMH is used as more than an exploratory covariate)
+
+**Status (12 December 2026): Exploratory; both pre-registered gates failed.** Against manual labels on the 110
+MICCAI WMH 2017 test subjects, PIE's TrUE-Net pipeline reached a median Dice of 0.641 (bar 0.70) and a volume
+ICC of 0.646 (bar 0.85): its volumes track the manual ones (r 0.94) but are about half their size. In PPMI its
+association with age was ρ 0.337 (bar 0.35). Details: [validation.md](validation.md#flair-white-matter-hyperintensities)
+and [preregistration_flair_wmh.md](preregistration_flair_wmh.md). The plan below is what a PPMI-specific
+validation would still need.
 
 Fix the thresholds below before anyone traces or rates. Sample all subsets stratified by 2D/3D, vendor and TrUE-Net
 volume tertile. Readers are blind to TrUE-Net output and diagnosis. `--keep-nifti` on these subjects (`--patnos`)

@@ -52,7 +52,7 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | DWI | Nigral FA/MD (single-shell tensor) | **Exploratory** | Pre-registered PPMI 2.0 re-test failed: AUROC 0.574 (0.495–0.652); MD ρ −0.01 vs PPMI's hand-drawn ROIs | — |
 | DWI | Single-shell free water | Quarantined | Age r +0.02; PD vs HC AUROC 0.50; ill-posed on one shell | — |
 | DWI | Multi-shell posterior-SN free water (`dwisf_*`) | **Failed** (31 Oct) | Prodromal DaT-deficient vs DaT-normal AUROC 0.483 [0.418, 0.545] (146 / 239); PD vs DaT-normal prodromal 0.532 [0.476, 0.585]; ρ with SBR +0.04; age ρ +0.11 | Not used for prediction; the SAA follow-on was gated and did not run; QSIPrep agreement still pre-registered |
-| FLAIR | WMH volume, TrUE-Net | **Exploratory** (G2 failed, 11 Nov) | Age partial ρ 0.337 [0.288, 0.386] against a 0.35 bar (n 1,227); vascular-risk ρ 0.067 [0.014, 0.124] passed; FastSurfer's T1 WM-hypointensity volume tracks age better (0.477). Preprocessing agreement on 60 FLAIRs: Dice 0.872, volume ICC 0.984 | G1 accuracy vs manual labels (data downloaded and metric check passed 3 Dec; not yet run) |
+| FLAIR | WMH volume, TrUE-Net | **Exploratory** (both gates failed: G2 11 Nov, G1 12 Dec) | Accuracy against manual labels, 110 MICCAI 2017 test subjects: median Dice 0.641 [0.582, 0.661] against a 0.70 bar, volume ICC 0.646 [0.579, 0.782] against 0.85; volumes about half the manual ones (r 0.94). Age partial ρ 0.337 [0.288, 0.386] against a 0.35 bar (n 1,227); vascular-risk ρ 0.067 [0.014, 0.124] passed; FastSurfer's T1 WM-hypointensity volume tracks age better (0.477). Preprocessing agreement on 60 FLAIRs: Dice 0.872, volume ICC 0.984 | None planned. Open: G1 ran on the ARM64 machine, whose FLAIR path is not compared with x86-64; the weights' training data is unconfirmed |
 | FLAIR | WMH volume, threshold method | Exploratory (superseded) | Age ρ 0.18 | — |
 | rs-fMRI | fMRIPrep + XCP-D connectivity | **Not yet validated** | No real-data run since the October fixes | Pre-registered plan (below) |
 | PET | AV-133 striatal SBR | **Validated, with limits** | vs all three PPMI pipelines: posterior putamen r 0.92–0.97; caudate r 0.79–0.95 with a fixed offset; no partial-volume correction | Remaining scans |
@@ -202,12 +202,26 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
       same participants. TrUE-Net against age by cohort: HC 0.468 (n 138), PD 0.373 (443), prodromal 0.261 (629). 2D
       FLAIR 0.448 (432), 3D 0.256 (795). Periventricular 0.348, deep 0.160. Hypertension 0.116, diabetes 0.056,
       hyperlipidaemia −0.021, systolic BP 0.087, ever-smoking −0.007 (n 427), G2b in 3D only 0.093.
-  - **Consequence.** TrUE-Net WMH stays **Exploratory** whatever G1 shows, and FastSurfer `vol_WM_hypointensities`
-    stays PIE's vascular covariate.
-  - **G1, accuracy against manual labels on the MICCAI WMH 2017 test set:** runner written 11 Nov, before any challenge
-    file was downloaded. Data downloaded 3 Dec; PIE's metrics match the challenge's `evaluation.py` on training data
-    (max difference 1.1e-16, bar 1e-6). Not yet run. Caveat: whether the distributed `mwsc` weights saw the test set is not
-    confirmed.
+  - **G1, accuracy against manual labels on the MICCAI WMH 2017 test set: failed (run once, 12 Dec).** 110 test
+    subjects, five scanners, all processed. The run was made on the ARM64 machine, logged as a deviation beforehand.
+    - **Median Dice 0.641 [0.582, 0.661]. Fail** (bar ≥ 0.70).
+    - **ICC(2,1) of volume 0.646 [0.579, 0.782]. Fail** (bar ≥ 0.85).
+    - Reported without a gate: mean Dice 0.606, lesion recall 0.446, lesion F1 0.583, absolute volume difference
+      50.2 % (published for TrUE-Net with its own preparation: 0.77, 0.74, 0.70, 20.5 %). TrUE-Net's volumes
+      average 8.6 mL against 16.5 mL manual (bias −7.9 mL, limits of agreement −35.5 to +19.6), with r 0.941; on
+      the log scale r 0.980 and ICC 0.854. So it ranks subjects well but segments about half the manual volume.
+    - By scanner, median Dice and volume ICC: Amsterdam GE 3T 0.670 and 0.809 (n 30), Utrecht Philips 3T 0.660
+      and 0.591 (30), Singapore Siemens 3T 0.629 and 0.740 (30), Amsterdam Philips PET/MR 3T 0.588 and 0.767 (10),
+      Amsterdam GE 1.5T 0.506 and 0.531 (10). The two scanners absent from the challenge's training data, pooled:
+      0.539 and 0.591 (20). No group reaches either bar.
+    - Two subjects failed on the first pass on machine events (the laptop entered standby) and were re-attempted.
+      As fixed before the re-attempt, the analysis was also run on the first-pass table with both counted as
+      failures: median Dice 0.638 [0.575, 0.660], ICC 0.645 [0.579, 0.782]. Both tables fail.
+    - Caveats: whether the distributed `mwsc` weights saw the test set is not confirmed (that could only raise the
+      scores). The FSL preparation and TrUE-Net inference on ARM64 have not been compared with x86-64, so this run
+      alone cannot separate the method from the machine.
+  - **Consequence.** Both gates failed. TrUE-Net WMH stays **Exploratory**, and FastSurfer
+    `vol_WM_hypointensities` stays PIE's vascular covariate.
 
 ### Resting-state fMRI
 
@@ -259,7 +273,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_dwi_fw.md](preregistration_dwi_fw.md) | Posterior-SN free water, prodromal DaT contrast (+ PD secondaries) | Run 31 Oct: **failed** (0.483 [0.418, 0.545]) |
 | [preregistration_dwi_fw_saa.md](preregistration_dwi_fw_saa.md) | Posterior-SN free water vs CSF SAA, paper's clinical cohort | Frozen 30 Oct (Amendment 1 before the run); not run: gated on the DaT test |
 | [preregistration_dwi_qsiprep.md](preregistration_dwi_qsiprep.md) | PIE vs QSIPrep free-water agreement | Frozen 15 Oct; runs after the FW run |
-| [preregistration_flair_wmh.md](preregistration_flair_wmh.md) | TrUE-Net WMH accuracy (MICCAI 2017 test set) and PPMI biology | G2 run 11 Nov: **failed** (age ρ 0.337 vs 0.35; vascular passed). G1 runner written; data downloaded and metric check passed 3 Dec; weights caveat open; G1 not yet run |
+| [preregistration_flair_wmh.md](preregistration_flair_wmh.md) | TrUE-Net WMH accuracy (MICCAI 2017 test set) and PPMI biology | G2 run 11 Nov: **failed** (age ρ 0.337 vs 0.35; vascular passed). G1 run 12 Dec on the ARM64 machine: **failed** (median Dice 0.641 vs 0.70; volume ICC 0.646 vs 0.85). Weights caveat open |
 | [preregistration_fmri.md](preregistration_fmri.md) | rs-fMRI throughput, motion (QC-FC), reliability, per protocol | Frozen 15 Oct; awaiting the PPMI-1 census and the run step |
 | [preregistration_t1_surfaces.md](preregistration_t1_surfaces.md) | Cortical thickness vs PPMI FS7, repeatability, age; T1 QC vs MRIQC | Frozen 15 Oct; runs after Ch4 |
 | [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s |
@@ -307,6 +321,18 @@ Newest first.
     going on: the table is kept as it stood after the first pass, the two subjects are re-attempted with
     `--retry-errors`, the frozen analysis runs on both tables, and G1 passes only if both meet the rule (in the
     first-pass table every failure counts as Dice 0, the frozen rule read literally).
+  - **FLAIR WMH G1 failed** (run once). Median Dice 0.641 [0.582, 0.661] against a 0.70 bar and volume ICC 0.646
+    [0.579, 0.782] against 0.85, on all 110 test subjects; the first-pass table gives 0.638 and 0.645, so the
+    verdict does not depend on the two re-attempted subjects. TrUE-Net's volumes track the manual ones (r 0.94)
+    but are about half their size, and lesion recall is 0.45. No scanner group reaches either bar. With G2
+    failed on 11 Nov, both gates have failed: TrUE-Net WMH stays Exploratory and FastSurfer's T1
+    WM-hypointensity volume stays the vascular covariate. Two things this run cannot settle: whether the
+    weights saw test subjects (unanswered; it could only raise the scores), and whether the ARM64 machine's
+    FLAIR path matches x86-64 (not compared). Numbers by scanner are in the FLAIR section above and the
+    [run log](preregistration_flair_wmh.md#run-log).
+  - Machine note from the run: on this laptop Windows Modern Standby freezes the Linux virtual machine, and
+    Linux uptime does not count the frozen time. Long runs need the computer kept awake
+    ([imaging.md](imaging.md#other-cpu-architectures-arm64-linux)).
 
 - **2026-12-11**
   - Work moved to a second machine, which is ARM64 (aarch64 Linux under WSL2), not x86-64 as planned. No frozen run
