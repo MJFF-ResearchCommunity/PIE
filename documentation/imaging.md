@@ -54,6 +54,7 @@ The T1 run comes first: every other modality uses the subject's FastSurfer segme
 | `archives.py` | Bounded LRU cache of open ZIP indexes | |
 | `dicom_audit.py` | Read-only DICOM header / CRC evidence for conversion-failure review | |
 | `staging.py` | Verified, non-destructive copies of work directories | |
+| `host.py` | Which machine PIE is on and how each external program would execute there: native, emulated or blocked ([section](#other-cpu-architectures-arm64-linux)) | yes |
 | `mrtrix_shim/imp.py` | `imp` stand-in for MRtrix3 3.0.x Python scripts on Python 3.12 | |
 
 `pie.imaging` itself exports `index_zips`, `select_t1_series`, `convert_series`, `link_sessions_to_events`,
@@ -88,6 +89,67 @@ bundled with PIE, so no template is downloaded.
 The defaults are relative to the source tree; set the `PIE_*` environment variables (read at import) to run from an
 installed package or with tools elsewhere. The default T1 run needs no FreeSurfer licence: it uses only FastSurfer's segmentation stream (no surfaces, so no
 cortical thickness); `run --etiv`, `run --long` and `fastsurfer.surfaces` do need FreeSurfer and its licence. Disk: roughly 20 GB per 1,000 T1 scans for NIfTI + segmentations.
+
+### Other CPU architectures: ARM64 Linux
+
+**Status: a trial (11 December 2026), not a validated platform.** Every result in [validation.md](validation.md) was
+produced on x86-64. On ARM64 the steps below run, and the checks in the table passed on public and synthetic data
+only: no PPMI scan has been processed there, and no whole pipeline has been compared with an x86-64 run of the same
+scan. Running a pre-registered analysis on ARM64 changes the validated environment: log it as a deviation and show
+equivalence on shared scans first.
+
+PIE does not swap one tool for another by platform, because a different tool is a different measurement. The same
+pinned version runs natively where an ARM64 build is published, and the same x86-64 program runs through an emulator
+where none is. `pie/imaging/host.py` reports which, without changing anything:
+
+```bash
+python -m pie.imaging.host           # per tool: native, emulated (and by what), blocked, missing; exit 1 if blocked
+python -m pie.imaging.host --libs    # also: shared libraries FreeSurfer's and FSL's programs cannot find
+python -m pie.imaging.host --json    # host.record(): keep it with a run's outputs
+python3 pie/imaging/host.py --libs   # the same, as a file: standard library only, runs before venv_imaging exists
+```
+
+| Component | On aarch64 | Checked on 11 Dec 2026 (Ubuntu 24.04 under WSL2, 20 cores, one NVIDIA GPU shared with another job) |
+|---|---|---|
+| Python environment | native, `requirements-imaging-aarch64.lock` | The versions of `requirements-imaging.lock`, with two differences: torchvision 0.22.1 comes from PyPI (no `+cu128` aarch64 build is published; `torch 2.7.1+cu128` has one), and the 14 `nvidia-*-cu12` wheels are not dependencies on aarch64. Hash-verified install; CUDA available; a 3D convolution gives the same values on CPU and GPU |
+| FastSurfer segmentation | native, GPU | FreeSurfer's public sample scan through `fastsurfer.segment`: 55 s |
+| FSL 6.0.7.23 | native: the official installer publishes `linux-aarch64` at the same version, `eddy_cuda` included | Synthetic 70-volume phantom: `eddy_cuda` 261 s, `eddy_cpu` on 8 threads 737 s; corrected images r 0.999994 between the two |
+| FreeSurfer 7.4.1 | x86-64 only: runs through [FEX-Emu](https://fex-emu.com), on the CPU | On FreeSurfer's public sample subject, `mri_normalize` and `mris_inflate` give bit-identical output under FEX and under QEMU (an independent emulator), and identical to the files FreeSurfer ships, which were made on x86-64 hardware. FreeSurfer's sample scan through PIE's own functions: eTIV step 35 s; surface stream (`fastsurfer.surfaces`, 2 threads) 50 min for one scan, complete, no error, about 5 GB peak memory. The whole stream has not been compared with an x86-64 run of the same scan |
+| CAT12 + MATLAB Runtime; fMRIPrep, XCP-D and QSIPrep images; MRtrix3 | x86-64 only, or not tried | Not tried |
+
+```bash
+sudo bash scripts/setup_imaging_arm64.sh root    # system packages, FEX-Emu and its binfmt_misc handler
+bash scripts/setup_imaging_arm64.sh user         # FEX root filesystem, native FSL, FastSurfer, venv_imaging from the lock
+bash scripts/setup_imaging_arm64.sh check        # python -m pie.imaging.host --libs
+```
+
+What the trial ran into, and what the setup script and `host.py` now handle:
+
+- **An emulated program can still lack a library.** FEX brings its own x86-64 root filesystem (Ubuntu 22.04), which
+  has no `libquadmath.so.0`; FreeSurfer's talairach registration (`gauss_4dfp`, `imgreg_4dfp`, `t4imgs_4dfp`,
+  `compute_vox2vox`) stops without it, so the eTIV step and the surface stream do too. The script adds Ubuntu's
+  `libquadmath0` to the root filesystem, verified from the archive's signature down to the package checksum.
+  Two findings of `host --libs` are expected and harmless to PIE: FreeSurfer's MATLAB-compiled programs (hippocampal
+  subfields and the like, eight in `bin/`) miss `libmwlaunchermain.so` on any machine without FreeSurfer's optional
+  MATLAB Runtime, and FSL's Tk interpreter (`wish`, for its old GUIs) wants the system's `libXft.so.2`.
+- **`ldd` cannot be trusted under an emulator.** Inside FEX it resolves to the host's `ldd` and lists ARM libraries
+  for an x86-64 program, none missing. `host --libs` asks the x86-64 loader inside the root filesystem instead.
+- **Four pinned packages have no aarch64 wheel** and compile at install: `meshpy` (FastSurfer's corpus-callosum step,
+  which the surface stream runs first), `neurocombat`, `dash-cytoscape` (seconds each; they need a C++ compiler and
+  the Python headers) and `antspyx`, which builds ITK 5.4.5 and ANTs from source (it also needs the PNG and zlib
+  headers). Its two stages want different settings, which the setup script applies: several jobs for ITK (`j`, about
+  1.1 GB each; under 5 min with 4) and one for the Python wrappers (`CMAKE_BUILD_PARALLEL_LEVEL=1`), where the
+  largest file takes about 5.7 GB to compile and three at once exhausted 7 GB. Built that way it took 27 min, and
+  the package registered a synthetic image (rigid, r 0.88 before, 1.00 after).
+- **An emulated program cannot use the GPU.** An x86-64 `eddy_cuda` would be reported as `emulated`, CPU only; the
+  native aarch64 one uses the GPU.
+- **Keep one binfmt_misc handler per architecture.** With FEX and `qemu-user-static` both registered for x86-64, the
+  kernel uses whichever registered last. QEMU is useful as an independent cross-check when called explicitly
+  (`qemu-x86_64-static -L <root> <root>/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2 <program> …`, with FEX's root
+  filesystem as `<root>`; the loader is named because the image's `/lib64` link to it is absolute). It ran the two
+  FreeSurfer programs above seven to eight times slower than FEX.
+- **Under WSL2,** the Linux side gets the memory `.wslconfig` allows (half the machine by default), and its wall
+  clock was seen to jump by ±86 s: time runs on a monotonic clock (`time.monotonic()`, `/proc/uptime`), not `date`.
 
 ## Structural T1: FastSurfer IDPs (`run.py`)
 

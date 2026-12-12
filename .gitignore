@@ -68,6 +68,9 @@ PPMI/
 data/
 output/
 Imaging/
+# On a case-insensitive checkout (Windows, macOS) the line above also matches the code package pie/imaging/, so new
+# modules there would be ignored silently. Re-include the package only; the data folders stay ignored.
+!/pie/imaging/
 venv_py311/
 catboost_info/
 

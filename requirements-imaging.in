@@ -1,6 +1,7 @@
 # Top-level Python dependencies of PIE's imaging stack: pie/imaging, the pie/stats and modelling code its tests
 # import, and FastSurfer, which runs in this same environment (pie.imaging.fastsurfer's PIE_FASTSURFER_PYTHON).
-# Compiled to requirements-imaging.lock (CUDA 12.8) and requirements-imaging-cpu.lock (CPU: CI, GPU-less enclaves).
+# Compiled to requirements-imaging.lock (CUDA 12.8), requirements-imaging-cpu.lock (CPU: CI, GPU-less enclaves) and
+# requirements-imaging-aarch64.lock (ARM64 Linux, CUDA 12.8; same versions, see documentation/imaging.md).
 # Versions are pinned there, not here. Regenerate with the command in each lock's header (uv 0.7+); uv keeps the pins
 # already in the -o file, so adding a package does not move the others. The locks were first pinned to venv_imaging
 # as of 11 Oct 2026 (pandas 3.0.3, torch 2.7.1+cu128) by adding

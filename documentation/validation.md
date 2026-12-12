@@ -1,7 +1,7 @@
 # Imaging validation: status, evidence and log
 
 What PIE's imaging measures have been validated against, how, with what result, and what is still being validated.
-Updated **3 December 2026**. Detailed methods and tables live in the module pages
+Updated **11 December 2026**. Detailed methods and tables live in the module pages
 ([imaging.md](imaging.md), [imaging_nm_datscan.md](imaging_nm_datscan.md), [imaging_dwi.md](imaging_dwi.md),
 [fmriprep.md](fmriprep.md)) and in the pre-registrations linked below. This page is the summary and the running log.
 It is updated whenever a validation result or a pre-registration changes.
@@ -272,6 +272,22 @@ script hashes, before its data are processed.
 ## Log
 
 Newest first.
+
+- **2026-12-11**
+  - Work moved to a second machine, which is ARM64 (aarch64 Linux under WSL2), not x86-64 as planned. No frozen run
+    was resumed, no PPMI scan was processed there, and no validation status changed. The 12 transfer archives match
+    their checksums.
+  - Platform trial on public and synthetic data only
+    ([imaging.md](imaging.md#other-cpu-architectures-arm64-linux)): the pinned Python stack and FSL 6.0.7.23 run
+    natively (`eddy_cuda` on the GPU); FreeSurfer 7.4.1, published for x86-64 only, runs through the FEX-Emu
+    emulator. `mri_normalize` and `mris_inflate` on FreeSurfer's sample subject were bit-identical under two
+    emulators and to FreeSurfer's shipped files; the surface stream finished FreeSurfer's sample scan in 50 min (2
+    threads) without error. The whole stream has not been compared with an x86-64 run of the same scan.
+  - ARM64 is not a validated platform. Every result on this page was produced on x86-64; a pre-registered run on
+    ARM64 would be a logged deviation and needs an equivalence check on shared scans first.
+  - Added: `pie/imaging/host.py` (reports per tool whether it runs natively, emulated or not at all, and which
+    shared libraries are missing; it never substitutes a tool), `requirements-imaging-aarch64.lock`,
+    `scripts/setup_imaging_arm64.sh`.
 
 - **2026-12-05**
   - Cortical thickness run paused at the user's request at 232 of 473 scans, none failed. No thickness value read.
