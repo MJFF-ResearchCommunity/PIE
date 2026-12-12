@@ -299,6 +299,14 @@ Newest first.
     (same pinned versions, never compared between the two machines). The four script hashes are unchanged. The
     question to TrUE-Net's authors about the weights' training data has not been sent, so G1 will be reported
     with that caveat. Whatever G1 shows, the measure stays Exploratory (G2 failed on 11 Nov).
+  - During the G1 pass two of the first 91 subjects failed on machine events, logged in the same run log before
+    any re-attempt and before any metric was read. The unattended laptop entered Windows Modern Standby and the
+    Linux virtual machine was frozen from 08:59 to 14:01 UTC: one subject's stats step was killed on wake by its
+    wall-clock limit. Earlier, two minutes after another standby entry, PyTorch aborted while loading on an
+    internal clock assertion (`getCount is non-monotonic`), before any model or image was read. Fixed before
+    going on: the table is kept as it stood after the first pass, the two subjects are re-attempted with
+    `--retry-errors`, the frozen analysis runs on both tables, and G1 passes only if both meet the rule (in the
+    first-pass table every failure counts as Dice 0, the frozen rule read literally).
 
 - **2026-12-11**
   - Work moved to a second machine, which is ARM64 (aarch64 Linux under WSL2), not x86-64 as planned. No frozen run
