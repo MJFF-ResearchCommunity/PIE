@@ -5,6 +5,11 @@
 on the ARM64 machine, after eTIV was filled there for 183 scans; both deviations were logged before the run. Every
 number, and what limits the reading, is in the [run log](#run-log) and the [per-volume table](#result-pd--hc-effect-size-per-volume).
 
+**Gate 1's chance level was measured afterwards** (13 December, a separate pre-registered analysis:
+[preregistration_harmonisation_permutation.md](preregistration_harmonisation_permutation.md)). It is 0.375 for the
+logistic classifier and 0.441 for the forest, not the 0.50 this document assumed. The scores are 0.016 and 0.074 above
+it, within the 0.10 allowance. The forest still detects batch (p 0.001). The pass stands as frozen.
+
 At the freeze no harmonisation, classifier or effect estimate had been computed on real volumes. The counts in the
 Sample section come from the script's loader only (cohort, batch labels, missingness).
 
@@ -151,6 +156,19 @@ sha256 at the freeze: in the run log.
 
 ## Run log
 
+- 2026-12-13: **gate 1's chance level measured** by a separate pre-registered analysis, frozen and run after the
+  entry below ([preregistration_harmonisation_permutation.md](preregistration_harmonisation_permutation.md#run-log);
+  1,000 permutations of the batch label among the 215 controls). Nothing in the entry below is re-run or re-judged.
+  - **Chance level of gate 1's procedure:** 0.375 (logistic) and 0.441 (forest). The 0.60 bar was 0.225 and 0.159
+    above chance, not 0.10.
+  - **Logistic, 0.391:** 0.016 above chance (p 0.120). At chance.
+  - **Forest, 0.516:** 0.074 above chance (p 0.001; above all 1,000 permutations). Within the 0.10 allowance, and a
+    detected batch signal.
+  - **Correction to the limits below.** They say the forest "shows no inversion". Its chance level is also under
+    0.50, and it is the classifier that still finds batch.
+  - **Reading:** gate 1 holds against the measured chance level. What the forest finds is either scanner differences
+    that are not a per-volume shift and scale (CovBat's target), or a batch link with age, sex or eTIV that the
+    linear removal leaves; the two are not separated.
 - 2026-12-13: **run once: PASS (all three gates).** Clean clone at `53f3dd6`; both sha256 re-checked, as frozen; the filled table's sha256 as logged below. 56 s in a memory-capped unit on the ARM64 machine. sha256 of `harmonisation_result.json`: `e131f5623eb546b6eec7fcfe6b44f5fe3f426ef8e02d0cab76f7be1763139207`.
   - **Flow.** 2,382 participants with a T1. Usable baseline scan: 223 HC, 928 PD. Excluded for a missing batch label: 2 HC, 8 PD. In batches under 10 HC: 6 HC, 12 PD. Analysed: 215 HC and 908 PD in 9 batches.
   - **Gate 1, batch AUROC in controls: pass** (bar ≤ 0.60 for both classifiers). Mean of the 10 repeats (lowest to highest repeat):
@@ -189,7 +207,7 @@ sha256 at the freeze: in the run log.
     | Siemens, PPMI-1, 3 T | 329 | 0.739 | 61.3 | 0.629 | 1.549 |
     | Siemens, PPMI 2.0, 3 T | 303 | 0.921 | 64.0 | 0.637 | 1.594 |
   - **Limits on the reading.**
-    - **The harmonised logistic AUROC is below chance (0.391).** The gate has no lower bound, so it passes as frozen. A score under 0.5 does not mean the batch can be told: the classifier's out-of-fold guesses are wrong more often than right. The likely cause (an interpretation, not tested) is the design itself. ComBat's batch means come from each fold's training rows, so a batch's held-out rows fall on the other side of whatever the classifier learned from that batch's training rows. Small batches (11 to 17 controls) make this larger; the synthetic dry run showed it slightly (0.483). It means the 0.60 bar is easier for the logistic classifier to meet than the number suggests, and how much easier has not been measured (that needs a permutation baseline, a new analysis). The forest shows no inversion (0.516, at most 0.539 in any repeat), and in the same design unharmonised volumes score 0.75 to 0.77.
+    - **The harmonised logistic AUROC is below chance (0.391).** The gate has no lower bound, so it passes as frozen. A score under 0.5 does not mean the batch can be told: the classifier's out-of-fold guesses are wrong more often than right. The likely cause (an interpretation, not tested) is the design itself. ComBat's batch means come from each fold's training rows, so a batch's held-out rows fall on the other side of whatever the classifier learned from that batch's training rows. Small batches (11 to 17 controls) make this larger; the synthetic dry run showed it slightly (0.483). It means the 0.60 bar is easier for the logistic classifier to meet than the number suggests, and how much easier has not been measured (that needs a permutation baseline, a new analysis). The forest shows no inversion (0.516, at most 0.539 in any repeat), and in the same design unharmonised volumes score 0.75 to 0.77. **Measured later the same day** (entry above): the chance level is 0.375 for the logistic classifier and 0.441 for the forest, so the forest's 0.516 is 0.074 above chance and the sentence about the forest is corrected.
     - **eTIV is a covariate and is not harmonised.** Its batch means run from 1.477 to 1.648 L and do not follow the share of men. The 180 scans filled on 13 December have larger eTIV within sex than their batch's earlier scans (deviations entry). Gate 3 passed with them in (that batch is 92 % PD).
     - **Scanner model is not in the batch label**, as frozen. Differences between models inside a batch are not tested here.
     - **Scope:** 91 FastSurfer volumes, PPMI's nine batches; gates 1 and 2 in controls. Nothing here covers pooling with another cohort, other modalities, or prediction.

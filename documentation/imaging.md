@@ -908,9 +908,15 @@ pre-registered test across PPMI's own nine T1 batches (vendor × protocol phase 
 - the controls' age effects of hippocampus, thalamus and lateral ventricles kept within 0.9 %;
 - PD − HC effect sizes with diagnosis protected within 0.027 of the within-batch estimate (bar 0.10).
 
-Limits: the logistic score is below chance, so the fold-wise design favours that classifier by an unmeasured
-amount; eTIV is used as a covariate and is not harmonised; scanner model is not part of the batch. Pooling with
-another cohort is untested.
+The batch classifiers score below 0.50 in this design even when there is nothing to find. Their chance level was
+measured with 1,000 label permutations
+([preregistration_harmonisation_permutation.md](preregistration_harmonisation_permutation.md)): 0.375 (logistic) and
+0.441 (forest). The logistic score is at chance. The forest's is 0.074 above it (p 0.001), inside the 0.10
+allowance: a random forest can still tell batch a little from the harmonised volumes.
+
+Limits: that residual signal is either scanner differences that are not a per-volume shift and scale (what CovBat
+addresses; PIE has no CovBat) or covariate imbalance between batches, not separated; eTIV is used as a covariate
+and is not harmonised; scanner model is not part of the batch. Pooling with another cohort is untested.
 
 Tests (`tests/test_harmonize.py`, simulated data only) cover:
 - linear `combat` against neuroCombat, with and without empirical Bayes;

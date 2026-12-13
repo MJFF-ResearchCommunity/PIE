@@ -1,7 +1,10 @@
 # Pre-registration: the chance level of gate 1 of the PPMI harmonisation test (permutation baseline)
 
 **Status: FROZEN 2026-12-13**, before any permuted-label statistic was computed on real data (hashes in the
-[run log](#run-log)). Not yet run.
+[run log](#run-log)). **Run once on 2026-12-13: gate 1 holds against the procedure's measured chance level, and the
+forest still detects a batch signal smaller than the allowance.** The chance level is 0.375 for the logistic
+classifier and 0.441 for the forest, not 0.50. The scores are 0.016 (logistic) and 0.074 (forest) above it, against
+the allowance of 0.10. Every number is in the [run log](#run-log).
 
 This is a new, dated analysis that follows the harmonisation test
 ([preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md), run once on 13 December 2026: passed).
@@ -219,6 +222,73 @@ sha256 at the freeze: in the run log.
 
 ## Run log
 
+- 2026-12-13: **run once: gate 1 holds; a residual signal is detected by the forest.** Clean clone at `25d932e`; all
+  five sha256 re-checked, as frozen. One go, no interruption: 6,584 s of compute (1 h 50 min) in a memory-capped unit
+  on the ARM64 machine, 16 worker processes, 103 s per permutation (median; 84 to 124). sha256 of
+  `permutation_result.json`: `a9c3dd4ed4327299573c88fc65188bd63eba2fa18b04a79dd681f01460e115d0`; of `permutations.csv`:
+  `670bd9db567098a630c5132b70dae428c8a920adb89496e0056dd52449ef31a8`.
+  - **Checks before the permutations.**
+    - The four observed values equal the 13 December run's (largest difference 0).
+    - Putting the fitted effects back under the true labels reproduces the volumes (largest relative error 2.4e-15).
+    - 215 controls in 9 batches (86, 27, 24, 17, 14, 13, 12, 11 and 11 controls).
+  - **Model world, the reference** (1,000 permutations):
+
+    | Volumes, classifier | Observed | Null mean (SD) | 2.5th to 97.5th percentile | Lowest to highest | Excess | p (upper) | p (lower) |
+    |---|---|---|---|---|---|---|---|
+    | Harmonised, logistic | 0.391 | 0.375 (0.013) | 0.350 to 0.402 | 0.335 to 0.430 | **+0.016** | 0.120 | 0.881 |
+    | Harmonised, forest | 0.516 | 0.441 (0.019) | 0.404 to 0.478 | 0.383 to 0.506 | **+0.074** | 0.001 | 1.000 |
+    | Unharmonised, logistic | 0.774 | 0.806 (0.022) | 0.764 to 0.851 | 0.729 to 0.869 | −0.033 | 0.933 | 0.068 |
+    | Unharmonised, forest | 0.752 | 0.780 (0.021) | 0.738 to 0.819 | 0.688 to 0.847 | −0.028 | 0.911 | 0.090 |
+  - **Labels world, reported and not the reference** (the same 1,000 permutations):
+
+    | Volumes, classifier | Observed | Null mean (SD) | 2.5th to 97.5th percentile | Lowest to highest | Excess | p (upper) | p (lower) |
+    |---|---|---|---|---|---|---|---|
+    | Harmonised, logistic | 0.391 | 0.290 (0.015) | 0.260 to 0.320 | 0.229 to 0.342 | +0.101 | 0.001 | 1.000 |
+    | Harmonised, forest | 0.516 | 0.386 (0.021) | 0.342 to 0.426 | 0.326 to 0.446 | +0.130 | 0.001 | 1.000 |
+    | Unharmonised, logistic | 0.774 | 0.498 (0.029) | 0.445 to 0.558 | 0.409 to 0.615 | +0.276 | 0.001 | 1.000 |
+    | Unharmonised, forest | 0.752 | 0.492 (0.029) | 0.436 to 0.546 | 0.408 to 0.591 | +0.260 | 0.001 | 1.000 |
+
+    The model world's mean is above the labels world's by 0.085 (logistic) and 0.056 (forest).
+  - **Reading, as frozen** (harmonised volumes, model world):
+    - **Logistic:** excess +0.016, within the allowance of 0.10. p 0.120 (119 of the 1,000 null values are at or above
+      the observed) and the excess is under 0.0255: no residual signal.
+    - **Forest:** excess +0.074, within the allowance. p 0.001 (no null value reaches the observed; the highest is
+      0.506) and the excess is above 0.0506: a residual signal is detected.
+    - **Outcome: holds, residual signal detected.**
+  - **What it shows.**
+    - **The procedure's chance level is below 0.50 for both classifiers:** 0.375 (logistic) and 0.441 (forest). Every
+      null value of the logistic classifier and 99.8 % of the forest's are under 0.50. Gate 1's 0.60 bar was
+      therefore 0.225 and 0.159 above chance, not 0.10. Set 0.10 above the measured level, the bar is 0.475
+      (logistic) and 0.541 (forest); the scores were 0.391 and 0.516.
+    - **The logistic score is the chance level.** It is 0.016 above the reference's mean, inside the reference's
+      spread, and inside what synthetic data with nothing to find gives. Its score under 0.50 comes from the design,
+      as the test's run log supposed.
+    - **The forest score is not chance.** It is 0.074 above its reference: 3.9 SDs of the null, and about three
+      quarters of the allowance. With the forest's mean calibration bias (0.015) taken off, about 0.06 remains. The
+      test's run log said the forest "shows no inversion"; that read 0.516 against 0.50. Against its own chance
+      level the forest is the classifier that still finds batch.
+    - **What the forest finds is not separated** (a limit stated before the run). It is either scanner differences
+      that are not a per-volume shift and scale, or a link between batch and age, sex or eTIV that survives the
+      linear removal, or both. The logistic classifier, which is linear, does not find it.
+  - **Design controls** (unharmonised volumes; not part of the verdict).
+    - Labels world: 0.498 (logistic) and 0.492 (forest), inside 0.45 to 0.55. Cross-validation on these batch sizes is
+      not biased by itself. The shift below 0.50 comes from fitting ComBat inside the folds.
+    - Model world: 0.806 and 0.780, against the observed 0.774 and 0.752. ComBat's fitted shifts and scales, put back
+      under shuffled labels, separate the batches at least as well as the real batches are separated (the observed
+      is 0.03 lower; lower-tail p 0.068 and 0.090).
+  - **Against the reference that was dropped before the freeze.** In the labels world the excess is +0.101 (logistic)
+    and +0.130 (forest). Judged against it, the gate would not hold for either classifier. That reference was set
+    aside on synthetic data, where data that ComBat fits exactly sit 0.14 to 0.21 above it; the real excesses are
+    smaller than those. So the verdict rests on the choice of reference. The choice was made, with its reason,
+    before any real value was computed.
+  - **Monte Carlo error.** Standard error of the model world's mean: 0.0004 (logistic), 0.0006 (forest). First and
+    last 500 permutations: 0.374 and 0.376 (logistic), 0.441 and 0.442 (forest).
+  - **Consequences, as frozen.**
+    - The harmonisation status stays "Validated within PPMI".
+    - The limit "by an unmeasured amount" is replaced by these numbers in validation.md, imaging.md and the test's
+      run log.
+    - The residual signal is found by the forest only. It is the kind a covariance method (CovBat, not in PIE)
+      addresses. Nothing changes in PIE's defaults.
 - 2026-12-13: **frozen.** No permuted-label statistic, and nothing else from this script, has been computed on
   real data. sha256 (files with LF line endings, as in the repository):
 

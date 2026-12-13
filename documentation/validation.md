@@ -59,7 +59,7 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | PET | SV2A, tau (PI-2620) | Not validated (planned: Not offered) | Too few scans in PPMI (18 SV2A, 23 tau) to validate a pipeline. PPMI's own SUVRs are read by `labels.suvr_labels` | Revisit if PPMI publishes its method |
 | — | CT, α-synuclein PET, DPA-714, iron (QSM/SWI) | **Not offered** | PPMI's CT is 121 low-dose attenuation-correction series (58 participants, 2014–2020) from its AV-133 PET/CT and DaT SPECT/CT sessions; no diagnostic or post-DBS CT. PPMI does not acquire QSM/SWI | CT as a PET/SPECT companion under review |
 | Longitudinal | Per-visit runs, longitudinal FastSurfer stream | Not yet piloted | Same-day MDC95 2–6 % gives the noise floor | Pilot on 100 participants |
-| Multi-cohort | ComBat harmonisation of T1 volumes across PPMI's own scanners | **Validated within PPMI** (13 Dec, all three pre-registered gates) | 215 HC, 908 PD in 9 batches (vendor × protocol phase × field). Batch AUROC in controls 0.77 / 0.75 before, 0.39 (logistic) / 0.52 (forest) after, bar 0.60. Controls' age effects kept within 0.9 %. PD − HC d moved by at most 0.027 with diagnosis protected (bar 0.10). The logistic score is below chance, a sign that the design flatters that classifier; run on the ARM64 machine | A public BIDS dataset, then ADNI |
+| Multi-cohort | ComBat harmonisation of T1 volumes across PPMI's own scanners | **Validated within PPMI** (13 Dec, all three pre-registered gates) | 215 HC, 908 PD in 9 batches (vendor × protocol phase × field). Batch AUROC in controls 0.77 / 0.75 before, 0.39 (logistic) / 0.52 (forest) after, bar 0.60. Controls' age effects kept within 0.9 %. PD − HC d moved by at most 0.027 with diagnosis protected (bar 0.10). That design's measured chance level is 0.375 / 0.441, not 0.50: the scores are 0.016 and 0.074 above it (allowance 0.10), and the forest still detects batch (p 0.001). Run on the ARM64 machine | A public BIDS dataset, then ADNI |
 | Multi-cohort | BIDS/ADNI input, pooling across cohorts | Synthetic tests only | — | A public BIDS dataset, then ADNI |
 | Statistics | Survival layer (interval-censored illness-death, competing risks) | **Validated** (24 Oct, positive control) | Baseline DaT predicts PD/DLB in 1,992 prodromal participants: HR 2.41 [2.09, 2.78] per SD lower (218 conversions); Cox, Fine–Gray and AFT agree (2.34–2.41) | The 2012 prodromal cohort; the MRI SAA consortium |
 
@@ -269,8 +269,12 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
        0.9 % and 0.5 % (bar 10 %).
      - **No inflation:** with diagnosis protected, PD − HC d differs from the within-batch estimate by at most
        0.027 over the 91 volumes (bar 0.10); median 0.004.
-     - **Limits.** The logistic score is below chance, which points to a bias of the fold-wise design in that
-       classifier's favour; its size is not measured. eTIV, a covariate, is not itself harmonised (batch means
+     - **Chance level of that design, measured** ([preregistration_harmonisation_permutation.md](preregistration_harmonisation_permutation.md);
+       1,000 permutations): 0.375 (logistic) and 0.441 (forest), not 0.50. The logistic score is at chance
+       (+0.016, p 0.12). The forest's is 0.074 above chance (p 0.001): inside the 0.10 allowance, and a batch signal
+       that shift-and-scale harmonisation leaves.
+     - **Limits.** The forest's residual signal is not separated from covariate imbalance between batches; a
+       covariance method (CovBat) is not in PIE. eTIV, a covariate, is not itself harmonised (batch means
        1.48 to 1.65 L). Scanner model is not in the batch label. The test ran on the ARM64 machine, after eTIV
        was computed there for 183 scans (platform check 2). It says nothing yet about pooling with another cohort;
   2. a public BIDS dataset;
@@ -292,7 +296,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_t1_surfaces.md](preregistration_t1_surfaces.md) | Cortical thickness vs PPMI FS7, repeatability, age; T1 QC vs MRIQC | Frozen 15 Oct; runs after Ch4 |
 | [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s |
 | [preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md) | ComBat across PPMI's own scanners | Run 13 Dec on the ARM64 machine: **passed** (batch AUROC 0.391 / 0.516 vs 0.60; age effects within 0.9 %; largest d gap 0.027 vs 0.10). Deviations logged before the run (machine; eTIV filled there for 183 scans after platform check 2) |
-| [preregistration_harmonisation_permutation.md](preregistration_harmonisation_permutation.md) | The chance level of that test's gate 1: 1,000 permutations of the batch label in the 215 controls, with batch effects of ComBat's own form put back | Frozen 13 Dec, before any permuted-label value on real data. Not yet run |
+| [preregistration_harmonisation_permutation.md](preregistration_harmonisation_permutation.md) | The chance level of that test's gate 1: 1,000 permutations of the batch label in the 215 controls, with batch effects of ComBat's own form put back | Frozen and run 13 Dec: **gate 1 holds; residual signal detected by the forest.** Chance level 0.375 (logistic) / 0.441 (forest); scores above chance by 0.016 / 0.074 (allowance 0.10); forest p 0.001. Against the labels-only reference dropped before the freeze: 0.101 / 0.130 |
 | [preregistration_survival_positive_control.md](preregistration_survival_positive_control.md) | Survival layer: baseline DaT predicts phenoconversion | Run 24 Oct: **passed** (HR 2.41 [2.09, 2.78]) |
 | [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, 9 scans against the laptop's eTIV) run 13 Dec: **passed** (largest difference 6e-16; bar 0.1 %) |
 
@@ -351,7 +355,9 @@ Newest first.
       fold-wise design works in that classifier's favour, by an amount not measured; the forest sits at chance and
       unharmonised volumes reach 0.75–0.77 in the same design. eTIV is a covariate and is not harmonised. Scanner
       model is not in the batch label. The result is for PPMI's own batches only.
-  - **Permutation baseline for gate 1: frozen, not yet run**
+    - **Status:** ComBat harmonisation of T1 volumes is validated within PPMI. Next: a public BIDS dataset, then
+      ADNI.
+  - **Permutation baseline for gate 1: frozen**
     ([preregistration_harmonisation_permutation.md](preregistration_harmonisation_permutation.md)). It measures the
     "amount not measured" above: what gate 1's exact procedure returns when the batch label carries nothing that
     ComBat does not remove.
@@ -361,9 +367,25 @@ Newest first.
     - **Chosen on synthetic data only.** Permuting labels and leaving the volumes alone is not a fair zero: synthetic
       data that ComBat fits exactly sit 0.14 to 0.21 above it. The chosen reference sits 0.011 (logistic) and 0.015
       (forest) below such data on average, so a small p alone does not count as a detected signal.
-    - **Nothing from it has been computed on real data.**
-    - **Status:** ComBat harmonisation of T1 volumes is validated within PPMI. Next: a public BIDS dataset, then
-      ADNI.
+    - **At the freeze, nothing from it had been computed on real data.**
+  - **Permutation baseline run once: gate 1 holds; the forest still detects a batch signal.** Clean clone, hashes as
+    frozen, one go without interruption (1 h 50 min). The 13 December values were reproduced exactly before the
+    first permutation.
+    - **Chance level of gate 1's procedure:** 0.375 (logistic; SD 0.013) and 0.441 (forest; SD 0.019), not 0.50.
+      The 0.60 bar was 0.225 and 0.159 above chance.
+    - **Logistic, 0.391:** 0.016 above chance, p 0.120. At chance; its score under 0.50 is the design.
+    - **Forest, 0.516:** 0.074 above chance, p 0.001 (above all 1,000 permutations). Inside the 0.10 allowance, and
+      above the 0.0506 that synthetic data with nothing to find can reach: a residual batch signal.
+    - **Correction.** The limits above say the forest "sits at chance". It does not: its chance level is 0.441.
+    - **Not separated:** scanner differences that are not a per-volume shift and scale, and a batch link with age,
+      sex or eTIV that survives the linear removal. The linear classifier finds neither.
+    - **Design controls.** Unharmonised volumes with shuffled labels score 0.498 and 0.492, so cross-validation
+      itself is unbiased here. With ComBat's fitted effects put back under shuffled labels they score 0.806 and
+      0.780 (observed 0.774 and 0.752).
+    - **Against the reference dropped before the freeze** (labels shuffled, volumes untouched): 0.101 and 0.130 above
+      it, so the gate would not hold. That reference rejects synthetic data that ComBat fits exactly (0.14 to 0.21
+      above it). The verdict rests on that choice, made before any real value.
+    - **Status unchanged:** validated within PPMI. PIE's defaults do not change.
 
 - **2026-12-12**
   - Work is now split between two machines: the x86-64 laptop keeps the CPU-only and x86-only work (the cortical
