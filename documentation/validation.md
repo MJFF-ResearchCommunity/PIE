@@ -292,6 +292,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_t1_surfaces.md](preregistration_t1_surfaces.md) | Cortical thickness vs PPMI FS7, repeatability, age; T1 QC vs MRIQC | Frozen 15 Oct; runs after Ch4 |
 | [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s |
 | [preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md) | ComBat across PPMI's own scanners | Run 13 Dec on the ARM64 machine: **passed** (batch AUROC 0.391 / 0.516 vs 0.60; age effects within 0.9 %; largest d gap 0.027 vs 0.10). Deviations logged before the run (machine; eTIV filled there for 183 scans after platform check 2) |
+| [preregistration_harmonisation_permutation.md](preregistration_harmonisation_permutation.md) | The chance level of that test's gate 1: 1,000 permutations of the batch label in the 215 controls, with batch effects of ComBat's own form put back | Frozen 13 Dec, before any permuted-label value on real data. Not yet run |
 | [preregistration_survival_positive_control.md](preregistration_survival_positive_control.md) | Survival layer: baseline DaT predicts phenoconversion | Run 24 Oct: **passed** (HR 2.41 [2.09, 2.78]) |
 | [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, 9 scans against the laptop's eTIV) run 13 Dec: **passed** (largest difference 6e-16; bar 0.1 %) |
 
@@ -350,6 +351,17 @@ Newest first.
       fold-wise design works in that classifier's favour, by an amount not measured; the forest sits at chance and
       unharmonised volumes reach 0.75–0.77 in the same design. eTIV is a covariate and is not harmonised. Scanner
       model is not in the batch label. The result is for PPMI's own batches only.
+  - **Permutation baseline for gate 1: frozen, not yet run**
+    ([preregistration_harmonisation_permutation.md](preregistration_harmonisation_permutation.md)). It measures the
+    "amount not measured" above: what gate 1's exact procedure returns when the batch label carries nothing that
+    ComBat does not remove.
+    - **Design.** 1,000 permutations of the batch label among the 215 controls. The reference puts each batch's
+      fitted shift and scale back according to the permuted label, so batch effects exist and are of ComBat's own
+      form. Gate 1 is re-read as: harmonised AUROC at most 0.10 above that reference's mean, for both classifiers.
+    - **Chosen on synthetic data only.** Permuting labels and leaving the volumes alone is not a fair zero: synthetic
+      data that ComBat fits exactly sit 0.14 to 0.21 above it. The chosen reference sits 0.011 (logistic) and 0.015
+      (forest) below such data on average, so a small p alone does not count as a detected signal.
+    - **Nothing from it has been computed on real data.**
     - **Status:** ComBat harmonisation of T1 volumes is validated within PPMI. Next: a public BIDS dataset, then
       ADNI.
 
