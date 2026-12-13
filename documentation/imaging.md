@@ -92,11 +92,16 @@ cortical thickness); `run --etiv`, `run --long` and `fastsurfer.surfaces` do nee
 
 ### Other CPU architectures: ARM64 Linux
 
-**Status: one step checked against x86-64 (12 December 2026); the rest is a trial.** Every result in
-[validation.md](validation.md) was produced on x86-64. FastSurfer segmentation and stats on ARM64 passed a
-pre-registered comparison with the x86-64 output of the same ten scans
-([preregistration_platform_arm64.md](preregistration_platform_arm64.md)), so that step may be used for
-pre-registered tests, logged as a deviation each time. Everything else below ran on public and synthetic data only
+**Status: two steps checked against x86-64 (12 and 13 December 2026); the rest is a trial.** Every result in
+[validation.md](validation.md) was produced on x86-64. Two steps on ARM64 passed a pre-registered comparison with
+the x86-64 output of the same scans ([preregistration_platform_arm64.md](preregistration_platform_arm64.md)), so
+they may be used for pre-registered tests, logged as a deviation each time:
+
+- FastSurfer segmentation and stats, native (ten scans: Dice ≥ 0.9998, volumes within 0.2 %);
+- the eTIV step (`fastsurfer.talairach_etiv`), with FreeSurfer 7.4.1 under emulation, run on folders segmented on
+  x86-64 (nine scans: eTIV equal to 15 significant digits).
+
+Everything else below ran on public and synthetic data only
 and has not been compared with an x86-64 run of the same scan. Running a pre-registered analysis on ARM64 changes
 the validated environment: log it as a deviation and show equivalence on shared scans first.
 

@@ -279,7 +279,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s |
 | [preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md) | ComBat across PPMI's own scanners | Frozen 15 Oct; not run. Prepared on the ARM64 machine 13 Dec; eTIV is filled first (platform check 2) |
 | [preregistration_survival_positive_control.md](preregistration_survival_positive_control.md) | Survival layer: baseline DaT predicts phenoconversion | Run 24 Oct: **passed** (HR 2.41 [2.09, 2.78]) |
-| [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, every scan within 0.1 % of the laptop's eTIV): frozen 13 Dec |
+| [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, 9 scans against the laptop's eTIV) run 13 Dec: **passed** (largest difference 6e-16; bar 0.1 %) |
 
 A DRAFT has a fully synthetic dry run and tests but has computed nothing on real outcomes. It is frozen, with its
 script hashes, before its data are processed.
@@ -304,6 +304,12 @@ Newest first.
     scans that have a laptop eTIV, and compared with that eTIV. Pass needs every one of them within 0.1 %. A pass allows the 183 scans to be
     filled, into a copy of the laptop's table. Script `scripts/check_platform_etiv.py`, synthetic tests. Nothing
     run yet; no status changed.
+  - **Platform check 2 run once: passed.** All 9 scans finished on the ARM64 machine (93 s) and FreeSurfer's own
+    check accepted all 9 registrations. The largest difference from the laptop's eTIV is 5.8e-16 of the value (bar
+    0.1 %): 6 of the 9 values are identical and 3 differ in the last binary digit. The transforms agree to 1e-14.
+    So the eTIV step may run on the ARM64 machine for pre-registered tests, on folders segmented on the laptop,
+    logged as a deviation each time. The surface stream under emulation, the ARM build of FSL, TrUE-Net,
+    `eddy_cuda` and CAT12 remain unchecked. The fill of the 183 scans started after the pass.
 
 - **2026-12-12**
   - Work is now split between two machines: the x86-64 laptop keeps the CPU-only and x86-only work (the cortical

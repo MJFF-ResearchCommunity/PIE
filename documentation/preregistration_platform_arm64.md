@@ -6,7 +6,8 @@ volume difference 0.20 % against the 1 % bar). The rule, the script and its hash
 [run log](#run-log).
 
 **Check 2 (FreeSurfer's eTIV step under emulation): FROZEN 13 December 2026**, before the eTIV step was run on any
-PPMI scan on the ARM64 machine. Its rule, script and hash are in
+PPMI scan on the ARM64 machine. **Run once on 13 December 2026: PASSED** (largest eTIV difference from the laptop
+6e-16 against the 0.1 % bar, 9 scans). Its rule, script, hash and run log are in
 [Check 2](#check-2-freesurfers-etiv-step-under-emulation) at the end of this page.
 
 ## Why
@@ -95,7 +96,8 @@ work folder; only aggregates are reported.
 
 ## Check 2: FreeSurfer's eTIV step under emulation
 
-**Status: FROZEN 13 December 2026**, before the eTIV step was run on any PPMI scan on the ARM64 machine.
+**Status: FROZEN 13 December 2026**, before the eTIV step was run on any PPMI scan on the ARM64 machine. **Run once
+on 13 December 2026: PASSED.** Every number is in the [run log](#run-log-check-2).
 
 ### Why
 
@@ -182,3 +184,4 @@ The run and comparison tables hold image IDs and stay in the work folder; only a
 | Date | Step | What happened (aggregates only) |
 |---|---|---|
 | 2026-12-13 | **Frozen** | Rule as above; the 0.1 % bar and the fill procedure were set before the eTIV step was run on any PPMI scan on the ARM64 machine. sha256: `check_platform_etiv.py` `c3d4b43bcd79d16155b2293917c965b19a496da81dfc7eae78eb74fed63f05d7`; `pie/imaging/fastsurfer.py` `598580d366d517cb0360f36a6420f7d2bf6f66b28f6273976c5288a0bdbbf723` (unchanged). **Known at the freeze. (1) Counts** from the harmonisation loader on the laptop's table (cohort, batch and missing values only; no volume, slope, classifier or effect): 2,872 rows, 1,870 with an eTIV; 223 HC and 928 PD have a usable baseline scan; 0 HC and 183 PD lack eTIV, 180 of them in the Siemens PPMI 2.0 3 T batch. **(2) The reference,** from the laptop's files and table only: 9 of check 1's ten scans have a laptop eTIV. For all 9 the laptop's `talairach_afd` passed, the table's eTIV equals 1948106 / det of the laptop's transform (to rounding, 1e-16), and the transform was written 34 to 35 days after `orig_nu.mgz`. So **9 scans are compared**; the tenth is not run. **(3) The step on this machine,** open scans only: FreeSurfer's sample scan on 11 December, and this script on a CC0 scan and the MNI template on 13 December (33 s a scan, both accepted). **(4) Inputs:** the three input files of the 183 scans and the laptop's transforms of the 9 check scans were extracted from the archive, none missing. 9 synthetic tests pass |
+| 2026-12-13 | **Run once: PASS** | **Before the run:** clean clone at the freeze commit `3b00cb6`; both sha256 re-checked, as frozen. The first launch stopped before any program started (the unit could not execute the wrapper script: a file permission). Nothing had been processed and no transform existed, and the unit was started again through `bash`. **Run:** `run --workers 4` in a unit capped at 6 GB; 9 scans in 93 s (median 31 s a scan). All 9 finished and `talairach_afd` accepted all 9. **Gate:** largest \|eTIV − laptop eTIV\| / laptop eTIV **5.8e-16** (bar 0.1 %): **pass**. eTIV is identical in 6 of the 9 scans and differs in the last binary digit in 3; the median difference is 0. **Reported without a gate:** `talairach.xfm` byte-identical to the laptop's in 0 of 9; largest difference in any transform element 1.0e-14. **Description added after the run (not in the frozen list):** each file's comment line holds the folder path, which differs between the machines, so no pair could be byte-identical. Without the comment lines, 6 of the 9 files are identical and 3 differ in the last printed digits. **Consequence:** as frozen, eTIV is computed on the ARM64 machine for the 183 baseline PD scans; that run started at 17:08 UTC. The check is not repeated |
