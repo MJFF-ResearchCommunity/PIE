@@ -6,7 +6,8 @@ Updated **13 December 2026**. Detailed methods and tables live in the module pag
 [fmriprep.md](fmriprep.md)) and in the pre-registrations linked below. This page is the summary and the running log.
 It is updated whenever a validation result or a pre-registration changes.
 
-All numbers are aggregates from PPMI data. No participant-level data appear here or in the linked pages.
+All numbers are aggregates, from PPMI data unless a line names another dataset. No participant-level data appear
+here or in the linked pages.
 
 ## How to read it
 
@@ -39,8 +40,8 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 
 | Modality | Measure | Status | Key evidence | Next |
 |---|---|---|---|---|
-| T1 | Subcortical volumes (FastSurfer, pinned build) | **Validated** | vs PPMI FreeSurfer 7: r 0.81–0.96, median CCC 0.87 (1,080 scans); same-day ICC 0.97–1.00 (29 pairs) | Visual QC ratings of flagged scans |
-| T1 | eTIV (FreeSurfer 7.4.1) | **Validated** | r 0.992 vs PPMI FS7 eTIV, +0.3 % (40 scans; pre-registered gate r ≥ 0.95, < 5 %) | — |
+| T1 | Subcortical volumes (FastSurfer, pinned build) | **Validated**, in PPMI and on two open datasets outside it (13 Dec) | vs PPMI FreeSurfer 7: r 0.81–0.96, median CCC 0.87 (1,080 scans); same-day ICC 0.97–1.00 (29 pairs). Outside PPMI (ds000245, ds005892; pre-registered): 100 of 100 scans complete; vs FreeSurfer 6 volumes produced by others, median CCC 0.875 [0.815, 0.900], r 0.77–1.00 (45 scans); age effects reproduced (n 100) | Visual QC ratings of flagged scans |
+| T1 | eTIV (FreeSurfer 7.4.1) | **Validated** | r 0.992 vs PPMI FS7 eTIV, +0.3 % (40 scans; pre-registered gate r ≥ 0.95, < 5 %). Outside PPMI: r 0.999, −0.2 % vs others' FreeSurfer 6 eTIV (45 scans, same gate) | — |
 | T1 | Normative z-scores (age, sex, TIV) | **Validated** | Controls' out-of-fold z: mean within 0.013 of 0, SD 1.01–1.03 | — |
 | T1 | Basal forebrain, ScLimbic | In use; descriptive checks only | Age r −0.43 in controls; no PD–HC difference; same-day ICC 0.97 | None planned: Ch4 v2 dropped the convergence gate (ρ with Ch4 0.14, reported); 1,055 October scans still to run |
 | T1 | Nucleus basalis (Ch4), CAT12.9, `julich303-1mm` | **Validated** (24 Oct), probability-weighted grey matter (`vol_ch4_*_pgm`) | IXI ≥ 50: left/right 1.04 (bar 0.9–1.2), age r −0.39 [−0.49, −0.29] (bar ≤ −0.30); same-day ICC 0.87 [0.75, 0.97] (bar 0.75). ρ with ScLimbic 0.14 in 162 PD (reported, no gate). The 13 Oct configuration (v3.1 map) failed | Convergence against manual tracing; prognosis (Ray 2018) and SAA association |
@@ -59,8 +60,9 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | PET | SV2A, tau (PI-2620) | Not validated (planned: Not offered) | Too few scans in PPMI (18 SV2A, 23 tau) to validate a pipeline. PPMI's own SUVRs are read by `labels.suvr_labels` | Revisit if PPMI publishes its method |
 | — | CT, α-synuclein PET, DPA-714, iron (QSM/SWI) | **Not offered** | PPMI's CT is 121 low-dose attenuation-correction series (58 participants, 2014–2020) from its AV-133 PET/CT and DaT SPECT/CT sessions; no diagnostic or post-DBS CT. PPMI does not acquire QSM/SWI | CT as a PET/SPECT companion under review |
 | Longitudinal | Per-visit runs, longitudinal FastSurfer stream | Not yet piloted | Same-day MDC95 2–6 % gives the noise floor | Pilot on 100 participants |
-| Multi-cohort | ComBat harmonisation of T1 volumes across PPMI's own scanners | **Validated within PPMI** (13 Dec, all three pre-registered gates) | 215 HC, 908 PD in 9 batches (vendor × protocol phase × field). Batch AUROC in controls 0.77 / 0.75 before, 0.39 (logistic) / 0.52 (forest) after, bar 0.60. Controls' age effects kept within 0.9 %. PD − HC d moved by at most 0.027 with diagnosis protected (bar 0.10). That design's measured chance level is 0.375 / 0.441, not 0.50: the scores are 0.016 and 0.074 above it (allowance 0.10), and the forest still detects batch (p 0.001). Run on the ARM64 machine | A public BIDS dataset, then ADNI |
-| Multi-cohort | BIDS/ADNI input, pooling across cohorts | Synthetic tests only; T1 input from BIDS **in validation** (frozen 13 Dec) | — | Two open BIDS datasets (frozen test), then ADNI |
+| Multi-cohort | ComBat harmonisation of T1 volumes across PPMI's own scanners | **Validated within PPMI** (13 Dec, all three pre-registered gates) | 215 HC, 908 PD in 9 batches (vendor × protocol phase × field). Batch AUROC in controls 0.77 / 0.75 before, 0.39 (logistic) / 0.52 (forest) after, bar 0.60. Controls' age effects kept within 0.9 %. PD − HC d moved by at most 0.027 with diagnosis protected (bar 0.10). That design's measured chance level is 0.375 / 0.441, not 0.50: the scores are 0.016 and 0.074 above it (allowance 0.10), and the forest still detects batch (p 0.001). Run on the ARM64 machine | ADNI |
+| Multi-cohort | T1 input from a BIDS folder | **Validated** (13 Dec, all three pre-registered gates) | Two open Parkinson's datasets (ds000245, ds005892), PIE's own commands, no manual step: 100 of 100 participants end with volumes, QC pass and eTIV; scanner fields and cohort-neutral keys read as intended. Both are Siemens 3 T without session dates. Run on the ARM64 machine | Other modalities from BIDS; a dated, multi-session dataset |
+| Multi-cohort | ADNI input, pooling across cohorts | Synthetic tests only | Unharmonised, the two outside sites' controls sit a median 0.33 and 0.18 SD from PPMI's norms (PPMI's own batches: 0.31); thalamus differs by 1.2–1.3 SD between the two sites (reported, no gate) | ADNI, or several sites: one small site cannot test harmonisation |
 | Statistics | Survival layer (interval-censored illness-death, competing risks) | **Validated** (24 Oct, positive control) | Baseline DaT predicts PD/DLB in 1,992 prodromal participants: HR 2.41 [2.09, 2.78] per SD lower (218 conversions); Cox, Fine–Gray and AFT agree (2.34–2.41) | The 2012 prodromal cohort; the MRI SAA consortium |
 
 ## How each modality was validated
@@ -86,6 +88,20 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 - **Normative z-scores** (`normative.crossfit_zscores`; 165 HC, 543 PD, 318 prodromal):
   - controls' out-of-fold z had mean within 0.013 of 0, SD 1.01–1.03, residual age r ≤ 0.016, and 5.0 % beyond ±2;
   - PD putamen mean z −0.08 to −0.10, beside the ENIGMA-PD d of −0.14.
+- **Outside PPMI** (13 December 2026, pre-registered, all three gates passed;
+  [preregistration_bids_public.md](preregistration_bids_public.md)). Two open Parkinson's datasets on OpenNeuro,
+  both Siemens 3 T with defaced images: ds000245 (45 participants) and ds005892 (55).
+  - **End to end:** 100 of 100 participants ended with volumes, a QC pass and an eTIV (bar 95 % in each dataset).
+  - **Agreement with FreeSurfer 6 volumes produced by others** (OpenNeuro's fMRIPrep derivative of ds000245, 45 scans):
+    - median CCC over 15 structures 0.875 [0.815, 0.900] (bar 0.75);
+    - r 0.77 (right pallidum) to 1.00, median 0.95 (bar 0.65 for the lowest; its CI is 0.59 to 0.88);
+    - three structures have a CCC under 0.75 (amygdala on both sides, right pallidum);
+    - PIE's volumes run larger in 12 of 15 structures (amygdala +10 to +12 %), as against PPMI's FreeSurfer 7;
+    - eTIV r 0.999, −0.2 % (bar r ≥ 0.95, under 5 %).
+  - **Age** (n 100; sex, eTIV, PD and dataset removed): hippocampus −0.40 [−0.55, −0.21], thalamus −0.59
+    [−0.70, −0.44], lateral ventricles +0.47 [+0.30, +0.61]. PPMI gives −0.48, −0.51 and +0.44. Each dataset alone
+    shows all three; in the 37 controls alone the hippocampus CI includes 0.
+  - **Limits:** one reference site and 45 scans; FreeSurfer 6, not 7; both datasets defaced; run on the ARM64 machine.
 - **Still open:** visual QC ratings of every robust-z outlier plus 100 random scans, to measure the QC rule's miss rate.
 
 ### Basal forebrain and nucleus basalis (Ch4)
@@ -277,10 +293,19 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
        covariance method (CovBat) is not in PIE. eTIV, a covariate, is not itself harmonised (batch means
        1.48 to 1.65 L). Scanner model is not in the batch label. The test ran on the ARM64 machine, after eTIV
        was computed there for 183 scans (platform check 2). It says nothing yet about pooling with another cohort;
-  2. public BIDS datasets: **frozen 13 December 2026, not yet run**
+  2. public BIDS datasets: **run 13 December 2026, passed**
      ([preregistration_bids_public.md](preregistration_bids_public.md)). Two open Parkinson's datasets (ds000245 and
-     ds005892, 100 participants) from their BIDS folders: end-to-end completion, agreement with FreeSurfer volumes
-     produced by others, and age effects. It tests input and volumes on outside data, not pooling;
+     ds005892, 100 participants) from their BIDS folders. It tests input and volumes on outside data, not pooling.
+     - **End to end:** 45 of 45 and 55 of 55 participants complete, from PIE's two commands with no manual step;
+       100 scans in 68 minutes of compute. Scanner fields were read in both layouts (one root-level sidecar;
+       one sidecar per image), and the hashed participant keys are the ones `cohorts.subject_key` gives.
+     - **Volumes and age effects:** under [T1 structural](#t1-structural-fastsurfer).
+     - **How far a new site sits from PPMI, unharmonised** (reported, no gate). Under norms fitted on PPMI's
+       controls, the controls of ds000245 (15) have a median |mean z| of 0.33 over 15 structures and those of
+       ds005892 (22) 0.18; PPMI's own batches have 0.31. Thalamus is −0.6 SD in one site and +0.7 in the other.
+     - **PD − control** differences are reported in the pre-registration without expectation (15 to 33 per group).
+     - **Limits.** Both datasets are Siemens 3 T, single-session and undated, so the dated-session path and other
+       vendors were not exercised. Only T1 was read. Pooling with PPMI is untested;
   3. ADNI, once data access is in place.
 
 ## Pre-registrations
@@ -300,7 +325,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s |
 | [preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md) | ComBat across PPMI's own scanners | Run 13 Dec on the ARM64 machine: **passed** (batch AUROC 0.391 / 0.516 vs 0.60; age effects within 0.9 %; largest d gap 0.027 vs 0.10). Deviations logged before the run (machine; eTIV filled there for 183 scans after platform check 2) |
 | [preregistration_harmonisation_permutation.md](preregistration_harmonisation_permutation.md) | The chance level of that test's gate 1: 1,000 permutations of the batch label in the 215 controls, with batch effects of ComBat's own form put back | Frozen and run 13 Dec: **gate 1 holds; residual signal detected by the forest.** Chance level 0.375 (logistic) / 0.441 (forest); scores above chance by 0.016 / 0.074 (allowance 0.10); forest p 0.001. Against the labels-only reference dropped before the freeze: 0.101 / 0.130 |
-| [preregistration_bids_public.md](preregistration_bids_public.md) | T1 volumes outside PPMI: two open BIDS datasets (ds000245, ds005892) end to end; agreement with others' FreeSurfer; age effects | Frozen 13 Dec; not yet run |
+| [preregistration_bids_public.md](preregistration_bids_public.md) | T1 volumes outside PPMI: two open BIDS datasets (ds000245, ds005892) end to end; agreement with others' FreeSurfer; age effects | Frozen and run 13 Dec on the ARM64 machine: **passed** (100 of 100 complete; median CCC 0.875 vs 0.75, lowest r 0.774 vs 0.65, eTIV r 0.999 at −0.2 %; age effects −0.40, −0.59, +0.47 with CIs excluding 0) |
 | [preregistration_survival_positive_control.md](preregistration_survival_positive_control.md) | Survival layer: baseline DaT predicts phenoconversion | Run 24 Oct: **passed** (HR 2.41 [2.09, 2.78]) |
 | [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, 9 scans against the laptop's eTIV) run 13 Dec: **passed** (largest difference 6e-16; bar 0.1 %) |
 
@@ -402,6 +427,21 @@ Newest first.
     the freeze). PIE read a sidecar only when it sat beside the image, so scanner fields kept once at the top of a
     dataset were lost. `index.bids_metadata` now applies every level, nearest file last; the T1 path and the
     modality copy path both use it. No PPMI result depends on it: PPMI's inputs are DICOM.
+  - **T1 volumes outside PPMI: run once, passed, all three gates.** Clean clone at the freeze commit, hashes as
+    frozen, no deviation. Download: 100 defaced T1w images and 45 reference files, 1.06 GB, every file matching
+    its source's size and MD5. Both datasets through PIE in one pass, 68 minutes of compute, no failure.
+    - **Gate 1, end to end:** 45 of 45 and 55 of 55 complete (bar 95 %).
+    - **Gate 2, agreement with FreeSurfer 6 volumes produced by others (ds000245, 45 scans):** median CCC 0.875
+      [0.815, 0.900] against 0.75; lowest r 0.774 (right pallidum; CI 0.590 to 0.881) against 0.65; eTIV r 0.999,
+      −0.18 %, against 0.95 and 5 %. Three structures have a CCC under 0.75 (amygdala both sides, right pallidum).
+    - **Gate 3, age (n 100):** hippocampus −0.397 [−0.554, −0.214], thalamus −0.586 [−0.704, −0.437], lateral
+      ventricles +0.470 [+0.297, +0.613]. In the 37 controls alone the hippocampus CI includes 0.
+    - **Reported, no gate:** PD − control differences; the outside controls under PPMI's norms (median |mean z|
+      0.33 and 0.18; thalamus −0.6 and +0.7 SD).
+    - **One difference between the pre-registration's text and its frozen script,** in a no-gate item: the norms
+      were fitted on 221 PPMI controls in 10 batches, not the 215 in 9 of the harmonisation test. Logged with the result.
+    - **Status:** T1 volumes validated on two open datasets outside PPMI; T1 input from BIDS validated. Pooling
+      across cohorts stays untested. PIE's defaults do not change.
 
 - **2026-12-12**
   - Work is now split between two machines: the x86-64 laptop keeps the CPU-only and x86-only work (the cortical

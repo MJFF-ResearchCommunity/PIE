@@ -799,15 +799,21 @@ The ranges never overlap, so cohorts can be pooled. `index.csv`, `sessions.csv` 
 - **BIDS datasets (T1):** a folder in `--zips` is read as BIDS (`index.index_bids`):
   - every `sub-*/[ses-*/]anat/*_T1w.nii.gz` becomes a candidate series, with the sidecar's `AcquisitionDateTime`
     (else `scans.tsv` `acq_time`) as the session time;
+  - sidecar fields follow BIDS's inheritance principle (`index.bids_metadata`): every matching `.json` from the
+    dataset root down to the image's folder applies, the nearest last, so a dataset that keeps its scanner fields
+    in one root-level `T1w.json` is read like one with a sidecar per image;
   - undated sessions are kept apart by session label, LONI-masked style (9999-01-01);
-  - images are copied, not converted, with their sidecar (`convert.convert_series`).
+  - images are copied, not converted, and the merged sidecar is written beside the copy (`convert.convert_series`).
+
+  Validated on two open datasets on 13 December 2026 (100 of 100 participants complete;
+  [validation.md](validation.md#longitudinal-and-multi-cohort)). Both were single-session and undated.
   PPP's data can only be reached inside its PEP environment, so PIE runs there from the container (`docker/`).
 - **BIDS for DWI, NM and FLAIR:** the same folders work in their `--zips` (`batch.bids_series`):
   - `*_dwi` with its `.bval`/`.bvec` reads as `BIDS_dwi`;
   - `*_FLAIR` reads as `BIDS_FLAIR`, with `_3D` at slices of 1.5 mm or less;
   - neuromelanin (`acq-NM`, `neuromelanin`, `_NM`, `_MTw`) reads as `NM - BIDS …`, so the existing selectors pick
     them;
-  - images are copied with their sidecars and gradients.
+  - images are copied with their gradients and the merged sidecar. These paths have synthetic tests only.
 - **Still PPMI-only:** clinical labels (`labels.py`) and the DaT core-lab reader.
 
 **Sharing across cohorts.** `manifest.export_long(df, out_dir)` writes the assembled table (cross-sectional or
@@ -1255,6 +1261,7 @@ scans with topup (`--fsl`), and ideally eddy.
 |---|---|---|
 | T1 volumes (FastSurfer) | Same-day MPRAGE + repeat (29 pairs; ICC(2,1), SEM, 95 % minimal detectable change) | putamen ICC 0.98 (MDC95 5.1–5.5 %), caudate 0.99 (3.7–4.6 %), thalamus 0.98–0.99 (2.3–3.9 %), hippocampus 0.99 (2.7–3.2 %), amygdala 0.97–0.98 (5.7–6.2 %), lateral ventricles 1.00 (1.7–2.4 %), brainstem 0.98 (4.3 %). `BrainSegVol` 0.87 (10 %): coverage differs between repeats |
 | T1 volumes | vs PPMI FS7, by vendor and field strength (1,080 baseline scans; median CCC over 15 structures) | all 0.87 (r 0.90); Siemens 0.88, Philips 0.82, GE 0.80; 3 T 0.86, 1.5 T 0.82. PIE's volumes run larger (putamen +235–246 mm³) |
+| T1 volumes, outside PPMI (13 Dec 2026; pre-registered, [preregistration_bids_public.md](preregistration_bids_public.md)) | Two open BIDS datasets, ds000245 and ds005892 (100 participants, Siemens 3 T, defaced), through `run --zips <BIDS folder>` and `--etiv`; ds000245 against FreeSurfer 6 volumes from OpenNeuro's fMRIPrep derivative (45 scans; median CCC over 15 structures) | 100 of 100 complete. Median CCC 0.875 [0.815, 0.900], r 0.77–1.00 (median 0.95); amygdala and right pallidum CCC 0.67–0.73; PIE larger in 12 of 15 structures. eTIV r 0.999, −0.2 %. Age (n 100, partial r): hippocampus −0.40, thalamus −0.59, lateral ventricles +0.47. All three gates passed |
 | T1 normative z (`normative.crossfit_zscores`, age + sex + TIV; 165 HC, 543 PD, 318 prodromal) | Controls' out-of-fold z | plain model: mean within 0.013 of 0, SD 1.01–1.03, residual age r ≤ 0.016, 5.0 % beyond ±2; with `site` + spline + heteroscedastic SD: SD 1.08–1.16 (too many parameters for 165 HC across 6 scanner groups; use it when sites have more controls). PD mean z: putamen −0.08 to −0.10 (ENIGMA-PD d −0.14), hippocampus −0.13 to −0.21. `mtl_preserved`: HC 90 %, PD 86 % |
 | DaT registration (Oct 2026): brain-only template, legacy fallback | vs Xing, raw r | **Tuning set** (240 random Xing-matched scans outside the validation set): old pipeline putamen-min 0.78 / caudate 0.55 → brain-only 0.90 / 0.81 (INFINIA 0.53 → 0.97); the head-outline template variants scored 0.71–0.83. Brain-only correlation bar set there: 0.2 (2nd percentile 0.23). **Validation set** (236 participants, vendor-stratified): brain-only fit passes 188 of 237; on the 128 Xing-matched passers putamen 0.80 → 0.87–0.90 (CCC 0.79 → 0.87–0.89), caudate 0.58–0.61 → 0.84–0.86, deficit κ 0.71 → 0.74. Its 31 matched failures (HERMES, BrightView, Forte, P3000XP) agree at 0.35 but at 0.75–0.79 with the legacy registration, so failures fall back to it (`quantify_with_fallback`): 236 of 237 pass, and on the 156 scans both pipelines pass putamen 0.796 → 0.861, caudate 0.675 → 0.743. **Full cohort** (1,459 scans, 1,452 pass QC; now the manifest default, `datscan_2026_10`): vs Xing (1,161 matched) putamen-min r 0.788 → 0.851, CCC 0.81 → 0.87, caudate 0.61–0.63 → 0.74–0.76, deficit κ 0.75 → 0.80 (prodromal 0.54 → 0.65); vs Invicro (882) putamen-min r 0.887, CCC 0.89, caudate CCC 0.80–0.82, deficit κ 0.85 |
 | ScLimbic basal forebrain (`run --sclimbic`, whole cohort) | Age; PD vs HC | age r −0.24 (left) / −0.28 (right); PD vs HC d ≈ −0.04 (no group difference) |
