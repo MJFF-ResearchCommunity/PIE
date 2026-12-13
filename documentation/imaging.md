@@ -900,6 +900,18 @@ before interpreting harmonised SAA differences, and check flagged cohorts with w
 everyone (some participants stay on a scanner over the same interval, or change dates vary). Otherwise the scanner
 change and time are confounded.
 
+**On real data (13 December 2026).** `combat` with a spline for age, and sex and eTIV as covariates, passed its
+pre-registered test across PPMI's own nine T1 batches (vendor × protocol phase × field strength; 215 HC, 908 PD,
+91 FastSurfer volumes; [preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md)):
+
+- batch AUROC in controls, out of fold: 0.77 (logistic) and 0.75 (forest) before, 0.39 and 0.52 after (bar 0.60);
+- the controls' age effects of hippocampus, thalamus and lateral ventricles kept within 0.9 %;
+- PD − HC effect sizes with diagnosis protected within 0.027 of the within-batch estimate (bar 0.10).
+
+Limits: the logistic score is below chance, so the fold-wise design favours that classifier by an unmeasured
+amount; eTIV is used as a covariate and is not harmonised; scanner model is not part of the batch. Pooling with
+another cohort is untested.
+
 Tests (`tests/test_harmonize.py`, simulated data only) cover:
 - linear `combat` against neuroCombat, with and without empirical Bayes;
 - recovery of known additive and multiplicative site effects when sites differ in age range and age acts on a

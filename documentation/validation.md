@@ -59,7 +59,8 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | PET | SV2A, tau (PI-2620) | Not validated (planned: Not offered) | Too few scans in PPMI (18 SV2A, 23 tau) to validate a pipeline. PPMI's own SUVRs are read by `labels.suvr_labels` | Revisit if PPMI publishes its method |
 | — | CT, α-synuclein PET, DPA-714, iron (QSM/SWI) | **Not offered** | PPMI's CT is 121 low-dose attenuation-correction series (58 participants, 2014–2020) from its AV-133 PET/CT and DaT SPECT/CT sessions; no diagnostic or post-DBS CT. PPMI does not acquire QSM/SWI | CT as a PET/SPECT companion under review |
 | Longitudinal | Per-visit runs, longitudinal FastSurfer stream | Not yet piloted | Same-day MDC95 2–6 % gives the noise floor | Pilot on 100 participants |
-| Multi-cohort | BIDS/ADNI input, ComBat harmonisation | Synthetic tests only | — | Harmonisation across PPMI's own scanners; then a public BIDS dataset and ADNI |
+| Multi-cohort | ComBat harmonisation of T1 volumes across PPMI's own scanners | **Validated within PPMI** (13 Dec, all three pre-registered gates) | 215 HC, 908 PD in 9 batches (vendor × protocol phase × field). Batch AUROC in controls 0.77 / 0.75 before, 0.39 (logistic) / 0.52 (forest) after, bar 0.60. Controls' age effects kept within 0.9 %. PD − HC d moved by at most 0.027 with diagnosis protected (bar 0.10). The logistic score is below chance, a sign that the design flatters that classifier; run on the ARM64 machine | A public BIDS dataset, then ADNI |
+| Multi-cohort | BIDS/ADNI input, pooling across cohorts | Synthetic tests only | — | A public BIDS dataset, then ADNI |
 | Statistics | Survival layer (interval-censored illness-death, competing risks) | **Validated** (24 Oct, positive control) | Baseline DaT predicts PD/DLB in 1,992 prodromal participants: HR 2.41 [2.09, 2.78] per SD lower (218 conversions); Cox, Fine–Gray and AFT agree (2.34–2.41) | The 2012 prodromal cohort; the MRI SAA consortium |
 
 ## How each modality was validated
@@ -258,7 +259,20 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
   - **Zero-change control:** same-day pairs.
   - **Plausibility:** change in controls against published rates.
 - **Multi-cohort.** BIDS and ADNI input, cohort-neutral keys, ComBat-GAM with a confounding report, and a BIDS-Derivatives long table are coded and tested on synthetic data. Planned real-data tests, in order:
-  1. harmonisation across PPMI's own scanners and protocol phases;
+  1. harmonisation across PPMI's own scanners and protocol phases: **run 13 December 2026, passed**
+     ([preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md)).
+     - **Sample:** each participant's baseline T1; 215 HC and 908 PD in 9 batches (vendor × protocol phase × field
+       strength); 91 FastSurfer volumes; spline-age ComBat with sex and eTIV.
+     - **Batch removed (controls):** out-of-fold batch AUROC 0.774 (logistic) and 0.752 (forest) on unharmonised
+       volumes, 0.391 and 0.516 after harmonisation (bar ≤ 0.60 for both); age, sex and eTIV alone give 0.581.
+     - **Age kept (controls):** the age effects of hippocampus, thalamus and lateral ventricles change by 0.3 %,
+       0.9 % and 0.5 % (bar 10 %).
+     - **No inflation:** with diagnosis protected, PD − HC d differs from the within-batch estimate by at most
+       0.027 over the 91 volumes (bar 0.10); median 0.004.
+     - **Limits.** The logistic score is below chance, which points to a bias of the fold-wise design in that
+       classifier's favour; its size is not measured. eTIV, a covariate, is not itself harmonised (batch means
+       1.48 to 1.65 L). Scanner model is not in the batch label. The test ran on the ARM64 machine, after eTIV
+       was computed there for 183 scans (platform check 2). It says nothing yet about pooling with another cohort;
   2. a public BIDS dataset;
   3. ADNI, once data access is in place.
 
@@ -277,7 +291,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_fmri.md](preregistration_fmri.md) | rs-fMRI throughput, motion (QC-FC), reliability, per protocol | Frozen 15 Oct; awaiting the PPMI-1 census and the run step |
 | [preregistration_t1_surfaces.md](preregistration_t1_surfaces.md) | Cortical thickness vs PPMI FS7, repeatability, age; T1 QC vs MRIQC | Frozen 15 Oct; runs after Ch4 |
 | [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s |
-| [preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md) | ComBat across PPMI's own scanners | Frozen 15 Oct; not run. Deviations logged 13 Dec before the run (ARM64 machine; eTIV filled there for 183 scans after platform check 2) |
+| [preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md) | ComBat across PPMI's own scanners | Run 13 Dec on the ARM64 machine: **passed** (batch AUROC 0.391 / 0.516 vs 0.60; age effects within 0.9 %; largest d gap 0.027 vs 0.10). Deviations logged before the run (machine; eTIV filled there for 183 scans after platform check 2) |
 | [preregistration_survival_positive_control.md](preregistration_survival_positive_control.md) | Survival layer: baseline DaT predicts phenoconversion | Run 24 Oct: **passed** (HR 2.41 [2.09, 2.78]) |
 | [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, 9 scans against the laptop's eTIV) run 13 Dec: **passed** (largest difference 6e-16; bar 0.1 %) |
 
@@ -321,6 +335,23 @@ Newest first.
     ([preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md#run-log)): the machine, the eTIV
     fill, the inputs, and the sample at the run. Used: 9 batches, 215 HC and 908 PD (719 PD at the freeze). The
     Siemens PPMI 2.0 3 T batch now has 279 PD and a PD share of 92 %. No gate statistic computed yet.
+  - **Harmonisation test run once: passed, all three gates.** Frozen script and `harmonize.py` (hashes as frozen),
+    clean clone, 56 s.
+    - **Gate 1, batch AUROC in controls** (mean of 10 repeats; bar ≤ 0.60 for both classifiers): unharmonised
+      0.774 logistic, 0.752 forest; harmonised **0.391** logistic (0.379–0.406), **0.516** forest (0.501–0.539);
+      covariates only 0.581.
+    - **Gate 2, controls' age effect** (bar: within 10 %): hippocampus −252.1 → −251.3 mm³ per decade (0.3 %),
+      thalamus −783.6 → −776.7 (0.9 %), lateral ventricles +6,388.7 → +6,418.0 (0.5 %).
+    - **Gate 3, PD − HC d with diagnosis protected** (bar: within 0.10 of the within-batch estimate for all 91
+      volumes): largest gap **0.027** (left cerebral white matter), median 0.004. Median |d| 0.060 within-batch,
+      0.058 protected, 0.057 unprotected.
+    - **Confounding report:** Cramér's V 0.221; no batch flagged.
+    - **Limits.** The harmonised logistic AUROC is below chance. That passes the gate as frozen, but it shows the
+      fold-wise design works in that classifier's favour, by an amount not measured; the forest sits at chance and
+      unharmonised volumes reach 0.75–0.77 in the same design. eTIV is a covariate and is not harmonised. Scanner
+      model is not in the batch label. The result is for PPMI's own batches only.
+    - **Status:** ComBat harmonisation of T1 volumes is validated within PPMI. Next: a public BIDS dataset, then
+      ADNI.
 
 - **2026-12-12**
   - Work is now split between two machines: the x86-64 laptop keeps the CPU-only and x86-only work (the cortical

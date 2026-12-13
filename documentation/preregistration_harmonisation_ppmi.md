@@ -1,7 +1,12 @@
 # Pre-registration: ComBat harmonisation across PPMI's own T1 scanners and protocol phases (first stage of K4)
 
-**Status: FROZEN 2026-10-15**, before any gate statistic was computed on real data (hashes in the run log). No harmonisation, classifier or effect estimate has been computed on real
-volumes. The counts below come from the script's loader only (cohort, batch labels, missingness).
+**Status: FROZEN 2026-10-15**, before any gate statistic was computed on real data (hashes in the run log). **Run once on 2026-12-13: PASSED**, all three gates: batch AUROC after harmonisation 0.391 (logistic) and 0.516
+(forest) against the 0.60 bar; the three age effects within 0.9 %; largest PD − HC d gap 0.027 against 0.10. The run was
+on the ARM64 machine, after eTIV was filled there for 183 scans; both deviations were logged before the run. Every
+number, and what limits the reading, is in the [run log](#run-log) and the [per-volume table](#result-pd--hc-effect-size-per-volume).
+
+At the freeze no harmonisation, classifier or effect estimate had been computed on real volumes. The counts in the
+Sample section come from the script's loader only (cohort, batch labels, missingness).
 
 ## Why
 
@@ -146,6 +151,50 @@ sha256 at the freeze: in the run log.
 
 ## Run log
 
+- 2026-12-13: **run once: PASS (all three gates).** Clean clone at `53f3dd6`; both sha256 re-checked, as frozen; the filled table's sha256 as logged below. 56 s in a memory-capped unit on the ARM64 machine. sha256 of `harmonisation_result.json`: `e131f5623eb546b6eec7fcfe6b44f5fe3f426ef8e02d0cab76f7be1763139207`.
+  - **Flow.** 2,382 participants with a T1. Usable baseline scan: 223 HC, 928 PD. Excluded for a missing batch label: 2 HC, 8 PD. In batches under 10 HC: 6 HC, 12 PD. Analysed: 215 HC and 908 PD in 9 batches.
+  - **Gate 1, batch AUROC in controls: pass** (bar ≤ 0.60 for both classifiers). Mean of the 10 repeats (lowest to highest repeat):
+
+    | Volumes | Logistic | Random forest |
+    |---|---|---|
+    | Unharmonised | 0.774 (0.761–0.788) | 0.752 (0.721–0.776) |
+    | Harmonised | **0.391** (0.379–0.406) | **0.516** (0.501–0.539) |
+
+    Covariates only (age, sex, eTIV; logistic): 0.581 (0.574–0.586).
+  - **Gate 2, controls' age effect: pass** (bar: relative difference ≤ 0.10 for all three). β per decade, mm³:
+
+    | Structure (left + right) | Within-batch, unharmonised | Harmonised | Pooled, unharmonised | Relative difference |
+    |---|---|---|---|---|
+    | Hippocampus | −252.1 | −251.3 | −245.3 | 0.003 |
+    | Thalamus | −783.6 | −776.7 | −763.7 | 0.009 |
+    | Lateral ventricles | +6,388.7 | +6,418.0 | +5,995.7 | 0.005 |
+  - **Gate 3, PD − HC d: pass** (bar ≤ 0.10 for all 91 volumes).
+    - Largest \|d protected − d within-batch\|: **0.027** (left cerebral white matter). Median 0.004; 95th percentile 0.016; none above 0.05.
+    - Median \|d\|: within-batch 0.060, protected 0.058, unprotected 0.057.
+    - d within-batch runs from −0.199 to +0.252 (the largest is the brainstem).
+    - The mean of d protected − d within-batch is −0.003: protecting diagnosis did not push the differences up.
+    - Unprotected against within-batch: largest gap 0.027 (left accumbens), median 0.005.
+    - All 91 volumes: [table below](#result-pd--hc-effect-size-per-volume).
+  - **Confounding report of the label-protecting fit.** Cramér's V 0.221; no batch flagged.
+
+    | Batch | n | PD share | Mean age | Men | Mean eTIV (L) |
+    |---|---|---|---|---|---|
+    | GE, PPMI-1, 1.5 T | 91 | 0.703 | 60.0 | 0.637 | 1.558 |
+    | GE, PPMI-1, 3 T | 59 | 0.763 | 61.3 | 0.559 | 1.616 |
+    | GE, PPMI 2.0, 3 T | 90 | 0.811 | 66.5 | 0.578 | 1.600 |
+    | Philips, PPMI-1, 1.5 T | 52 | 0.788 | 64.4 | 0.481 | 1.549 |
+    | Philips, PPMI-1, 3 T | 29 | 0.586 | 62.4 | 0.793 | 1.477 |
+    | Philips, PPMI 2.0, 3 T | 88 | 0.875 | 63.8 | 0.602 | 1.546 |
+    | Siemens, PPMI-1, 1.5 T | 82 | 0.841 | 63.4 | 0.622 | 1.648 |
+    | Siemens, PPMI-1, 3 T | 329 | 0.739 | 61.3 | 0.629 | 1.549 |
+    | Siemens, PPMI 2.0, 3 T | 303 | 0.921 | 64.0 | 0.637 | 1.594 |
+  - **Limits on the reading.**
+    - **The harmonised logistic AUROC is below chance (0.391).** The gate has no lower bound, so it passes as frozen. A score under 0.5 does not mean the batch can be told: the classifier's out-of-fold guesses are wrong more often than right. The likely cause (an interpretation, not tested) is the design itself. ComBat's batch means come from each fold's training rows, so a batch's held-out rows fall on the other side of whatever the classifier learned from that batch's training rows. Small batches (11 to 17 controls) make this larger; the synthetic dry run showed it slightly (0.483). It means the 0.60 bar is easier for the logistic classifier to meet than the number suggests, and how much easier has not been measured (that needs a permutation baseline, a new analysis). The forest shows no inversion (0.516, at most 0.539 in any repeat), and in the same design unharmonised volumes score 0.75 to 0.77.
+    - **eTIV is a covariate and is not harmonised.** Its batch means run from 1.477 to 1.648 L and do not follow the share of men. The 180 scans filled on 13 December have larger eTIV within sex than their batch's earlier scans (deviations entry). Gate 3 passed with them in (that batch is 92 % PD).
+    - **Scanner model is not in the batch label**, as frozen. Differences between models inside a batch are not tested here.
+    - **Scope:** 91 FastSurfer volumes, PPMI's nine batches; gates 1 and 2 in controls. Nothing here covers pooling with another cohort, other modalities, or prediction.
+    - **Machine:** run on the ARM64 machine. The Python packages are the same pinned versions, and the synthetic dry run gives the laptop's numbers there. The run was not repeated on the laptop.
+  - **Status.** `HARMONISATION_PPMI_T1` = pass. Next stages, as planned: a public BIDS dataset, then ADNI.
 - 2026-12-13: **deviations, logged before the run.** No gate statistic has been computed on real volumes.
   - **Machine.** The analysis runs on the ARM64 machine (aarch64 Linux under WSL2), not on the laptop. Its environment is built from `requirements-imaging-aarch64.lock`: numpy, pandas, scipy, scikit-learn, statsmodels, neurocombat and patsy have the same pinned versions as in the x86-64 lock. On this machine the 10 synthetic tests pass, and the synthetic dry run gives the numbers logged on 15 October (logistic 1.000 → 0.483; forest 0.997 → 0.495; age relative difference 0.017; maximum \|d gap\| 0.031; all gates pass). Both sha256 are as frozen, in a clean clone.
   - **eTIV.** `run --etiv` had not been run on the laptop after the last scans were segmented. With the laptop's table, no HC and 183 PD baseline scans had no eTIV, 180 of them in the Siemens PPMI 2.0 3 T batch. Instead of `run --etiv` over the whole table on the laptop, eTIV was computed on the ARM64 machine, with the same function (`fastsurfer.talairach_etiv`), for those 183 scans only. FreeSurfer runs through an emulator there, so the step first passed its own pre-registered check ([preregistration_platform_arm64.md, check 2](preregistration_platform_arm64.md#check-2-freesurfers-etiv-step-under-emulation)): on 9 scans the largest difference from the laptop's eTIV is 5.8e-16 of the value. All 183 scans got an eTIV; `talairach_afd` rejected none. The values were written into a copy of the laptop's table, into empty cells only: 183 lines differ and every other line is identical. Later visits were not filled; the loader reads each participant's baseline row only.
@@ -160,6 +209,106 @@ sha256 at the freeze: in the run log.
   - maximum \|d gap\| 0.031.
 
   Batch counts were taken from the real tables (counts only).
+
+## Result: PD − HC effect size per volume
+
+Run of 13 December 2026. Cohen's d of PD − HC (OLS with age, sex, eTIV; β / residual SD) for each of the 91 volumes: unharmonised with
+batch fixed effects (the reference), after ComBat protecting diagnosis, and after ComBat without protection. Gate 3
+compares the first two.
+
+| Volume | d within-batch | d protected | d unprotected |
+|---|---|---|---|
+| `vol_Left_Lateral_Ventricle` | +0.011 | -0.003 | -0.004 |
+| `vol_Right_Lateral_Ventricle` | +0.065 | +0.056 | +0.055 |
+| `vol_Left_Inf_Lat_Vent` | +0.016 | -0.003 | -0.006 |
+| `vol_Right_Inf_Lat_Vent` | +0.072 | +0.055 | +0.050 |
+| `vol_Left_Cerebellum_White_Matter` | +0.084 | +0.083 | +0.082 |
+| `vol_Right_Cerebellum_White_Matter` | +0.144 | +0.136 | +0.133 |
+| `vol_Left_Cerebellum_Cortex` | +0.066 | +0.067 | +0.065 |
+| `vol_Right_Cerebellum_Cortex` | +0.076 | +0.078 | +0.076 |
+| `vol_Left_Thalamus` | +0.138 | +0.135 | +0.131 |
+| `vol_Right_Thalamus` | +0.135 | +0.142 | +0.138 |
+| `vol_Left_Caudate` | -0.081 | -0.086 | -0.084 |
+| `vol_Right_Caudate` | -0.056 | -0.056 | -0.055 |
+| `vol_Left_Putamen` | -0.082 | -0.086 | -0.084 |
+| `vol_Right_Putamen` | -0.106 | -0.107 | -0.105 |
+| `vol_Left_Pallidum` | +0.142 | +0.151 | +0.149 |
+| `vol_Right_Pallidum` | +0.178 | +0.187 | +0.183 |
+| `vol_Left_Hippocampus` | -0.028 | -0.023 | -0.021 |
+| `vol_Right_Hippocampus` | -0.017 | -0.011 | -0.008 |
+| `vol_Left_Amygdala` | -0.110 | -0.107 | -0.105 |
+| `vol_Right_Amygdala` | -0.081 | -0.072 | -0.070 |
+| `vol_Left_Accumbens_area` | +0.144 | +0.122 | +0.117 |
+| `vol_Right_Accumbens_area` | +0.119 | +0.112 | +0.107 |
+| `vol_Left_VentralDC` | +0.105 | +0.108 | +0.106 |
+| `vol_Right_VentralDC` | +0.112 | +0.113 | +0.109 |
+| `vol_Left_Cerebral_White_Matter` | +0.070 | +0.043 | +0.042 |
+| `vol_Right_Cerebral_White_Matter` | +0.050 | +0.027 | +0.027 |
+| `vol_3rd_Ventricle` | -0.006 | -0.015 | -0.016 |
+| `vol_4th_Ventricle` | -0.015 | -0.022 | -0.022 |
+| `vol_Brain_Stem` | +0.252 | +0.244 | +0.240 |
+| `vol_ctx_lh_caudalanteriorcingulate` | -0.019 | -0.019 | -0.018 |
+| `vol_ctx_lh_caudalmiddlefrontal` | +0.010 | +0.003 | +0.003 |
+| `vol_ctx_lh_cuneus` | +0.029 | +0.027 | +0.026 |
+| `vol_ctx_lh_entorhinal` | +0.049 | +0.044 | +0.043 |
+| `vol_ctx_lh_fusiform` | -0.007 | +0.003 | +0.003 |
+| `vol_ctx_lh_inferiorparietal` | -0.068 | -0.078 | -0.075 |
+| `vol_ctx_lh_inferiortemporal` | -0.199 | -0.203 | -0.196 |
+| `vol_ctx_lh_isthmuscingulate` | +0.117 | +0.115 | +0.111 |
+| `vol_ctx_lh_lateraloccipital` | -0.118 | -0.121 | -0.116 |
+| `vol_ctx_lh_lateralorbitofrontal` | -0.077 | -0.078 | -0.076 |
+| `vol_ctx_lh_lingual` | +0.029 | +0.028 | +0.027 |
+| `vol_ctx_lh_medialorbitofrontal` | -0.188 | -0.190 | -0.186 |
+| `vol_ctx_lh_middletemporal` | -0.044 | -0.047 | -0.045 |
+| `vol_ctx_lh_parahippocampal` | -0.063 | -0.064 | -0.061 |
+| `vol_ctx_lh_paracentral` | +0.149 | +0.147 | +0.143 |
+| `vol_ctx_lh_parsopercularis` | -0.005 | -0.007 | -0.007 |
+| `vol_ctx_lh_parsorbitalis` | -0.009 | -0.023 | -0.022 |
+| `vol_ctx_lh_parstriangularis` | -0.021 | -0.028 | -0.028 |
+| `vol_ctx_lh_pericalcarine` | +0.014 | +0.011 | +0.011 |
+| `vol_ctx_lh_postcentral` | +0.062 | +0.053 | +0.051 |
+| `vol_ctx_lh_posteriorcingulate` | +0.056 | +0.060 | +0.059 |
+| `vol_ctx_lh_precentral` | +0.103 | +0.102 | +0.100 |
+| `vol_ctx_lh_precuneus` | +0.034 | +0.035 | +0.033 |
+| `vol_ctx_lh_rostralanteriorcingulate` | -0.127 | -0.132 | -0.127 |
+| `vol_ctx_lh_rostralmiddlefrontal` | -0.053 | -0.058 | -0.057 |
+| `vol_ctx_lh_superiorfrontal` | +0.003 | +0.002 | +0.002 |
+| `vol_ctx_lh_superiorparietal` | -0.080 | -0.083 | -0.080 |
+| `vol_ctx_lh_superiortemporal` | -0.057 | -0.049 | -0.047 |
+| `vol_ctx_lh_supramarginal` | +0.002 | -0.000 | -0.001 |
+| `vol_ctx_lh_transversetemporal` | +0.134 | +0.124 | +0.121 |
+| `vol_ctx_lh_insula` | -0.047 | -0.047 | -0.045 |
+| `vol_ctx_rh_caudalanteriorcingulate` | -0.043 | -0.038 | -0.037 |
+| `vol_ctx_rh_caudalmiddlefrontal` | -0.053 | -0.060 | -0.059 |
+| `vol_ctx_rh_cuneus` | +0.009 | +0.012 | +0.012 |
+| `vol_ctx_rh_entorhinal` | -0.036 | -0.036 | -0.033 |
+| `vol_ctx_rh_fusiform` | -0.090 | -0.089 | -0.086 |
+| `vol_ctx_rh_inferiorparietal` | +0.017 | +0.002 | +0.002 |
+| `vol_ctx_rh_inferiortemporal` | -0.139 | -0.130 | -0.124 |
+| `vol_ctx_rh_isthmuscingulate` | +0.149 | +0.140 | +0.136 |
+| `vol_ctx_rh_lateraloccipital` | -0.059 | -0.056 | -0.053 |
+| `vol_ctx_rh_lateralorbitofrontal` | +0.022 | +0.026 | +0.025 |
+| `vol_ctx_rh_lingual` | +0.018 | +0.020 | +0.020 |
+| `vol_ctx_rh_medialorbitofrontal` | -0.080 | -0.080 | -0.078 |
+| `vol_ctx_rh_middletemporal` | +0.011 | +0.011 | +0.011 |
+| `vol_ctx_rh_parahippocampal` | -0.126 | -0.126 | -0.121 |
+| `vol_ctx_rh_paracentral` | +0.075 | +0.075 | +0.072 |
+| `vol_ctx_rh_parsopercularis` | -0.168 | -0.167 | -0.161 |
+| `vol_ctx_rh_parsorbitalis` | +0.033 | +0.037 | +0.036 |
+| `vol_ctx_rh_parstriangularis` | +0.022 | +0.024 | +0.023 |
+| `vol_ctx_rh_pericalcarine` | -0.007 | -0.013 | -0.012 |
+| `vol_ctx_rh_postcentral` | +0.018 | +0.012 | +0.012 |
+| `vol_ctx_rh_posteriorcingulate` | +0.060 | +0.062 | +0.061 |
+| `vol_ctx_rh_precentral` | +0.102 | +0.090 | +0.087 |
+| `vol_ctx_rh_precuneus` | +0.066 | +0.071 | +0.068 |
+| `vol_ctx_rh_rostralanteriorcingulate` | -0.168 | -0.169 | -0.163 |
+| `vol_ctx_rh_rostralmiddlefrontal` | -0.051 | -0.060 | -0.059 |
+| `vol_ctx_rh_superiorfrontal` | -0.031 | -0.035 | -0.034 |
+| `vol_ctx_rh_superiorparietal` | -0.033 | -0.035 | -0.033 |
+| `vol_ctx_rh_superiortemporal` | -0.108 | -0.110 | -0.106 |
+| `vol_ctx_rh_supramarginal` | +0.009 | -0.004 | -0.005 |
+| `vol_ctx_rh_transversetemporal` | +0.024 | +0.009 | +0.008 |
+| `vol_ctx_rh_insula` | -0.051 | -0.043 | -0.041 |
 
 ## References
 
