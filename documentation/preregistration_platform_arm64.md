@@ -5,6 +5,10 @@ selection was drawn. **Run once on 12 December 2026: PASSED** (lowest Dice 0.999
 volume difference 0.20 % against the 1 % bar). The rule, the script and its hash are below; every number is in the
 [run log](#run-log).
 
+**Check 2 (FreeSurfer's eTIV step under emulation): FROZEN 13 December 2026**, before the eTIV step was run on any
+PPMI scan on the ARM64 machine. Its rule, script and hash are in
+[Check 2](#check-2-freesurfers-etiv-step-under-emulation) at the end of this page.
+
 ## Why
 
 Every validated T1 result in [validation.md](validation.md) was produced on one x86-64 laptop. A second machine
@@ -88,3 +92,93 @@ work folder; only aggregates are reported.
 |---|---|---|
 | 2026-12-12 | **Frozen** | Rule as above, approved by the user (Dice ≥ 0.99, volumes within 1 %, the validated structures). sha256: `check_platform_segmentation.py` `9560a19ef7efd9122b10e138c66379f4d7a07d56674a5a35274fee20d75be81a`; `pie/imaging/fastsurfer.py` `598580d366d517cb0360f36a6420f7d2bf6f66b28f6273976c5288a0bdbbf723` (unchanged, as recorded in the thickness pre-registration). The laptop's tables had been read for column names and counts only: 2,872 rows in `fastsurfer_idps.csv`, 2,924 T1 inputs in the archive, 473 scans in the frozen thickness sample. The selection had not been drawn and no comparison scan had been segmented on the ARM64 machine |
 | 2026-12-12 | **Run once: PASS** | **Before the run:** clean clone at the freeze commit `a0c0cfe`; both sha256 re-checked, as frozen. FastSurfer is the laptop's checkout: compared file by file with a fresh clone at the pinned commit `d0d7d39`, no file differs (the laptop's copy also holds a stray output folder, 21 files, no code); the five checkpoint files are the laptop's. Environment from `requirements-imaging-aarch64.lock` (181 packages; torch 2.7.1+cu128, torchvision 0.22.1 from PyPI); NVIDIA driver 621.14; the GPU is shared with another job. **Selection** (seed 20261212): 10 scans, 10 participants, 4 Siemens / 3 GE / 3 Philips, none in the frozen thickness sample, no top-up needed. Inputs and the laptop's reference files were extracted from the archive for these ten scans only: 10 of 10. **Run:** `run --device cuda --threads 4`, 640 s for the ten scans (segmentation, N4, stats). All ten processed; all ten compared on the same grid. **Gate, 130 structure-by-scan pairs:** lowest Dice **0.99983** (bar 0.99); largest volume difference **0.199 %** (bar 1 %): **pass**. Lowest Dice / largest volume difference by structure: lateral ventricle L 1.0 / 0.016 %, R 0.99998 / 0.003 %; thalamus L 1.0 / 0.037 %, R 0.99993 / 0.085 %; caudate L 1.0 / 0.034 %, R 1.0 / 0.056 %; putamen L 1.0 / 0.199 %, R 1.0 / 0.004 %; hippocampus L 0.99983 / 0.065 %, R 0.99989 / 0.080 %; amygdala L 1.0 / 0.017 %, R 1.0 / 0.006 %; brainstem 1.0 / 0.041 %. Dice is exactly 1 in 126 of the 130 pairs; the median volume difference is 7e-8 and one pair exceeds 0.1 %. **Reported without a gate:** the other 82 labels: lowest Dice 0.99965, median 1.0, largest volume difference 0.51 % (right accumbens). Label maps identical in 0 of 10 scans: they differ in 1 to 7 voxels per scan (median 3) of 0.94 to 1.35 million labelled voxels (share: median 2.5e-6, largest 5.8e-6). `orig.mgz` identical in 10 of 10. `orig_nu.mgz` identical in 0 of 10; largest difference 7 on its 0–255 scale. **Description added after the run (not in the frozen list):** the volumes in `aseg+DKT.stats` are partial-volume estimates read from `orig_nu.mgz`, so they move with the N4 bias correction as well as with the labels. In nine scans `orig_nu.mgz` differs in under 0.002 % of head voxels; in those nine the largest volume difference is 0.021 % for the 13 structures and 0.05 % for any label. In the tenth scan N4 ended on a slightly different field: 11.9 % of head voxels differ (mean 0.15, 99.9th percentile 3, largest 7), and both the 0.199 % and the 0.51 % above are in that scan. **Consequence:** as frozen, the ARM64 machine may run PIE's FastSurfer segmentation and stats for scans in pre-registered tests; each test logs the machine as a deviation and cites this check. Not repeated. FreeSurfer under emulation, the ARM build of FSL, TrUE-Net, `eddy_cuda` and CAT12 remain unchecked |
+
+## Check 2: FreeSurfer's eTIV step under emulation
+
+**Status: FROZEN 13 December 2026**, before the eTIV step was run on any PPMI scan on the ARM64 machine.
+
+### Why
+
+The harmonisation test ([preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md)) uses eTIV
+as a covariate, and its frozen procedure fills eTIV (`run --etiv`) before the analysis. On the laptop that step was
+never run for the most recently segmented scans: 183 baseline PD scans the test would use have no eTIV, and 180 of
+them are in one batch (Siemens, PPMI 2.0, 3 T). The user chose on 13 December to compute them on the ARM64 machine
+rather than leave them out. FreeSurfer 7.4.1 has no ARM build: here it is the laptop's x86-64 build run through an
+emulator, which check 1 does not cover.
+
+### What is compared
+
+- **Reference:** the laptop's eTIV in `fastsurfer_idps.csv` (the table of 11 November, as archived on 10 December).
+- **New:** `fastsurfer.talairach_etiv`, the function `run --etiv` calls, run on the ARM64 machine on the laptop's own
+  `orig.mgz`, `orig_nu.mgz` and `aparc.DKTatlas+aseg.deep.mgz` for the same scans. Using the laptop's input files
+  keeps the N4 difference that check 1 reported out of this check: only the eTIV step differs.
+- **Programs in the step:** FastSurfer's `recon_surf/talairach-reg.sh` (the laptop's checkout at the pinned
+  commit); `neuroreg` 0.6.2, native, the same pin in both lock files; FreeSurfer 7.4.1's `mri_convert`,
+  `talairach_avi`, `mri_add_xform_to_header` and `talairach_afd`, x86-64 programs under FEX-Emu 2612. The default
+  atlas, as `run --etiv` uses.
+- No clinical, cohort or outcome variable is read.
+
+### Scans
+
+Check 1's ten scans; no new selection is drawn. A scan is compared if the laptop has an eTIV for it, the laptop's
+`talairach_afd` accepted its registration, and the laptop's `talairach.xfm` is at least as new as the laptop's
+`orig_nu.mgz` (so the reference eTIV was computed from the input file used here). The count is in the run log.
+
+### Gate
+
+For every compared scan:
+
+- the registration finishes on the ARM64 machine and `talairach_afd` accepts it, and
+- **|eTIV − laptop eTIV| / laptop eTIV ≤ 0.1 %**.
+
+**Pass:** every compared scan meets both. A scan that errors or is rejected here counts as a failure of the check.
+
+Reported without a gate: how many eTIV values are identical; the median and largest relative difference; how many
+`talairach.xfm` files are identical to the laptop's and the largest difference in any transform element; seconds per
+scan.
+
+### Why this bar
+
+- An emulator runs the same machine code. On 11 December two FreeSurfer programs run under emulation on
+  FreeSurfer's public sample scan reproduced, bit for bit, the files FreeSurfer ships for it. The expected
+  difference is zero, or rounding in the one native program (`neuroreg`) carried through the registration.
+- eTIV is a covariate in the harmonisation test. The scans to be filled are all PD and nearly all in one batch, so a
+  platform offset in eTIV would act as an offset in one diagnosis-by-batch cell, which is what that test's third
+  gate measures. A 0.1 % offset in eTIV moves a head-size-adjusted volume by about 0.1 % at most. Between people
+  these volumes vary by roughly 10 %, so that is about 0.01 standard deviations, a tenth of the third gate's 0.10
+  tolerance.
+- For scale: PIE's eTIV differs from PPMI's FreeSurfer 7 eTIV by +0.3 % on average, and the November aseg repair
+  moved eTIV by a median of 0.06 % (largest 1.4 %) ([validation.md](validation.md)).
+
+### What a pass allows: the fill
+
+- eTIV is computed on the ARM64 machine for every baseline HC or PD scan that the harmonisation loader selects (each
+  participant's earliest QC-passing, dated T1) and that has no eTIV in the laptop's table: 183 scans on 13 December,
+  all PD. Inputs are the laptop's three files per scan from the 10 December archive. Same script, same settings as
+  the check (`run --workers 4`).
+- A scan that stops on an error is retried once, and that is logged. A scan that `talairach_afd` rejects, or that
+  still fails, stays without eTIV; the harmonisation loader excludes and counts it, as its pre-registration says.
+- `fill` writes the values into a copy of the laptop's table, into empty eTIV cells only. The laptop's table is not
+  modified, and every other line of the copy is checked to be identical to it.
+- Reported: scans filled, rejected and failed; the median eTIV of the filled scans beside the median of the same
+  batch's scans that already had one (a description; no rule depends on it).
+- The harmonisation test logs all of this as deviations in its own run log before it is run.
+
+**Fail:** eTIV is not computed on the ARM64 machine, and the harmonisation test waits for `run --etiv` on the
+laptop. Either way the result is reported in full, and the check is not repeated with other scans or another bar.
+
+### What check 2 does not cover
+
+FreeSurfer's surface stream under emulation (cortical thickness); eTIV for folders segmented on the ARM64 machine
+(its `orig_nu.mgz` is not bit-identical to the laptop's); the ARM build of FSL, TrUE-Net, `eddy_cuda` and CAT12.
+
+### Script
+
+`scripts/check_platform_etiv.py` (`run`, `compare`, `fill`); synthetic tests in `tests/test_check_platform_etiv.py`.
+The run and comparison tables hold image IDs and stay in the work folder; only aggregates are reported.
+
+### Run log (check 2)
+
+| Date | Step | What happened (aggregates only) |
+|---|---|---|
+| 2026-12-13 | **Frozen** | Rule as above; the 0.1 % bar and the fill procedure were set before the eTIV step was run on any PPMI scan on the ARM64 machine. sha256: `check_platform_etiv.py` `c3d4b43bcd79d16155b2293917c965b19a496da81dfc7eae78eb74fed63f05d7`; `pie/imaging/fastsurfer.py` `598580d366d517cb0360f36a6420f7d2bf6f66b28f6273976c5288a0bdbbf723` (unchanged). **Known at the freeze. (1) Counts** from the harmonisation loader on the laptop's table (cohort, batch and missing values only; no volume, slope, classifier or effect): 2,872 rows, 1,870 with an eTIV; 223 HC and 928 PD have a usable baseline scan; 0 HC and 183 PD lack eTIV, 180 of them in the Siemens PPMI 2.0 3 T batch. **(2) The reference,** from the laptop's files and table only: 9 of check 1's ten scans have a laptop eTIV. For all 9 the laptop's `talairach_afd` passed, the table's eTIV equals 1948106 / det of the laptop's transform (to rounding, 1e-16), and the transform was written 34 to 35 days after `orig_nu.mgz`. So **9 scans are compared**; the tenth is not run. **(3) The step on this machine,** open scans only: FreeSurfer's sample scan on 11 December, and this script on a CC0 scan and the MNI template on 13 December (33 s a scan, both accepted). **(4) Inputs:** the three input files of the 183 scans and the laptop's transforms of the 9 check scans were extracted from the archive, none missing. 9 synthetic tests pass |

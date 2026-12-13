@@ -277,9 +277,9 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_fmri.md](preregistration_fmri.md) | rs-fMRI throughput, motion (QC-FC), reliability, per protocol | Frozen 15 Oct; awaiting the PPMI-1 census and the run step |
 | [preregistration_t1_surfaces.md](preregistration_t1_surfaces.md) | Cortical thickness vs PPMI FS7, repeatability, age; T1 QC vs MRIQC | Frozen 15 Oct; runs after Ch4 |
 | [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s |
-| [preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md) | ComBat across PPMI's own scanners | Frozen 15 Oct; runs after `run --etiv` |
+| [preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md) | ComBat across PPMI's own scanners | Frozen 15 Oct; not run. Prepared on the ARM64 machine 13 Dec; eTIV is filled first (platform check 2) |
 | [preregistration_survival_positive_control.md](preregistration_survival_positive_control.md) | Survival layer: baseline DaT predicts phenoconversion | Run 24 Oct: **passed** (HR 2.41 [2.09, 2.78]) |
-| [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %) |
+| [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, every scan within 0.1 % of the laptop's eTIV): frozen 13 Dec |
 
 A DRAFT has a fully synthetic dry run and tests but has computed nothing on real outcomes. It is frozen, with its
 script hashes, before its data are processed.
@@ -287,6 +287,23 @@ script hashes, before its data are processed.
 ## Log
 
 Newest first.
+
+- **2026-12-13**
+  - **Harmonisation test: prepared on the ARM64 machine, not yet run.** The frozen script and `harmonize.py` have
+    their frozen hashes. The Python packages the test uses have the same pinned versions in both lock files. Its
+    10 synthetic tests pass, and the fully synthetic dry run gives the numbers the laptop logged on 15 October
+    (batch AUROC 1.000 → 0.483 logistic, 0.997 → 0.495 forest; age difference 0.017; largest d gap 0.031).
+  - **The eTIV step the frozen procedure calls for had not been run.** Counted with the test's own loader on the
+    laptop's table (cohort, batch and missing values only; no volume, slope, classifier or effect computed): 223 HC
+    and 928 PD have a usable baseline scan; no HC and 183 PD lack eTIV, 180 of them in one batch (Siemens, PPMI 2.0,
+    3 T), scanned 2020 to 2024. Leaving them out would lower that batch's PD share from 92 % to 80 %, which is the
+    imbalance the test's third gate is about. The user chose to compute eTIV for them on the ARM64 machine first.
+  - **Platform check 2 frozen** ([preregistration_platform_arm64.md](preregistration_platform_arm64.md#check-2-freesurfers-etiv-step-under-emulation))
+    before the eTIV step was run on any PPMI scan there. FreeSurfer has no ARM build, so the step runs the laptop's
+    x86-64 FreeSurfer through an emulator. It is run on the laptop's own input files for the 9 of check 1's ten
+    scans that have a laptop eTIV, and compared with that eTIV. Pass needs every one of them within 0.1 %. A pass allows the 183 scans to be
+    filled, into a copy of the laptop's table. Script `scripts/check_platform_etiv.py`, synthetic tests. Nothing
+    run yet; no status changed.
 
 - **2026-12-12**
   - Work is now split between two machines: the x86-64 laptop keeps the CPU-only and x86-only work (the cortical
