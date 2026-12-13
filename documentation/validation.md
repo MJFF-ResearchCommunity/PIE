@@ -277,7 +277,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_fmri.md](preregistration_fmri.md) | rs-fMRI throughput, motion (QC-FC), reliability, per protocol | Frozen 15 Oct; awaiting the PPMI-1 census and the run step |
 | [preregistration_t1_surfaces.md](preregistration_t1_surfaces.md) | Cortical thickness vs PPMI FS7, repeatability, age; T1 QC vs MRIQC | Frozen 15 Oct; runs after Ch4 |
 | [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s |
-| [preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md) | ComBat across PPMI's own scanners | Frozen 15 Oct; not run. Prepared on the ARM64 machine 13 Dec; eTIV is filled first (platform check 2) |
+| [preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md) | ComBat across PPMI's own scanners | Frozen 15 Oct; not run. Deviations logged 13 Dec before the run (ARM64 machine; eTIV filled there for 183 scans after platform check 2) |
 | [preregistration_survival_positive_control.md](preregistration_survival_positive_control.md) | Survival layer: baseline DaT predicts phenoconversion | Run 24 Oct: **passed** (HR 2.41 [2.09, 2.78]) |
 | [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, 9 scans against the laptop's eTIV) run 13 Dec: **passed** (largest difference 6e-16; bar 0.1 %) |
 
@@ -310,6 +310,17 @@ Newest first.
     So the eTIV step may run on the ARM64 machine for pre-registered tests, on folders segmented on the laptop,
     logged as a deviation each time. The surface stream under emulation, the ARM build of FSL, TrUE-Net,
     `eddy_cuda` and CAT12 remain unchecked. The fill of the 183 scans started after the pass.
+  - **eTIV filled for the 183 scans** (24 minutes). All 183 got one; FreeSurfer's check rejected none. The values
+    went into a copy of the laptop's table, empty cells only; every other line is identical to the laptop's.
+    In the Siemens PPMI 2.0 3 T batch the filled scans' median eTIV is 1.626 L against 1.553 L for the 99 PD scans
+    that already had one. More of the filled scans are men (69 % against 57 %), and within sex they are still
+    larger (men 1.671 against 1.596 L). Their scanner models differ (mostly Prisma_fit). The platform check rules
+    out the machine as a cause; a scanner-model effect on eTIV and a difference between the people scanned cannot
+    be told apart here.
+  - **Harmonisation test: deviations logged before the run**
+    ([preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md#run-log)): the machine, the eTIV
+    fill, the inputs, and the sample at the run. Used: 9 batches, 215 HC and 908 PD (719 PD at the freeze). The
+    Siemens PPMI 2.0 3 T batch now has 279 PD and a PD share of 92 %. No gate statistic computed yet.
 
 - **2026-12-12**
   - Work is now split between two machines: the x86-64 laptop keeps the CPU-only and x86-only work (the cortical
