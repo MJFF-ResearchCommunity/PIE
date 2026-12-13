@@ -94,11 +94,18 @@ def convert_series(zip_path, prefix, out_dir, archive_cache=None):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     if Path(zip_path).is_dir():        # BIDS (bids_series): copy the image with its sidecar and gradients
+        import json
+
+        from .index import bids_metadata
+
         src = Path(zip_path) / prefix
         stem = src.name[:-7]
-        for ext in (".nii.gz", ".json", ".bval", ".bvec"):
+        for ext in (".nii.gz", ".bval", ".bvec"):
             if (src.parent / (stem + ext)).exists():
                 shutil.copyfile(src.parent / (stem + ext), out_dir / (stem + ext))
+        meta = bids_metadata(src, zip_path)          # the image's own sidecar plus the fields inherited from higher levels
+        if meta:
+            (out_dir / (stem + ".json")).write_text(json.dumps(meta))
         return [str(out_dir / src.name)]
     tag = prefix.rstrip("/").split("/")[-1]
     log = out_dir / f"{tag}_dcm2niix.log"

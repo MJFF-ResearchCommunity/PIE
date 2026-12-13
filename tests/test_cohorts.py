@@ -45,6 +45,35 @@ def test_loni_zips_of_any_project_and_bids_datasets_are_indexed(tmp_path):
     assert meta["Manufacturer"] == "Siemens" and nib.load(meta["nifti"]).shape == (50, 50, 50)
 
 
+def test_bids_sidecar_fields_are_inherited_from_higher_levels(tmp_path):
+    from pie.imaging.batch import convert_series as copy_series
+    from pie.imaging.convert import convert_series
+    from pie.imaging.index import bids_metadata, index_zips, select_t1_series
+
+    root = tmp_path / "nagoya"
+    for sub in ("A1", "B2"):
+        d = root / f"sub-{sub}" / "anat"
+        d.mkdir(parents=True)
+        nib.save(nib.Nifti1Image(np.zeros((50, 50, 50), np.float32), np.eye(4)), d / f"sub-{sub}_T1w.nii.gz")
+    (root / "T1w.json").write_text(json.dumps({"Manufacturer": "Siemens", "MagneticFieldStrength": 3, "RepetitionTime": 2.5}))
+    (root / "task-rest_bold.json").write_text(json.dumps({"RepetitionTime": 2.0, "TaskName": "rest"}))      # another suffix
+    (root / "acq-fast_T1w.json").write_text(json.dumps({"Manufacturer": "wrong"}))                         # an entity the images lack
+    (root / "sub-B2" / "sub-B2_T1w.json").write_text(json.dumps({"RepetitionTime": 2.3}))                  # subject level
+    (root / "sub-B2" / "anat" / "sub-B2_T1w.json").write_text(json.dumps({"AcquisitionDateTime": "2016-02-03T10:00:00", "FlipAngle": 8}))
+    a = bids_metadata(root / "sub-A1" / "anat" / "sub-A1_T1w.nii.gz", root)
+    assert a == {"Manufacturer": "Siemens", "MagneticFieldStrength": 3, "RepetitionTime": 2.5}
+    b = bids_metadata(root / "sub-B2" / "anat" / "sub-B2_T1w.nii.gz", root)
+    assert b["Manufacturer"] == "Siemens" and b["RepetitionTime"] == 2.3 and b["FlipAngle"] == 8 and "TaskName" not in b
+    sel = select_t1_series(index_zips([root])).set_index("participant_id")
+    assert sel.loc["B2", "session"].startswith("2016-02-03") and sel.loc["A1", "session"].startswith("9999")   # the nearest file dates the scan
+    row = sel.loc["A1"]
+    meta = convert_series(row["zip"], row["member_prefix"], row["patno"], row["image_id"], tmp_path / "nifti")
+    assert meta["Manufacturer"] == "Siemens" and meta["MagneticFieldStrength"] == 3 and meta["RepetitionTime"] == 2.5
+    copy_series(root, "sub-A1/anat/sub-A1_T1w.nii.gz", tmp_path / "copy")
+    assert json.loads((tmp_path / "copy" / "sub-A1_T1w.json").read_text())["Manufacturer"] == "Siemens"
+    assert bids_metadata(root / "sub-A1" / "anat" / "sub-A1_T2w.nii.gz", root) == {}                           # nothing applies: no sidecar
+
+
 def test_adni_sessions_take_adnimerge_visit_codes(tmp_path):
     from pie.imaging.link import link_adni, link_sessions_to_events
 

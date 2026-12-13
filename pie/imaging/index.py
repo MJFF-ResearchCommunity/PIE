@@ -98,12 +98,31 @@ def header_quality(headers):
             + (ti > 0).astype(int) - (spacing < 0.75).astype(int))
 
 
-def bids_sessions(root, suffixes=("T1w",)):
-    """``(sub, ses, path, sidecar, date_time)`` rows for the NIfTI images of ``suffixes`` in a BIDS dataset.
-    The acquisition time comes from the sidecar's AcquisitionDateTime, else the session's scans.tsv ``acq_time``;
-    without either, the session is undated."""
+def bids_metadata(nii, root):
+    """An image's sidecar fields under BIDS's inheritance principle: every ``.json`` from the dataset root down to the
+    image's own folder that has the image's suffix and no entity the image lacks (``T1w.json``,
+    ``sub-01_T1w.json``, ``sub-01_ses-1_T1w.json``), applied from the least to the most specific so the nearest file
+    wins; {} when there is none. Many datasets keep the scanner fields once, in a root-level file."""
     import json
 
+    nii, root = Path(nii), Path(root)
+    *entities, suffix = (nii.name[:-7] if nii.name.endswith(".nii.gz") else nii.stem).split("_")
+    meta = {}
+    for folder in [root, *[p for p in reversed(nii.parents) if root in p.parents]]:
+        files = [js for js in folder.glob(f"*{suffix}.json") if js.name[:-5].split("_")[-1] == suffix
+                 and set(js.name[:-5].split("_")[:-1]) <= set(entities)]
+        for js in sorted(files, key=lambda p: (p.name.count("_"), p.name)):
+            try:
+                meta.update(json.loads(js.read_text()))
+            except ValueError:               # an unreadable sidecar leaves its fields empty
+                pass
+    return meta
+
+
+def bids_sessions(root, suffixes=("T1w",)):
+    """``(sub, ses, path, sidecar, date_time)`` rows for the NIfTI images of ``suffixes`` in a BIDS dataset.
+    The acquisition time comes from the sidecar's AcquisitionDateTime (``bids_metadata``: inherited files count),
+    else the session's scans.tsv ``acq_time``; without either, the session is undated."""
     root = Path(root)
     out = []
     for nii in sorted(root.glob("sub-*/**/*.nii.gz")):
@@ -114,8 +133,7 @@ def bids_sessions(root, suffixes=("T1w",)):
             continue
         ent = dict(p.split("-", 1) for p in name.split("_")[:-1] if "-" in p)
         js = nii.with_name(name + ".json")
-        meta = json.loads(js.read_text()) if js.exists() else {}
-        when = meta.get("AcquisitionDateTime")
+        when = bids_metadata(nii, root).get("AcquisitionDateTime")
         scans = next(iter(nii.parents[1].glob("*_scans.tsv")), None) if nii.parent.name in ("anat", "dwi", "func", "fmap") else None
         if when is None and scans is not None:
             t = pd.read_csv(scans, sep="\t")
