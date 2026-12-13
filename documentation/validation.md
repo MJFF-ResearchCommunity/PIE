@@ -1,7 +1,7 @@
 # Imaging validation: status, evidence and log
 
 What PIE's imaging measures have been validated against, how, with what result, and what is still being validated.
-Updated **12 December 2026**. Detailed methods and tables live in the module pages
+Updated **13 December 2026**. Detailed methods and tables live in the module pages
 ([imaging.md](imaging.md), [imaging_nm_datscan.md](imaging_nm_datscan.md), [imaging_dwi.md](imaging_dwi.md),
 [fmriprep.md](fmriprep.md)) and in the pre-registrations linked below. This page is the summary and the running log.
 It is updated whenever a validation result or a pre-registration changes.
@@ -60,7 +60,7 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | — | CT, α-synuclein PET, DPA-714, iron (QSM/SWI) | **Not offered** | PPMI's CT is 121 low-dose attenuation-correction series (58 participants, 2014–2020) from its AV-133 PET/CT and DaT SPECT/CT sessions; no diagnostic or post-DBS CT. PPMI does not acquire QSM/SWI | CT as a PET/SPECT companion under review |
 | Longitudinal | Per-visit runs, longitudinal FastSurfer stream | Not yet piloted | Same-day MDC95 2–6 % gives the noise floor | Pilot on 100 participants |
 | Multi-cohort | ComBat harmonisation of T1 volumes across PPMI's own scanners | **Validated within PPMI** (13 Dec, all three pre-registered gates) | 215 HC, 908 PD in 9 batches (vendor × protocol phase × field). Batch AUROC in controls 0.77 / 0.75 before, 0.39 (logistic) / 0.52 (forest) after, bar 0.60. Controls' age effects kept within 0.9 %. PD − HC d moved by at most 0.027 with diagnosis protected (bar 0.10). That design's measured chance level is 0.375 / 0.441, not 0.50: the scores are 0.016 and 0.074 above it (allowance 0.10), and the forest still detects batch (p 0.001). Run on the ARM64 machine | A public BIDS dataset, then ADNI |
-| Multi-cohort | BIDS/ADNI input, pooling across cohorts | Synthetic tests only | — | A public BIDS dataset, then ADNI |
+| Multi-cohort | BIDS/ADNI input, pooling across cohorts | Synthetic tests only; T1 input from BIDS **in validation** (frozen 13 Dec) | — | Two open BIDS datasets (frozen test), then ADNI |
 | Statistics | Survival layer (interval-censored illness-death, competing risks) | **Validated** (24 Oct, positive control) | Baseline DaT predicts PD/DLB in 1,992 prodromal participants: HR 2.41 [2.09, 2.78] per SD lower (218 conversions); Cox, Fine–Gray and AFT agree (2.34–2.41) | The 2012 prodromal cohort; the MRI SAA consortium |
 
 ## How each modality was validated
@@ -277,7 +277,10 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
        covariance method (CovBat) is not in PIE. eTIV, a covariate, is not itself harmonised (batch means
        1.48 to 1.65 L). Scanner model is not in the batch label. The test ran on the ARM64 machine, after eTIV
        was computed there for 183 scans (platform check 2). It says nothing yet about pooling with another cohort;
-  2. a public BIDS dataset;
+  2. public BIDS datasets: **frozen 13 December 2026, not yet run**
+     ([preregistration_bids_public.md](preregistration_bids_public.md)). Two open Parkinson's datasets (ds000245 and
+     ds005892, 100 participants) from their BIDS folders: end-to-end completion, agreement with FreeSurfer volumes
+     produced by others, and age effects. It tests input and volumes on outside data, not pooling;
   3. ADNI, once data access is in place.
 
 ## Pre-registrations
@@ -297,6 +300,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s |
 | [preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md) | ComBat across PPMI's own scanners | Run 13 Dec on the ARM64 machine: **passed** (batch AUROC 0.391 / 0.516 vs 0.60; age effects within 0.9 %; largest d gap 0.027 vs 0.10). Deviations logged before the run (machine; eTIV filled there for 183 scans after platform check 2) |
 | [preregistration_harmonisation_permutation.md](preregistration_harmonisation_permutation.md) | The chance level of that test's gate 1: 1,000 permutations of the batch label in the 215 controls, with batch effects of ComBat's own form put back | Frozen and run 13 Dec: **gate 1 holds; residual signal detected by the forest.** Chance level 0.375 (logistic) / 0.441 (forest); scores above chance by 0.016 / 0.074 (allowance 0.10); forest p 0.001. Against the labels-only reference dropped before the freeze: 0.101 / 0.130 |
+| [preregistration_bids_public.md](preregistration_bids_public.md) | T1 volumes outside PPMI: two open BIDS datasets (ds000245, ds005892) end to end; agreement with others' FreeSurfer; age effects | Frozen 13 Dec; not yet run |
 | [preregistration_survival_positive_control.md](preregistration_survival_positive_control.md) | Survival layer: baseline DaT predicts phenoconversion | Run 24 Oct: **passed** (HR 2.41 [2.09, 2.78]) |
 | [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, 9 scans against the laptop's eTIV) run 13 Dec: **passed** (largest difference 6e-16; bar 0.1 %) |
 
@@ -386,6 +390,18 @@ Newest first.
       it, so the gate would not hold. That reference rejects synthetic data that ComBat fits exactly (0.14 to 0.21
       above it). The verdict rests on that choice, made before any real value.
     - **Status unchanged:** validated within PPMI. PIE's defaults do not change.
+  - **T1 volumes outside PPMI: test frozen** ([preregistration_bids_public.md](preregistration_bids_public.md)).
+    Two open Parkinson's datasets on OpenNeuro (ds000245, 45 participants; ds005892, 55), read from their BIDS
+    folders by PIE's own commands on the ARM64 machine. Three gates: at least 95 % of participants end with a
+    complete row in each dataset; agreement with FreeSurfer 6 volumes produced by others for ds000245 (median CCC
+    over 15 structures ≥ 0.75, lowest r ≥ 0.65, eTIV r ≥ 0.95 within 5 %); and the age effects of hippocampus,
+    thalamus and lateral ventricles in the expected direction with CIs excluding 0. Pooling with PPMI is not part
+    of it: one small site cannot test harmonisation. Nothing of either dataset has been processed for the test and
+    no reference value has been read.
+  - **BIDS sidecar inheritance fixed** (found on a toy dataset built from FreeSurfer's public sample scan, before
+    the freeze). PIE read a sidecar only when it sat beside the image, so scanner fields kept once at the top of a
+    dataset were lost. `index.bids_metadata` now applies every level, nearest file last; the T1 path and the
+    modality copy path both use it. No PPMI result depends on it: PPMI's inputs are DICOM.
 
 - **2026-12-12**
   - Work is now split between two machines: the x86-64 laptop keeps the CPU-only and x86-only work (the cortical
