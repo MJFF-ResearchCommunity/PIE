@@ -1,9 +1,10 @@
 # Pre-registration: CovBat across PPMI's own T1 batches (does it reduce the batch signal that ComBat leaves?)
 
-**Status: DRAFT of 13 December 2026, revised 14 December. Not frozen and not run.** CovBat has not been applied to
-any real volume. The design was changed on synthetic data while this draft was written and again in the revision
-([Disclosure](#disclosure-what-is-already-known)). It needs approval before the freeze, and the
-[open items](#before-the-freeze) are settled first.
+**Status: FROZEN 14 December 2026** (drafted 13 December, revised 14 December; design approved 14 December), by the
+commit that changes this line. **Not run.** CovBat has not been applied to any real volume, and no classifier of
+diagnosis has been run on real data. The design was changed on synthetic data while the draft was written and
+again in the revision ([Disclosure](#disclosure-what-is-already-known)). The hashes and settings of the freeze are
+in the [run log](#run-log).
 
 This is a new analysis. It follows the harmonisation test
 ([preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md), run 13 December 2026: passed) and
@@ -637,18 +638,51 @@ sha256 at the freeze: in the run log.
 
 ## Before the freeze
 
-1. **Approval of this design,** in particular:
+All three items were settled on 14 December, before the freeze:
+
+1. **Approval of this design,** given on 14 December for the design as revised, in particular:
    - the primary sample (all participants, not the controls of the frozen gate 1);
    - the four outcomes, "at least a third", and a p-value required on both sides of the reduction;
    - the disease check as a reported number, not a gate, and the weaker wording that follows a good outcome.
 2. **The hashes** of the script, its tests, `covbat.py`, the three imported files and the two input result files,
-   taken in a clean clone.
-
-Settled on 14 December: the comparison with the authors' own script
-([above](#what-covbat-does-and-what-pies-version-adds)).
+   taken in a clean clone: in the [run log](#run-log).
+3. **The comparison with the authors' own script**
+   ([above](#what-covbat-does-and-what-pies-version-adds)).
 
 ## Run log
 
+- 2026-12-14: **frozen.** The design was approved the same day. No CovBat output, no classifier of diagnosis and
+  nothing else from this script has been computed on real data. sha256 (files with LF line endings, as in the
+  repository), taken in a clean clone at `d57d588`, the commit of the revision below:
+
+  | File | sha256 | Note |
+  |---|---|---|
+  | `scripts/analyse_covbat_ppmi.py` | `e3ee3cde0fa0de9aa62fdaa33021f701c518c88c97c78a2aecf552f720ba6bc0` | this analysis |
+  | `tests/test_analyse_covbat_ppmi.py` | `8440e6aeff92f4608928d0414865feb77c82625ee4b4a53c77b631c3ec17b7d0` | its tests: 20, synthetic only, all pass |
+  | `pie/imaging/covbat.py` | `b5f332bb4871f5b425dc9d0e0e7afebfb837fe569dea933a687a1222086d662d` | the method; unchanged since 13 December |
+  | `tests/test_covbat.py` | `7e2f8293bfb6328b16ac5d1f88e9baa132474870c9620bc39240af2d8d3e2867` | 8 tests, simulated data, all pass (with a local copy of the authors' script) |
+  | `scripts/analyse_harmonisation_ppmi.py` | `e8ecc147a7c1fe52c76be6cbb32b10150224e5a91c814b00bbf1726db447b592` | imported; unchanged since its freeze on 15 October |
+  | `scripts/analyse_harmonisation_permutation.py` | `02eebaf3c7f25558bb431d4b496d0e8f57eab1ea532716c18af63540de8dcc0e` | imported; unchanged since its freeze on 13 December |
+  | `pie/imaging/harmonize.py` | `b67d0bb66da724fdf4b5fffe633b306a15a290c18e4cac8eb0bfeff8bf4f6245` | imported; unchanged since 15 October |
+  | filled volume table of 13 December (private, on the ARM64 machine) | `17851f6d852090cdaea2b0710fe80dda93a19a839747e4260baf919a92228459` | input |
+  | `harmonisation_result.json` of the 13 December run (private) | `e131f5623eb546b6eec7fcfe6b44f5fe3f426ef8e02d0cab76f7be1763139207` | ComBat's values to reproduce |
+  | `permutation_result.json` of the 13 December run (private) | `a9c3dd4ed4327299573c88fc65188bd63eba2fa18b04a79dd681f01460e115d0` | ComBat's excess in the controls |
+  | `requirements-imaging-aarch64.lock` | `2c48f76d4c0f06aba871df482eac8c4a918ee20a3fe6187f24eb8ce66a7145dc` | the environment |
+
+  - **Settings:** 500 permutations with all participants and 1,000 with the controls (seeds 20261213 + i);
+    10 repeats (seeds 20261015 + r); 16 worker processes, one thread each. Thresholds as in the script: a signal
+    after ComBat above 0.04, a reduction outside ±0.03, a share of at least a third, p at most 0.05; gates 2 and 3
+    at 0.10.
+  - **Environment,** read from the one that will run it and equal to the lock file's: Python 3.12.3 on aarch64,
+    numpy 2.3.5, pandas 3.0.3, scipy 1.15.3, scikit-learn 1.8.0, neuroCombat 0.2.12.
+  - **Tests in the clean clone:** the 28 above and the 21 of the three imported files; all pass.
+  - **Memory,** measured before the freeze on one synthetic set with 16 workers (32 permutations per sample; reads
+    nothing real; 988 s): peak 3.5 GiB, with 5.3 GiB or more still free beside the machine's other workload. The
+    run's unit is capped at 8 GiB, not the 12 GB of the dry run, so that it cannot crowd that workload. The
+    synthetic pass was made from the clean clone and gave the dry run's numbers for the same set (outcome
+    "reduces"; forest reduction +0.090).
+  - **It runs once,** on the ARM64 machine, from the clean clone at the commit of this freeze. Its outputs stay on
+    that machine.
 - 2026-12-14: **draft revised; not frozen.** No real value computed: no CovBat output, no classifier of diagnosis.
   - Changes: a paired-permutation p-value for the reduction, required on both sides; a disease check, reported
     and not a gate; the comparison with the authors' own script; scanner against enrolment stated as a limit; the

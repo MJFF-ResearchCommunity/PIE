@@ -941,7 +941,7 @@ No R reference numbers: R is not installed here, so the lme4 → `MixedLM` swap 
 ### CovBat (`covbat.py`)
 
 **Status: an option, checked on simulated data only. ComBat stays the default.** Its evaluation on PPMI's batches
-is drafted, not frozen and not run ([preregistration_covbat_ppmi.md](preregistration_covbat_ppmi.md)).
+is frozen (14 December 2026) and not run ([preregistration_covbat_ppmi.md](preregistration_covbat_ppmi.md)).
 
 ComBat gives each feature the same mean and variance in every batch. It does not change how features vary together,
 and a nonlinear classifier can use that. CovBat (Chen et al. 2022) adds a second step: the principal components of

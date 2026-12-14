@@ -60,7 +60,7 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | PET | SV2A, tau (PI-2620) | Not validated (planned: Not offered) | Too few scans in PPMI (18 SV2A, 23 tau) to validate a pipeline. PPMI's own SUVRs are read by `labels.suvr_labels` | Revisit if PPMI publishes its method |
 | — | CT, α-synuclein PET, DPA-714, iron (QSM/SWI) | **Not offered** | PPMI's CT is 121 low-dose attenuation-correction series (58 participants, 2014–2020) from its AV-133 PET/CT and DaT SPECT/CT sessions; no diagnostic or post-DBS CT. PPMI does not acquire QSM/SWI | CT as a PET/SPECT companion under review |
 | Longitudinal | Per-visit runs, longitudinal FastSurfer stream | Not yet piloted | Same-day MDC95 2–6 % gives the noise floor | Pilot on 100 participants |
-| Multi-cohort | ComBat harmonisation of T1 volumes across PPMI's own scanners | **Validated within PPMI** (13 Dec, all three pre-registered gates) | 215 HC, 908 PD in 9 batches (vendor × protocol phase × field). Batch AUROC in controls 0.77 / 0.75 before, 0.39 (logistic) / 0.52 (forest) after, bar 0.60. Controls' age effects kept within 0.9 %. PD − HC d moved by at most 0.027 with diagnosis protected (bar 0.10). That design's measured chance level is 0.375 / 0.441, not 0.50: the scores are 0.016 and 0.074 above it (allowance 0.10), and the forest still detects batch (p 0.001). Run on the ARM64 machine | CovBat evaluation on the same batches (drafted 13 Dec, revised 14 Dec, not run); ADNI |
+| Multi-cohort | ComBat harmonisation of T1 volumes across PPMI's own scanners | **Validated within PPMI** (13 Dec, all three pre-registered gates) | 215 HC, 908 PD in 9 batches (vendor × protocol phase × field). Batch AUROC in controls 0.77 / 0.75 before, 0.39 (logistic) / 0.52 (forest) after, bar 0.60. Controls' age effects kept within 0.9 %. PD − HC d moved by at most 0.027 with diagnosis protected (bar 0.10). That design's measured chance level is 0.375 / 0.441, not 0.50: the scores are 0.016 and 0.074 above it (allowance 0.10), and the forest still detects batch (p 0.001). Run on the ARM64 machine | CovBat evaluation on the same batches (frozen 14 Dec, not run); ADNI |
 | Multi-cohort | T1 input from a BIDS folder | **Validated** (13 Dec, all three pre-registered gates) | Two open Parkinson's datasets (ds000245, ds005892), PIE's own commands, no manual step: 100 of 100 participants end with volumes, QC pass and eTIV; scanner fields and cohort-neutral keys read as intended. Both are Siemens 3 T without session dates. Run on the ARM64 machine | Other modalities from BIDS; a dated, multi-session dataset |
 | Multi-cohort | ADNI input, pooling across cohorts | Synthetic tests only | Unharmonised, the two outside sites' controls sit a median 0.33 and 0.18 SD from PPMI's norms (PPMI's own batches: 0.31); thalamus differs by 1.2–1.3 SD between the two sites (reported, no gate) | ADNI, or several sites: one small site cannot test harmonisation |
 | Statistics | Survival layer (interval-censored illness-death, competing risks) | **Validated** (24 Oct, positive control) | Baseline DaT predicts PD/DLB in 1,992 prodromal participants: HR 2.41 [2.09, 2.78] per SD lower (218 conversions); Cox, Fine–Gray and AFT agree (2.34–2.41) | The 2012 prodromal cohort; the MRI SAA consortium |
@@ -291,7 +291,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
        that shift-and-scale harmonisation leaves.
      - **Limits.** The forest's residual signal is not separated from covariate imbalance between batches; a
        covariance method (CovBat) is in PIE as an option since 13 December, checked on simulated data only, and
-       its evaluation on these batches is drafted, not run
+       its evaluation on these batches is frozen (14 December), not run
        ([preregistration_covbat_ppmi.md](preregistration_covbat_ppmi.md)). eTIV, a covariate, is not itself harmonised (batch means
        1.48 to 1.65 L). Scanner model is not in the batch label. The test ran on the ARM64 machine, after eTIV
        was computed there for 183 scans (platform check 2). It says nothing yet about pooling with another cohort;
@@ -327,7 +327,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s |
 | [preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md) | ComBat across PPMI's own scanners | Run 13 Dec on the ARM64 machine: **passed** (batch AUROC 0.391 / 0.516 vs 0.60; age effects within 0.9 %; largest d gap 0.027 vs 0.10). Deviations logged before the run (machine; eTIV filled there for 183 scans after platform check 2) |
 | [preregistration_harmonisation_permutation.md](preregistration_harmonisation_permutation.md) | The chance level of that test's gate 1: 1,000 permutations of the batch label in the 215 controls, with batch effects of ComBat's own form put back | Frozen and run 13 Dec: **gate 1 holds; residual signal detected by the forest.** Chance level 0.375 (logistic) / 0.441 (forest); scores above chance by 0.016 / 0.074 (allowance 0.10); forest p 0.001. Against the labels-only reference dropped before the freeze: 0.101 / 0.130 |
-| [preregistration_covbat_ppmi.md](preregistration_covbat_ppmi.md) | CovBat on the same nine batches: does it reduce what the forest still finds after ComBat, without losing the age effects or inflating PD − HC differences | **DRAFT** 13 Dec, revised 14 Dec: not frozen, not run; nothing of CovBat computed on real data. Revision: the reduction needs its own permutation p-value in both directions; a PD-against-HC check is reported (not a gate: it could not detect a damaged CovBat on synthetic data); PIE's CovBat compared with the authors' script. Synthetic calibration and dry run done |
+| [preregistration_covbat_ppmi.md](preregistration_covbat_ppmi.md) | CovBat on the same nine batches: does it reduce what the forest still finds after ComBat, without losing the age effects or inflating PD − HC differences | **Frozen 14 Dec** (drafted 13 Dec, revised 14 Dec): not run; nothing of CovBat computed on real data. Four outcomes fixed in advance (harm, nothing to remove, reduces, no benefit shown); the reduction needs its own permutation p-value in both directions; a PD-against-HC check is reported (not a gate: it could not detect a damaged CovBat on synthetic data); PIE's CovBat compared with the authors' script. Synthetic calibration and dry run done |
 | [preregistration_bids_public.md](preregistration_bids_public.md) | T1 volumes outside PPMI: two open BIDS datasets (ds000245, ds005892) end to end; agreement with others' FreeSurfer; age effects | Frozen and run 13 Dec on the ARM64 machine: **passed** (100 of 100 complete; median CCC 0.875 vs 0.75, lowest r 0.774 vs 0.65, eTIV r 0.999 at −0.2 %; age effects −0.40, −0.59, +0.47 with CIs excluding 0) |
 | [preregistration_survival_positive_control.md](preregistration_survival_positive_control.md) | Survival layer: baseline DaT predicts phenoconversion | Run 24 Oct: **passed** (HR 2.41 [2.09, 2.78]) |
 | [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, 9 scans against the laptop's eTIV) run 13 Dec: **passed** (largest difference 6e-16; bar 0.1 %) |
@@ -340,6 +340,17 @@ script hashes, before its data are processed.
 Newest first.
 
 - **2026-12-14**
+  - **CovBat evaluation frozen** ([preregistration_covbat_ppmi.md](preregistration_covbat_ppmi.md)), after the
+    revised design was approved. **Not run: no CovBat output and no classifier of diagnosis has been computed on
+    real data.**
+    - Frozen as revised (next entry): all 1,123 participants as the primary sample; 500 permutations there and
+      1,000 in the controls; four outcomes fixed in advance; the disease check reported, not a gate.
+    - sha256 of the script, its tests, `covbat.py`, the three imported frozen files and the three inputs are in the
+      pre-registration's run log, taken in a clean clone. The imported files and the inputs are as at their own
+      freezes and runs.
+    - Tests in the clean clone: 28 for CovBat and 21 for the frozen harmonisation files, all pass (synthetic and
+      simulated data only).
+    - It runs once, on the ARM64 machine, as the pre-registration says.
   - **CovBat evaluation: draft revised before any freeze**
     ([preregistration_covbat_ppmi.md](preregistration_covbat_ppmi.md)). **Still not frozen and not run: no CovBat
     output and no classifier of diagnosis has been computed on real data.** The design was reviewed once more
