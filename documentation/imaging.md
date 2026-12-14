@@ -919,12 +919,16 @@ The batch classifiers score below 0.50 in this design even when there is nothing
 measured with 1,000 label permutations
 ([preregistration_harmonisation_permutation.md](preregistration_harmonisation_permutation.md)): 0.375 (logistic) and
 0.441 (forest). The logistic score is at chance. The forest's is 0.074 above it (p 0.001), inside the 0.10
-allowance: a random forest can still tell batch a little from the harmonised volumes.
+allowance: a random forest can still tell batch a little from the harmonised volumes. With all 1,123 participants
+(14 December 2026; 500 permutations) it is 0.093 above its chance level (p 0.002) and the logistic 0.020, which is
+below what synthetic data with nothing to find gives.
 
-Limits: that residual signal is either scanner differences that are not a per-volume shift and scale (part of which
-CovBat addresses: [below](#covbat-covbatpy), not yet evaluated on real data) or covariate imbalance between batches,
-not separated; eTIV is used as a covariate and is not harmonised; scanner model is not part of the batch. Pooling
-with another cohort is untested.
+Limits: **harmonised volumes are not scanner-free for a nonlinear model.** That residual signal is not identified.
+For the most part it is not a difference in variance along the pooled components, the part CovBat addresses: CovBat
+left it as it was ([below](#covbat-covbatpy)). It may be scanner differences of another kind, covariate imbalance
+between batches or, with patients in the sample, who was enrolled in each phase; these are not separated. eTIV is
+used as a covariate and is not harmonised; scanner model is not part of the batch. Pooling with another cohort is
+untested.
 
 Tests (`tests/test_harmonize.py`, simulated data only) cover:
 - linear `combat` against neuroCombat, with and without empirical Bayes;
@@ -940,8 +944,23 @@ No R reference numbers: R is not installed here, so the lme4 → `MixedLM` swap 
 
 ### CovBat (`covbat.py`)
 
-**Status: an option, checked on simulated data only. ComBat stays the default.** Its evaluation on PPMI's batches
-is frozen (14 December 2026) and not run ([preregistration_covbat_ppmi.md](preregistration_covbat_ppmi.md)).
+**Status: an option. Evaluated on PPMI: no benefit shown. ComBat stays the default everywhere.** Pre-registered,
+run once on 14 December 2026 ([preregistration_covbat_ppmi.md](preregistration_covbat_ppmi.md)):
+
+- **Question:** does CovBat, fitted inside each training fold, reduce the batch signal that a random forest still
+  finds after ComBat? Sample: 215 HC and 908 PD in PPMI's 9 batches, 91 volumes; each method read against its own
+  permutation reference.
+- **Answer: no.** The forest is 0.093 above chance after ComBat and 0.087 after CovBat. The reduction, 0.006, has
+  p 0.20 and is 6 % of the excess; a reduction above 0.03 with p at most 0.05 and at least a third of the excess
+  was required. In the 215 controls the excess is 0.074 after ComBat and 0.060 after CovBat.
+- **No harm:** the controls' age effects are kept within 3.6 % and PD − HC effect sizes within 0.030 of the
+  within-batch estimate (bars 0.10; ComBat: 0.9 % and 0.027).
+- **Not tested:** whether a disease model is better or worse for it. PD against HC from held-out rows was reported
+  (within-batch AUROC 0.545 after ComBat and 0.541 after CovBat for the logistic classifier, 0.502 and 0.487 for the
+  forest), but that check could not detect a deliberately damaged CovBat on synthetic data, and these volumes barely
+  separate PD from HC.
+- **Use:** nothing on PPMI's own batches calls for CovBat. It is kept for data where batches differ in covariance
+  along the pooled components, which is what it corrects on simulated data.
 
 ComBat gives each feature the same mean and variance in every batch. It does not change how features vary together,
 and a nonlinear classifier can use that. CovBat (Chen et al. 2022) adds a second step: the principal components of

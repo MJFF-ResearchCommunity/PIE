@@ -1,10 +1,15 @@
 # Pre-registration: CovBat across PPMI's own T1 batches (does it reduce the batch signal that ComBat leaves?)
 
-**Status: FROZEN 14 December 2026** (drafted 13 December, revised 14 December; design approved 14 December), by the
-commit that changes this line. **Not run.** CovBat has not been applied to any real volume, and no classifier of
-diagnosis has been run on real data. The design was changed on synthetic data while the draft was written and
-again in the revision ([Disclosure](#disclosure-what-is-already-known)). The hashes and settings of the freeze are
-in the [run log](#run-log).
+**Status: RUN ONCE 14 December 2026: NO BENEFIT SHOWN, and no harm.** With all 1,123 participants the forest tells
+PPMI's batches apart 0.093 above its chance level after ComBat and 0.087 after CovBat: a reduction of 0.006 (p 0.20;
+needed: above 0.03, p at most 0.05 and a third of the excess). Both biology gates hold after CovBat. Every number
+is in the [run log](#run-log). ComBat stays the default; CovBat stays an option.
+
+**Frozen 14 December 2026** (`c53d94d`; drafted 13 December, revised 14 December; design approved 14 December),
+before CovBat was applied to any real volume and before any classifier of diagnosis was run on real data. The
+design was changed on synthetic data while the draft was written and again in the revision
+([Disclosure](#disclosure-what-is-already-known)). The text below the status is as frozen; only the run log and
+the [table of effect sizes](#effect-sizes-for-every-volume-run-of-14-december-2026) were added after the run.
 
 This is a new analysis. It follows the harmonisation test
 ([preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md), run 13 December 2026: passed) and
@@ -651,6 +656,164 @@ All three items were settled on 14 December, before the freeze:
 
 ## Run log
 
+- 2026-12-14: **run once: no benefit shown; no harm.** Clean clone at `c53d94d`; the seven code hashes and the
+  three input hashes re-checked at launch, as frozen. One go, no interruption: 10,909 s of compute (3 h 2 min) in a
+  unit capped at 8 GiB on the ARM64 machine, 16 worker processes, peak memory 3.7 GiB. Deviations: none. sha256 of
+  `covbat_result.json`: `74eef8f3e79a0ce039ba03660c5da3f4ba084c02d56fbff2d569487daffe054e`; of
+  `covbat_permutations_all.csv`: `2b75aaaa765f79f955a448330fa0e1da6c542cfd0eb98cd1f53079c26d3e3547`; of
+  `covbat_permutations_controls.csv`: `c3503c214a96c7d98c3f712070bde9d5b723394c02eb5c5cf4eea03d4f930f4e`.
+  - **Flow,** as on 13 December. 2,382 participants with a T1. Usable baseline scan: 223 HC, 928 PD. Excluded for a
+    missing batch label: 2 HC, 8 PD. In batches under 10 HC: 6 HC, 12 PD. Analysed: 215 HC and 908 PD in 9 batches,
+    with the counts per batch of the [Sample](#sample) table in both samples.
+  - **Checks before anything new,** all met.
+    - ComBat's six numbers of 13 December came back (largest difference 0).
+    - The baseline file is the one meant (ComBat's excess 0.016 and 0.074).
+    - Putting the fitted effects back under the true labels returns the volumes: largest relative error 9e-13 with
+      all participants (both methods) and 2e-15 in the controls (CovBat).
+  - **Primary sample, all 1,123 participants; each method against its own model world** (500 permutations).
+    Observed: mean of the 10 repeats, with the lowest and highest repeat.
+
+    | Method, classifier | Observed | Null mean (SD) | 2.5th to 97.5th percentile | Lowest to highest | Excess | p (upper) | p (lower) |
+    |---|---|---|---|---|---|---|---|
+    | ComBat, logistic | 0.510 (0.505 to 0.513) | 0.490 (0.006) | 0.477 to 0.501 | 0.473 to 0.508 | +0.020 | 0.002 | 1.000 |
+    | ComBat, forest | 0.616 (0.603 to 0.629) | 0.523 (0.010) | 0.505 to 0.544 | 0.492 to 0.556 | **+0.093** | 0.002 | 1.000 |
+    | CovBat, logistic | 0.496 (0.487 to 0.502) | 0.478 (0.006) | 0.466 to 0.489 | 0.460 to 0.493 | +0.018 | 0.002 | 1.000 |
+    | CovBat, forest | 0.623 (0.608 to 0.632) | 0.535 (0.009) | 0.517 to 0.554 | 0.511 to 0.560 | **+0.087** | 0.002 | 1.000 |
+
+    No permuted value reaches its observed one in any row; 0.002 is the smallest p that 500 permutations can give.
+  - **The reduction and its paired permuted differences** (ComBat's statistic minus CovBat's, same permuted
+    labels).
+
+    | Classifier | Observed difference | Permuted differences: mean (SD) | 2.5th to 97.5th percentile | Lowest to highest | Reduction | "Lowered" p | "Added" p |
+    |---|---|---|---|---|---|---|---|
+    | Logistic | +0.014 | +0.012 (0.005) | +0.001 to +0.022 | −0.002 to +0.027 | +0.003 | 0.309 | 0.693 |
+    | Forest | −0.007 | −0.013 (0.007) | −0.026 to +0.001 | −0.032 to +0.011 | **+0.006** | 0.204 | 0.798 |
+
+    - Of the 500 permuted differences, 154 (logistic) and 101 (forest) are at or above the observed one, and 346
+      and 399 at or below.
+    - **Share of the forest's excess removed: 6 %.**
+  - **Reading, as frozen.**
+    - **Harm: no.** Gates 2 and 3 hold (below). No batch signal was added: neither reduction is below −0.03.
+    - **A signal after ComBat: yes.** The forest's excess is +0.093, above the 0.04 floor, with p 0.002.
+    - **Reduced: no.** The forest's reduction is +0.006. None of the three conditions is met: it is not above
+      0.03, its "lowered" p is 0.204, and it is 6 % of ComBat's excess, not a third.
+    - **Outcome: no benefit shown.**
+    - Reported with the outcome, as the reading requires:
+      - CovBat's own remaining excess for the forest is +0.087 (p 0.002).
+      - The disease check's within-batch differences are −0.003 (logistic) and −0.015 (forest), both inside the
+        ranges that sound CovBat gave on synthetic sets.
+      - The controls do not disagree in direction: there the forest's excess is 0.074 after ComBat and 0.060
+        after CovBat.
+  - **Secondary sample, the 215 controls; CovBat only** (1,000 permutations; no gate). Observed after ComBat: 0.391
+    (0.379 to 0.406) and 0.516 (0.501 to 0.539), the 13 December values.
+
+    | World, classifier | Observed | Null mean (SD) | 2.5th to 97.5th percentile | Lowest to highest | Excess | p (upper) | p (lower) |
+    |---|---|---|---|---|---|---|---|
+    | Model, logistic | 0.388 (0.368 to 0.410) | 0.398 (0.014) | 0.372 to 0.425 | 0.359 to 0.452 | −0.009 | 0.739 | 0.262 |
+    | Model, forest | 0.577 (0.534 to 0.626) | 0.517 (0.017) | 0.484 to 0.553 | 0.464 to 0.573 | +0.060 | 0.001 | 1.000 |
+    | Labels only, logistic | 0.388 | 0.332 (0.018) | 0.299 to 0.368 | 0.274 to 0.386 | +0.056 | 0.001 | 1.000 |
+    | Labels only, forest | 0.577 | 0.508 (0.018) | 0.472 to 0.544 | 0.456 to 0.562 | +0.069 | 0.001 | 1.000 |
+
+    - Beside ComBat's 0.016 (logistic) and 0.074 (forest): CovBat's −0.009 and +0.060.
+    - The forest's excess is not at most 0.037 (the first design's gate; not a gate here).
+    - The difference for the forest, 0.014, has no p-value of its own (paired differences are computed in the
+      primary sample only) and is inside what synthetic control sets gave with nothing to remove (−0.019 to
+      +0.041).
+    - The labels-only world is reported and is not a reference, as in the baseline.
+  - **Gates 2 and 3,** both methods side by side. ComBat's column is the 13 December result.
+
+    | | Within batch, unharmonised | ComBat | CovBat | Bar |
+    |---|---|---|---|---|
+    | Age effect per decade, hippocampus (mm³) | −252.1 | −251.3 | −261.1 | |
+    | relative difference | | 0.003 | **0.036** | 0.10 |
+    | Age effect per decade, thalamus (mm³) | −783.6 | −776.7 | −784.0 | |
+    | relative difference | | 0.009 | 0.001 | 0.10 |
+    | Age effect per decade, lateral ventricles (mm³) | +6,388.7 | +6,418.0 | +6,420.0 | |
+    | relative difference | | 0.005 | 0.005 | 0.10 |
+    | PD − HC d, largest absolute difference from the within-batch estimate | | 0.027 (left cerebral white matter) | **0.030** (right precentral cortex) | 0.10 |
+    | median absolute difference | | 0.004 | 0.006 | |
+    | 95th percentile | | 0.016 | 0.014 | |
+    | mean signed difference | | −0.003 | −0.004 | |
+    | Median absolute d, diagnosis protected | 0.060 | 0.058 | 0.060 | |
+    | Median absolute d, diagnosis not protected | | 0.057 | 0.056 | |
+
+    - **Both gates hold after CovBat.** The hippocampal age effect moves by 3.6 % (0.3 % after ComBat); the other
+      two as after ComBat.
+    - CovBat's d differs from the within-batch estimate by −0.030 to +0.011 over the 91 volumes, and by more than
+      0.05 in none ([every volume](#effect-sizes-for-every-volume-run-of-14-december-2026)).
+  - **The disease check (reported, not a gate):** PD against HC from held-out rows, all 1,123 participants. Mean of
+    the 10 repeats, with the lowest and highest repeat.
+
+    | | Within batch | Over all rows |
+    |---|---|---|
+    | ComBat, logistic | 0.545 (0.534 to 0.558) | 0.543 (0.537 to 0.555) |
+    | CovBat, logistic | 0.541 (0.532 to 0.556) | 0.540 (0.534 to 0.551) |
+    | CovBat − ComBat, logistic | −0.003 (−0.007 to +0.001) | −0.003 (−0.006 to 0.000) |
+    | ComBat, forest | 0.502 (0.480 to 0.518) | 0.526 (0.513 to 0.537) |
+    | CovBat, forest | 0.487 (0.475 to 0.506) | 0.513 (0.502 to 0.525) |
+    | CovBat − ComBat, forest | −0.015 (−0.031 to +0.007) | −0.013 (−0.029 to +0.005) |
+
+    - All four differences are inside the ranges of sound CovBat on synthetic sets (within batch −0.007 to +0.003
+      and −0.018 to +0.010; all rows −0.007 to +0.004 and −0.017 to +0.017). None is named "lower after CovBat".
+    - **The check had little to measure.** From these volumes, with age, sex and eTIV removed, the classifiers
+      barely tell PD from HC: 0.545 (logistic) and 0.502 (forest) within batch after ComBat. The synthetic sets
+      assumed 0.61 or 0.89 for the logistic classifier, an assumption disclosed before the freeze; the real level is
+      below both. The forest's difference is near the low end of its range and leaves it at 0.487, under 0.50.
+  - **Components adjusted:** 53 (controls) and 61 (HC and PD, diagnosis protected) in the full fits; 50 to 52
+    (median 51) in the controls' training folds and 61 or 62 with all participants. Variance share of the first
+    ten (HC and PD): 19.3 %, 8.6 %, 5.5 %, 4.7 %, 3.7 %, 3.2 %, 3.1 %, 2.9 %, 2.4 %, 2.2 %.
+  - **Rows the score step was not fitted on.**
+    - All participants: their values correlate 0.996 with ComBat's (median over volumes; lowest 0.993, left
+      cerebral white matter) and have the same variance (ratio 1.010; 0.990 to 1.026).
+    - Controls: correlation 0.980 (lowest 0.969, left cerebral white matter); variance 6 % higher (3 % to 11 %).
+  - **Seconds per permutation** (median; 16 workers): 218 with all participants (178 to 243) and 56 with the
+    controls (47 to 64).
+  - **What it shows.**
+    - **The forest's batch signal after ComBat is there with all participants, and it is larger: 0.093 above
+      chance** (controls: 0.074). Synthetic sets with nothing to find gave −0.014 to +0.027; sets with a signal
+      sized like PPMI's gave 0.084 or more.
+    - **CovBat does not remove it.** The reduction, 0.006, is smaller than the SD of its own permutation noise
+      (0.007) and inside what synthetic sets gave where CovBat had nothing it could remove (up to 0.018). A
+      covariance signal of CovBat's own form and of this size was reduced by 0.058 or more in 12 of 12 synthetic
+      sets.
+    - **So what the forest finds is, for the most part, not a difference between batches in variance along the
+      pooled components.** It is a signal of another kind, or holds a covariance part much smaller than the one
+      simulated. Which kind, this analysis does not say; and with patients in the sample it does not separate the
+      scanner from who was enrolled in each phase.
+    - **Raw scores would have misled.** After CovBat the forest's raw score is higher (0.623 against 0.616 with all
+      participants; 0.577 against 0.516 in the controls), and so is its chance level (0.535 against 0.523; 0.517
+      against 0.441). Read without the references, CovBat would look harmful; against them it changes nothing.
+    - **The logistic classifier's excess is not read as a signal.** It is +0.020 after ComBat and +0.018 after
+      CovBat, below the 0.025 to 0.045 that synthetic sets gave with nothing to find. Its p of 0.002 is what those
+      sets gave too (p at most 0.05 in 6 of 6): the logistic reference is not exact with all participants, as
+      stated before the freeze.
+    - **No harm.** The age effects and the PD − HC differences are kept within the bars. CovBat moves them a
+      little more than ComBat does (largest age difference 3.6 % against 0.9 %; largest d difference 0.030
+      against 0.027).
+    - **The disease check cannot add to this.** It was reported, not gated, because it could not detect a damaged
+      CovBat on synthetic data; on PPMI there is also almost no disease signal in these volumes for a classifier
+      to lose.
+  - **Computed after the run from its own tables** (not pre-specified; nothing here enters the reading).
+    - Monte Carlo error. Standard error of the null means: 0.0003 to 0.0004 with all participants, 0.0004 to
+      0.0006 in the controls. First and last half of the permutations: ComBat 0.4895 and 0.4897 (logistic), 0.5229
+      and 0.5229 (forest); CovBat 0.4777 and 0.4782, 0.5351 and 0.5358; paired differences +0.0118 and +0.0114
+      (logistic), −0.0122 and −0.0129 (forest); controls 0.3975 and 0.3978 (logistic), 0.5164 and 0.5178 (forest).
+    - The two methods' permuted values correlate 0.58 (logistic) and 0.76 (forest), which is why the paired
+      difference is less noisy than either excess.
+    - CovBat's d minus ComBat's d over the 91 volumes: −0.019 to +0.023, median absolute 0.005; the two sets of d
+      correlate 0.996.
+    - The run's log holds 13 warnings, all of one kind (pandas, about how a table was built); none concerns a
+      fit.
+  - **Consequences, as frozen for this outcome.**
+    - CovBat stays an option in PIE, with the status "Evaluated on PPMI: no benefit shown". ComBat stays the
+      default everywhere.
+    - The forest's residual signal is less likely to be covariance along the pooled components. The
+      documentation keeps saying that harmonised volumes are not scanner-free for a nonlinear model, now with the
+      numbers for all participants.
+    - ComBat's numbers in the primary sample (logistic 0.510, excess +0.020; forest 0.616, excess +0.093) go into
+      the harmonisation row of validation.md. They are not a gate: the 13 December pass stands as frozen, on the
+      controls.
+    - Pooling with another cohort stays untested. A rerun with other settings is a new dated pre-registration.
 - 2026-12-14: **frozen.** The design was approved the same day. No CovBat output, no classifier of diagnosis and
   nothing else from this script has been computed on real data. sha256 (files with LF line endings, as in the
   repository), taken in a clean clone at `d57d588`, the commit of the revision below:
@@ -715,6 +878,106 @@ All three items were settled on 14 December, before the freeze:
     ([Disclosure](#disclosure-what-is-already-known)).
   - Synthetic outputs: `~/pie_validation/20261214_covbat/` on the ARM64 machine (`synthetic/cal1`,
     `synthetic/dry_run`, `logs/`).
+
+## Effect sizes for every volume (run of 14 December 2026)
+
+PD − HC Cohen's d for each of the 91 volumes, from the run of 14 December 2026: the within-batch estimate on
+unharmonised volumes (the reference of gate 3), after ComBat and after CovBat with diagnosis protected, and
+CovBat's difference from the reference (bar 0.10 in absolute value). 215 HC and 908 PD. Group statistics only.
+
+| Volume | Within batch, unharmonised | ComBat, diagnosis protected | CovBat, diagnosis protected | CovBat − within batch |
+|---|---|---|---|---|
+| Left Lateral Ventricle | +0.011 | −0.003 | −0.004 | −0.015 |
+| Right Lateral Ventricle | +0.065 | +0.056 | +0.056 | −0.009 |
+| Left Inf Lat Vent | +0.016 | −0.003 | +0.001 | −0.015 |
+| Right Inf Lat Vent | +0.072 | +0.055 | +0.059 | −0.012 |
+| Left Cerebellum White Matter | +0.084 | +0.083 | +0.091 | +0.007 |
+| Right Cerebellum White Matter | +0.144 | +0.136 | +0.145 | 0.000 |
+| Left Cerebellum Cortex | +0.066 | +0.067 | +0.073 | +0.007 |
+| Right Cerebellum Cortex | +0.076 | +0.078 | +0.083 | +0.007 |
+| Left Thalamus | +0.138 | +0.135 | +0.138 | 0.000 |
+| Right Thalamus | +0.135 | +0.142 | +0.142 | +0.006 |
+| Left Caudate | −0.081 | −0.086 | −0.094 | −0.013 |
+| Right Caudate | −0.056 | −0.056 | −0.063 | −0.007 |
+| Left Putamen | −0.082 | −0.086 | −0.095 | −0.013 |
+| Right Putamen | −0.106 | −0.107 | −0.117 | −0.011 |
+| Left Pallidum | +0.142 | +0.151 | +0.134 | −0.008 |
+| Right Pallidum | +0.178 | +0.187 | +0.171 | −0.007 |
+| Left Hippocampus | −0.028 | −0.023 | −0.018 | +0.010 |
+| Right Hippocampus | −0.017 | −0.011 | −0.009 | +0.007 |
+| Left Amygdala | −0.110 | −0.107 | −0.117 | −0.006 |
+| Right Amygdala | −0.081 | −0.072 | −0.085 | −0.003 |
+| Left Accumbens area | +0.144 | +0.122 | +0.130 | −0.014 |
+| Right Accumbens area | +0.119 | +0.112 | +0.113 | −0.006 |
+| Left VentralDC | +0.105 | +0.108 | +0.107 | +0.002 |
+| Right VentralDC | +0.112 | +0.113 | +0.113 | +0.001 |
+| Left Cerebral White Matter | +0.070 | +0.043 | +0.065 | −0.005 |
+| Right Cerebral White Matter | +0.050 | +0.027 | +0.049 | 0.000 |
+| 3rd Ventricle | −0.006 | −0.015 | −0.010 | −0.004 |
+| 4th Ventricle | −0.015 | −0.022 | −0.022 | −0.006 |
+| Brain Stem | +0.252 | +0.244 | +0.250 | −0.002 |
+| ctx lh caudalanteriorcingulate | −0.019 | −0.019 | −0.025 | −0.006 |
+| ctx lh caudalmiddlefrontal | +0.010 | +0.003 | +0.004 | −0.006 |
+| ctx lh cuneus | +0.029 | +0.027 | +0.019 | −0.010 |
+| ctx lh entorhinal | +0.049 | +0.044 | +0.047 | −0.003 |
+| ctx lh fusiform | −0.007 | +0.003 | −0.003 | +0.004 |
+| ctx lh inferiorparietal | −0.068 | −0.078 | −0.069 | −0.001 |
+| ctx lh inferiortemporal | −0.199 | −0.203 | −0.207 | −0.008 |
+| ctx lh isthmuscingulate | +0.117 | +0.115 | +0.113 | −0.004 |
+| ctx lh lateraloccipital | −0.118 | −0.121 | −0.125 | −0.007 |
+| ctx lh lateralorbitofrontal | −0.077 | −0.078 | −0.074 | +0.003 |
+| ctx lh lingual | +0.029 | +0.028 | +0.023 | −0.006 |
+| ctx lh medialorbitofrontal | −0.188 | −0.190 | −0.184 | +0.004 |
+| ctx lh middletemporal | −0.044 | −0.047 | −0.042 | +0.002 |
+| ctx lh parahippocampal | −0.063 | −0.064 | −0.060 | +0.004 |
+| ctx lh paracentral | +0.149 | +0.147 | +0.137 | −0.012 |
+| ctx lh parsopercularis | −0.005 | −0.007 | −0.008 | −0.003 |
+| ctx lh parsorbitalis | −0.009 | −0.023 | −0.007 | +0.002 |
+| ctx lh parstriangularis | −0.021 | −0.028 | −0.036 | −0.014 |
+| ctx lh pericalcarine | +0.014 | +0.011 | +0.009 | −0.005 |
+| ctx lh postcentral | +0.062 | +0.053 | +0.050 | −0.012 |
+| ctx lh posteriorcingulate | +0.056 | +0.060 | +0.058 | +0.001 |
+| ctx lh precentral | +0.103 | +0.102 | +0.083 | −0.020 |
+| ctx lh precuneus | +0.034 | +0.035 | +0.032 | −0.002 |
+| ctx lh rostralanteriorcingulate | −0.127 | −0.132 | −0.138 | −0.010 |
+| ctx lh rostralmiddlefrontal | −0.053 | −0.058 | −0.056 | −0.003 |
+| ctx lh superiorfrontal | +0.003 | +0.002 | −0.008 | −0.011 |
+| ctx lh superiorparietal | −0.080 | −0.083 | −0.090 | −0.010 |
+| ctx lh superiortemporal | −0.057 | −0.049 | −0.050 | +0.007 |
+| ctx lh supramarginal | +0.002 | 0.000 | +0.001 | −0.001 |
+| ctx lh transversetemporal | +0.134 | +0.124 | +0.128 | −0.006 |
+| ctx lh insula | −0.047 | −0.047 | −0.052 | −0.004 |
+| ctx rh caudalanteriorcingulate | −0.043 | −0.038 | −0.049 | −0.006 |
+| ctx rh caudalmiddlefrontal | −0.053 | −0.060 | −0.064 | −0.011 |
+| ctx rh cuneus | +0.009 | +0.012 | +0.005 | −0.004 |
+| ctx rh entorhinal | −0.036 | −0.036 | −0.042 | −0.006 |
+| ctx rh fusiform | −0.090 | −0.089 | −0.086 | +0.004 |
+| ctx rh inferiorparietal | +0.017 | +0.002 | +0.014 | −0.003 |
+| ctx rh inferiortemporal | −0.139 | −0.130 | −0.138 | 0.000 |
+| ctx rh isthmuscingulate | +0.149 | +0.140 | +0.144 | −0.005 |
+| ctx rh lateraloccipital | −0.059 | −0.056 | −0.059 | −0.001 |
+| ctx rh lateralorbitofrontal | +0.022 | +0.026 | +0.029 | +0.007 |
+| ctx rh lingual | +0.018 | +0.020 | +0.011 | −0.007 |
+| ctx rh medialorbitofrontal | −0.080 | −0.080 | −0.083 | −0.004 |
+| ctx rh middletemporal | +0.011 | +0.011 | +0.012 | +0.002 |
+| ctx rh parahippocampal | −0.126 | −0.126 | −0.135 | −0.009 |
+| ctx rh paracentral | +0.075 | +0.075 | +0.067 | −0.009 |
+| ctx rh parsopercularis | −0.168 | −0.167 | −0.162 | +0.006 |
+| ctx rh parsorbitalis | +0.033 | +0.037 | +0.044 | +0.011 |
+| ctx rh parstriangularis | +0.022 | +0.024 | +0.018 | −0.004 |
+| ctx rh pericalcarine | −0.007 | −0.013 | −0.018 | −0.010 |
+| ctx rh postcentral | +0.018 | +0.012 | +0.007 | −0.011 |
+| ctx rh posteriorcingulate | +0.060 | +0.062 | +0.064 | +0.004 |
+| ctx rh precentral | +0.102 | +0.090 | +0.072 | −0.030 |
+| ctx rh precuneus | +0.066 | +0.071 | +0.064 | −0.002 |
+| ctx rh rostralanteriorcingulate | −0.168 | −0.169 | −0.179 | −0.010 |
+| ctx rh rostralmiddlefrontal | −0.051 | −0.060 | −0.062 | −0.011 |
+| ctx rh superiorfrontal | −0.031 | −0.035 | −0.040 | −0.009 |
+| ctx rh superiorparietal | −0.033 | −0.035 | −0.042 | −0.009 |
+| ctx rh superiortemporal | −0.108 | −0.110 | −0.110 | −0.002 |
+| ctx rh supramarginal | +0.009 | −0.004 | −0.003 | −0.012 |
+| ctx rh transversetemporal | +0.024 | +0.009 | +0.017 | −0.007 |
+| ctx rh insula | −0.051 | −0.043 | −0.046 | +0.005 |
 
 ## References
 
