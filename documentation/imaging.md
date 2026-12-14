@@ -46,6 +46,7 @@ The T1 run comes first: every other modality uses the subject's FastSurfer segme
 | `normative.py` | Deviation (z) scores against a reference group, e.g. PPMI controls | |
 | `cohorts.py` | One integer participant key across cohorts (PPMI PATNO, ADNI RID range, hashed keys for other LONI projects and BIDS) | |
 | `harmonize.py` | ComBat (optionally with a spline age term), longitudinal ComBat, batch × label confounding report | |
+| `covbat.py` | CovBat: ComBat, then each batch's principal-component scores brought to the pooled mean and variance. An option, checked on simulated data only | |
 | `qc.py` | Overlay montages and contact sheets for visual QC | yes |
 | `regionmap.py` | Regional results (effect sizes, t, p) painted on a FastSurfer label atlas as a statistic map with a sidecar, a viewer overlay and publication figures ([viewer](brain_viewer.md#statistic-maps)) | yes |
 | `cnn.py` | Whole-image 3D CNN baseline (SFCN) with grouped out-of-fold predictions | yes |
@@ -920,9 +921,10 @@ measured with 1,000 label permutations
 0.441 (forest). The logistic score is at chance. The forest's is 0.074 above it (p 0.001), inside the 0.10
 allowance: a random forest can still tell batch a little from the harmonised volumes.
 
-Limits: that residual signal is either scanner differences that are not a per-volume shift and scale (what CovBat
-addresses; PIE has no CovBat) or covariate imbalance between batches, not separated; eTIV is used as a covariate
-and is not harmonised; scanner model is not part of the batch. Pooling with another cohort is untested.
+Limits: that residual signal is either scanner differences that are not a per-volume shift and scale (part of which
+CovBat addresses: [below](#covbat-covbatpy), not yet evaluated on real data) or covariate imbalance between batches,
+not separated; eTIV is used as a covariate and is not harmonised; scanner model is not part of the batch. Pooling
+with another cohort is untested.
 
 Tests (`tests/test_harmonize.py`, simulated data only) cover:
 - linear `combat` against neuroCombat, with and without empirical Bayes;
@@ -935,6 +937,42 @@ Tests (`tests/test_harmonize.py`, simulated data only) cover:
   −1.4 against a true −0.5; `long_combat` recovers −0.50 and removes 98 % of the scanner-mean spread.
 
 No R reference numbers: R is not installed here, so the lme4 → `MixedLM` swap is unchecked against R itself.
+
+### CovBat (`covbat.py`)
+
+**Status: an option, checked on simulated data only. ComBat stays the default.** Its evaluation on PPMI's batches
+is drafted, not frozen and not run ([preregistration_covbat_ppmi.md](preregistration_covbat_ppmi.md)).
+
+ComBat gives each feature the same mean and variance in every batch. It does not change how features vary together,
+and a nonlinear classifier can use that. CovBat (Chen et al. 2022) adds a second step: the principal components of
+ComBat's residuals are computed over all rows, and each batch's scores on the leading components are shifted and
+scaled to the pooled mean and variance.
+
+| Function | What it does |
+|---|---|
+| `covbat(df, features, batch, covariates=(), nonlinear=("age",), label=None, eb=True, spline_df=4, percent_var=0.95, n_pc=None, score_eb=False)` | `combat` with the same arguments, then the score step on the components that together hold more than `percent_var` of the variance (`n_pc` sets the number directly; 0 is ComBat). Returns `(harmonised copy, model)`. The defaults are the reference implementation's |
+| `covbat_apply(model, df)` | Applies a fitted model to new rows: the fitted ComBat model, then the fitted components and each batch's fitted score mean and variance. Same refusals as `combat_apply` |
+
+- **Fit:** equal to the published algorithm rebuilt from neuroCombat and scikit-learn to 1e-8 on simulated data. The
+  authors' own script has not been run here.
+- **`covbat_apply` is PIE's own.** The reference fits on every row it is given and has no transform for held-out
+  rows. A classifier needs one (prediction mode above), so this use is what the pre-registered evaluation tests.
+- **`score_eb=True`** shrinks each batch's score shift and scale across components, with the shifts shrunk towards 0.
+  The reference's version of this option depends on the arbitrary sign of each component; PIE's does not. It is not
+  the published default and has no real-data result.
+- **What it cannot do.** It equalises variance along the pooled components only: a difference between batches in a
+  direction that falls between components is untouched, and so is a difference in the shape of a distribution. On
+  synthetic data sized like PPMI's batches, fitted inside training folds, it removed about two thirds (49 % to
+  80 % over 12 sets) of a covariance signal of exactly its own form, and none of a signal in the shape of the
+  distributions.
+- **Small batches.** Each batch gets one mean and one variance per component, without shrinkage by default, and 95 %
+  of the variance of 91 volumes takes several dozen components.
+- **Chance is not 0.50, and differs from ComBat's.** A batch classifier scored out of fold has a different chance
+  level after CovBat than after ComBat. Compare each with its own permutation reference, never the raw scores.
+
+Tests (`tests/test_covbat.py`, simulated data only): the fit against the published algorithm; `n_pc=0` equals
+ComBat; the leading scores get one mean and variance in every site while feature means stay harmonised; in-fold fit
+and apply; fewer rows than features; score shrinkage unchanged by component signs.
 
 ## Whole-image models
 
@@ -1346,7 +1384,7 @@ venv_imaging/bin/python -m pytest -q tests/test_imaging.py tests/test_imaging_au
     tests/test_dwi.py tests/test_dwi_correction.py tests/test_embed.py tests/test_flair.py tests/test_freewater_qc.py \
     tests/test_manifest.py tests/test_nm.py tests/test_nm_template.py tests/test_qc.py tests/test_staging.py \
     tests/test_staging_files.py tests/test_imaging_regressions.py \
-    tests/test_dwi_tracts.py tests/test_fmri_striatal.py tests/test_nm_volume.py tests/test_volumes.py tests/test_normative.py tests/test_harmonize.py \
+    tests/test_dwi_tracts.py tests/test_fmri_striatal.py tests/test_nm_volume.py tests/test_volumes.py tests/test_normative.py tests/test_harmonize.py tests/test_covbat.py \
     tests/test_fmri_connectivity.py tests/test_xcpd.py tests/test_brain_viewer.py tests/test_pet.py tests/test_cohorts.py tests/test_analyse_dwi_fw.py
 ```
 
