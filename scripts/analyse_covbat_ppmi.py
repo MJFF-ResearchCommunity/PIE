@@ -13,9 +13,11 @@ folds, seeds and classifiers. Both frozen scripts are imported and not changed. 
               world where the batch effects are exactly of the form that method removes;
     controls  the frozen test's own sample, where ComBat's 0.074 was measured: CovBat only, reported.
 
-    reduction  ComBat's excess minus CovBat's (forest, all participants): the benefit;
+    reduction  ComBat's excess minus CovBat's (forest, all participants): the benefit. Both methods are scored on the
+               same permuted labels, so the paired differences give the reduction its own p-value;
     gate 2     the controls' age effect of hippocampus, thalamus and lateral ventricles against the within-batch estimate;
-    gate 3     PD - HC effect sizes with diagnosis protected against the within-batch estimate, all 91 volumes.
+    gate 3     PD - HC effect sizes with diagnosis protected against the within-batch estimate, all 91 volumes;
+    disease    PD against HC from held-out rows after each method, scored within batch: reported, not a gate.
 
     PYTHONPATH=. python scripts/analyse_covbat_ppmi.py --derived D --ppmi P --reference <harmonisation_result.json> \
         --baseline <permutation_result.json> --out <dir> [--workers 16]
@@ -61,6 +63,7 @@ ALPHA = 0.05                                       # one-sided: is there a batch
 # The reduction counts as CovBat's doing only above NO_EFFECT_RANGE's upper end, and as CovBat adding batch signal
 # below its lower end: where CovBat could remove nothing (32 sets) it ran from -0.012 to +0.018, the lowest in any of
 # the 44 sets was -0.020, and the smallest with a covariance signal of CovBat's own form (12 sets) was +0.058.
+# Either also needs a one-sided p of at most ALPHA against the paired permutation differences of the run itself.
 DETECT_FLOOR = 0.04
 NO_EFFECT_RANGE = {"logistic": (-0.03, 0.03), "forest": (-0.03, 0.03)}
 MIN_SHARE = 1 / 3                                  # and CovBat must remove at least a third of what ComBat left
@@ -86,10 +89,29 @@ def harmonise(t, method, **kw):
     return cb.covbat(t, F, "batch", hp.COVARS, percent_var=PERCENT_VAR, score_eb=SCORE_EB, **kw)
 
 
-def fit_apply(train, test, method):
-    """Fit on the training rows (no label), harmonise the held-out rows with that model."""
+def fit_apply(train, test, method, spoil=0.0, seed=0):
+    """Fit on the training rows (no label), harmonise the held-out rows with that model.
+
+    ``spoil`` is for the design checks on synthetic data only: a CovBat whose score step is wrong by a known amount.
+    The fitted score variance of every batch and component is multiplied by exp(2 * spoil * N(0, 1)) before the
+    model is used, on the training rows and on the held-out rows alike."""
     a, model = harmonise(train, method)
+    if spoil and method == "covbat":
+        wrong = np.exp(2 * spoil * np.random.default_rng(seed).normal(size=model["score_delta"].shape))
+        model = {**model, "score_delta": model["score_delta"] * wrong}
+        a = cb._adjust(model, train, hz.combat_apply(model["combat"], train))
     return a, (hz.combat_apply if method == "combat" else cb.covbat_apply)(model, test), model
+
+
+def _classifier(clf, seed):
+    """Gate 1's two classifiers, as frozen."""
+    from sklearn.ensemble import RandomForestClassifier
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    return (make_pipeline(StandardScaler(), LogisticRegression(C=1.0, max_iter=5000)) if clf == "logistic"
+            else RandomForestClassifier(500, random_state=seed, n_jobs=1))
 
 
 def batch_auroc(data, method, seed, clf="logistic"):
@@ -97,12 +119,8 @@ def batch_auroc(data, method, seed, clf="logistic"):
     given by ``method``: the same folds, covariate removal and classifiers. With ``method="combat"`` it returns the
     frozen function's value. Diagnosis is not removed when HC and PD are together: the methods are fitted without it,
     so they equalise the batches whatever their PD share, and removing it afterwards would put a batch offset back."""
-    from sklearn.ensemble import RandomForestClassifier
-    from sklearn.linear_model import LogisticRegression
     from sklearn.metrics import roc_auc_score
     from sklearn.model_selection import StratifiedKFold
-    from sklearn.pipeline import make_pipeline
-    from sklearn.preprocessing import StandardScaler
 
     y = data["batch"].to_numpy()
     classes = np.unique(y)
@@ -110,15 +128,60 @@ def batch_auroc(data, method, seed, clf="logistic"):
     for tr, te in StratifiedKFold(hp.FOLDS, shuffle=True, random_state=seed).split(data, y):
         a, b, _ = fit_apply(data.iloc[tr], data.iloc[te], method)
         Xa, Xb = hp._resid(a, b, F)
-        m = (make_pipeline(StandardScaler(), LogisticRegression(C=1.0, max_iter=5000)) if clf == "logistic"
-             else RandomForestClassifier(500, random_state=seed, n_jobs=1))
-        proba[te] = m.fit(Xa, a["batch"]).predict_proba(Xb)
+        proba[te] = _classifier(clf, seed).fit(Xa, a["batch"]).predict_proba(Xb)
     return float(roc_auc_score(y, proba, multi_class="ovr", average="macro", labels=classes))
 
 
 def runs(data, method, clf, repeats):
     """The statistic's repeats (seeds 20261015 + r, as frozen)."""
     return [batch_auroc(data, method, hp.SEED + r, clf) for r in range(repeats)]
+
+
+def within_batch_auroc(y, score, batch):
+    """PD against HC within batch: of all pairs of one HC and one PD participant from the same batch, the share that
+    ``score`` orders correctly (ties count half). No pair crosses batches, so telling batches apart cannot raise it."""
+    from sklearn.metrics import roc_auc_score
+
+    y, score, batch = np.asarray(y), np.asarray(score), np.asarray(batch)
+    right = pairs = 0.0
+    for g in np.unique(batch):
+        m = batch == g
+        n = float(y[m].sum() * (1 - y[m]).sum())
+        if n:
+            right, pairs = right + n * roc_auc_score(y[m], score[m]), pairs + n
+    return right / pairs
+
+
+def disease_auroc(data, method, seed, clf="logistic", spoil=0.0):
+    """The disease check's statistic: PD against HC from held-out rows, with everything else as in ``batch_auroc``:
+    gate 1's folds, the method fitted on the training rows without diagnosis and applied to the held-out rows, the
+    same covariate removal and classifiers. Only the target changes. Returns (within batch, all rows): the first is
+    ``within_batch_auroc``; the second is the plain AUROC, which a classifier can raise by telling batches apart,
+    because the PD share differs by batch."""
+    from sklearn.metrics import roc_auc_score
+    from sklearn.model_selection import StratifiedKFold
+
+    y, batch = data["dx"].eq("PD").to_numpy().astype(int), data["batch"].to_numpy()
+    p = np.zeros(len(data))
+    for k, (tr, te) in enumerate(StratifiedKFold(hp.FOLDS, shuffle=True, random_state=seed).split(data, batch)):
+        a, b, _ = fit_apply(data.iloc[tr], data.iloc[te], method, spoil, [seed, k])
+        Xa, Xb = hp._resid(a, b, F)
+        p[te] = _classifier(clf, seed).fit(Xa, y[tr]).predict_proba(Xb)[:, 1]
+    return within_batch_auroc(y, p, batch), float(roc_auc_score(y, p))
+
+
+def disease(data, repeats=hp.REPEATS, spoil=0.0):
+    """The disease check: per method and classifier, the AUROC of PD against HC within batch and over all rows (mean
+    and range of the repeats), and CovBat's minus ComBat's, repeat by repeat."""
+    span = lambda v: {"mean": float(np.mean(v)), "min": float(np.min(v)), "max": float(np.max(v))}
+    out = {}
+    for c in CLASSIFIERS:
+        r = {m: np.array([disease_auroc(data, m, hp.SEED + i, c, spoil) for i in range(repeats)]) for m in METHODS}
+        for m in METHODS:
+            out[f"{m}_{c}"] = {"within_batch": span(r[m][:, 0]), "all_rows": span(r[m][:, 1])}
+        out[f"difference_{c}"] = {"within_batch": span(r["covbat"][:, 0] - r["combat"][:, 0]),
+                                  "all_rows": span(r["covbat"][:, 1] - r["combat"][:, 1])}
+    return out
 
 
 def permuted(data, i):
@@ -283,29 +346,43 @@ def held_out(data, repeats=hp.REPEATS):
             "variance_ratio_to_combat": {"median": float(np.median(ratio)), "min": float(ratio.min()), "max": float(ratio.max())}}
 
 
+def reductions(observed, perms):
+    """Per classifier, ComBat's statistic minus CovBat's, against the same difference in every permutation. Both
+    methods are scored on the same permuted labels, so the differences are paired and their spread is the data's own
+    noise level for the reduction. In the summary, ``excess`` is the reduction (ComBat's excess minus CovBat's),
+    ``p_upper`` asks whether CovBat lowered the batch signal and ``p_lower`` whether it added to it."""
+    return {f"reduction_{c}": pm.summarise(observed[f"combat_{c}"]["mean"] - observed[f"covbat_{c}"]["mean"],
+                                            np.asarray(perms[key("combat", "model", c)], float) - np.asarray(perms[key("covbat", "model", c)], float))
+            for c in CLASSIFIERS}
+
+
 def reading(null, bio, floor=None, no_effect=None):
     """The outcome, from the primary sample (all participants, model worlds) and gates 2 and 3.
 
-    reduction = ComBat's excess minus CovBat's, per classifier. Harm: gate 2 or 3 fails, or either classifier's
-    reduction is below anything seen where CovBat had nothing to remove (it added batch signal). Otherwise nothing to
-    remove if the forest's excess after ComBat is not a detected signal; otherwise CovBat reduces the signal if the
-    forest's reduction is above anything seen where CovBat had nothing to remove and is at least MIN_SHARE of
-    ComBat's excess; otherwise no benefit is shown."""
+    reduction = ComBat's excess minus CovBat's, per classifier, with p-values from the paired permutation
+    differences. Harm: gate 2 or 3 fails, or CovBat added batch signal (for either classifier the reduction is below
+    NO_EFFECT_RANGE's lower end with a lower-tail p of at most ALPHA). Otherwise nothing to remove if the forest's
+    excess after ComBat is not a detected signal; otherwise CovBat reduces the signal if the forest's reduction is
+    above NO_EFFECT_RANGE's upper end with an upper-tail p of at most ALPHA and is at least MIN_SHARE of ComBat's
+    excess; otherwise no benefit is shown. The disease check is reported beside the outcome and is not part of it:
+    on synthetic data it could not tell a damaged CovBat from a sound one."""
     floor = DETECT_FLOOR if floor is None else floor
     no_effect = NO_EFFECT_RANGE if no_effect is None else no_effect
     s = {m: {c: null["all"][key(m, "model", c)] for c in pm.CLASSIFIERS} for m in METHODS}
+    red = {c: null["all"][f"reduction_{c}"] for c in pm.CLASSIFIERS}
     excess = {m: {c: s[m][c]["excess"] for c in pm.CLASSIFIERS} for m in METHODS}
-    reduction = {c: excess["combat"][c] - excess["covbat"][c] for c in pm.CLASSIFIERS}
+    reduction = {c: red[c]["excess"] for c in pm.CLASSIFIERS}
     share = reduction["forest"] / excess["combat"]["forest"] if excess["combat"]["forest"] > 0 else float("nan")
     gates = {"something_to_remove": bool(s["combat"]["forest"]["p_upper"] <= ALPHA and excess["combat"]["forest"] > floor),
-             "signal_reduced": bool(reduction["forest"] > no_effect["forest"][1] and share >= MIN_SHARE),
-             "no_signal_added": bool(all(reduction[c] >= no_effect[c][0] for c in pm.CLASSIFIERS)),
+             "signal_reduced": bool(reduction["forest"] > no_effect["forest"][1] and red["forest"]["p_upper"] <= ALPHA and share >= MIN_SHARE),
+             "no_signal_added": bool(not any(reduction[c] < no_effect[c][0] and red[c]["p_lower"] <= ALPHA for c in pm.CLASSIFIERS)),
              "age_effect": bool(all(v["relative_difference"] <= hp.GATE_AGE_REL for v in bio["age_effect"].values())),
              "no_inflation": bool(bio["pd_hc_d"]["max_abs_protected_minus_within_batch"] <= hp.GATE_D)}
     outcome = ("harm" if not (gates["no_signal_added"] and gates["age_effect"] and gates["no_inflation"]) else
                "nothing to remove" if not gates["something_to_remove"] else
                "reduces the residual batch signal" if gates["signal_reduced"] else "no benefit shown")
     return {"outcome": outcome, "gates": gates, "excess": excess, "reduction": reduction, "share_removed_forest": float(share),
+            "reduction_p_upper": {c: red[c]["p_upper"] for c in pm.CLASSIFIERS}, "reduction_p_lower": {c: red[c]["p_lower"] for c in pm.CLASSIFIERS},
             "detect_floor": floor, "no_effect_range": {c: list(v) for c, v in no_effect.items()}, "min_share": MIN_SHARE, "alpha": ALPHA}
 
 
@@ -340,6 +417,7 @@ def analyse(d, flow, out, stem="", reference=None, baseline=None, repeats=hp.REP
     res["batch_auroc"] = {s: {f"{m}_{c}": {"mean": float(np.mean(v)), "min": float(np.min(v)), "max": float(np.max(v))}
                               for m, by in observed[s].items() for c, v in by.items()} for s in SAMPLES}
     res["combat"], res["covbat"] = bio_combat, biology(hc, pd_, "covbat")
+    res["disease"] = disease(fr["all"], repeats)
     res["held_out"] = {s: held_out(fr[s], repeats) for s in SAMPLES}
     for s in SAMPLES:
         prep, err = prepare(fr[s], sorted({m for m, w, _ in configs[s] if w == "model"}))
@@ -348,8 +426,10 @@ def analyse(d, flow, out, stem="", reference=None, baseline=None, repeats=hp.REP
             raise SystemExit(f"putting the batch effects back does not reproduce the volumes ({s}: {err})")
         perms = run_permutations(fr[s], prep, n_perm[s], Path(out) / f"{stem}covbat_permutations_{s}.csv", configs[s], repeats, workers)
         res["null"][s] = {key(m, w, c): pm.summarise(res["batch_auroc"][s][f"{m}_{c}"]["mean"], perms[key(m, w, c)]) for m, w, c in configs[s]}
+        if all(key(m, "model", c) in res["null"][s] for m in METHODS for c in pm.CLASSIFIERS):        # the primary sample
+            res["null"][s].update(reductions(res["batch_auroc"][s], perms))
         res[f"seconds_per_permutation_median_{s}"] = float(perms["seconds"].median())
-    if all(key(m, "model", c) in res["null"]["all"] for m in METHODS for c in pm.CLASSIFIERS):
+    if "reduction_forest" in res["null"]["all"]:
         res["reading"] = reading(res["null"], res["covbat"])
     return res
 
@@ -363,9 +443,11 @@ SHIFT_SD, SCALE_WIDTH, DECAY = 0.15, 0.3, 1.0       # batch shift SD, half-width
 STRENGTH = {"none": 0.0, "scores": 0.3, "shape": 0.08}   # sized so that ComBat leaves the forest about 0.07 in controls
 HC_PER_BATCH = (27, 14, 17, 11, 12, 11, 13, 86, 24)      # the analysed sample of 13 December 2026, per batch (published
 PD_PER_BATCH = (64, 45, 73, 41, 17, 77, 69, 243, 279)    # counts): 215 HC and 908 PD
+PD_EFFECT = -0.15                                   # PD minus HC, every volume, in SD (the frozen test's generator)
 
 
-def synthetic(kind="none", strength=None, seed=1, n_hc=None, n_pd=None, shift_sd=SHIFT_SD, scale_width=SCALE_WIDTH, decay=DECAY):
+def synthetic(kind="none", strength=None, seed=1, n_hc=None, n_pd=None, shift_sd=SHIFT_SD, scale_width=SCALE_WIDTH, decay=DECAY,
+              pd_effect=PD_EFFECT, pd_spread=0.0):
     """Fully synthetic HC and PD. As the frozen test's generator (9 batches, a shift and scale per batch and volume,
     a curved age effect, sex, eTIV, a small PD effect, a PD share that differs by batch), with three changes. The
     batches have exactly the published sizes of the analysed sample (with ``n_hc`` or ``n_pd`` given: that many,
@@ -396,61 +478,100 @@ def synthetic(kind="none", strength=None, seed=1, n_hc=None, n_pd=None, shift_sd
     s = rng.normal(size=(len(b), len(F))) * np.sqrt(lam * len(F) / lam.sum())
     if kind == "scores":
         s[:, :LEAD] *= np.exp(strength * rng.normal(size=(9, LEAD)))[b]
+    if pd_spread:
+        s[dx == "PD", :LEAD] *= np.exp(pd_spread)
     noise = s @ basis.T
     if kind == "shape":
         noise = noise + (strength * rng.normal(size=(9, len(F))))[b] * (noise ** 2 - 1)
     age_eff = -0.04 * (age - 60) - 0.0015 * np.clip(age - 60, 0, None) ** 2
     vent = np.array(["Ventricle" in f or "Inf_Lat" in f for f in F])
     z = (np.where(vent, -1, 1) * age_eff[:, None] + 0.3 * sex[:, None] + (etiv[:, None] - 1.5e6) / 2e5
-         - 0.15 * (dx == "PD")[:, None] + noise * scale[b] + shift[b])
+         + pd_effect * (dx == "PD")[:, None] + noise * scale[b] + shift[b])
     d = pd.DataFrame(1000 * (5 + z), columns=F)
     d = d.assign(PATNO=np.arange(len(b)), dx=dx, batch=np.array(batches)[b], age=age, sex=sex, eTIV=etiv)
-    return d, {"synthetic": True, "kind": kind, "strength": strength, "seed": seed}
+    return d, {"synthetic": True, "kind": kind, "strength": strength, "seed": seed, "pd_effect": pd_effect, "pd_spread": pd_spread}
 
 
 def _calibration_task(task):
-    """One synthetic set, one sample, one permutation index (-1: the observed labels): gate 1's statistic after each
-    method in that method's own model world."""
-    kind, strength, seed, sample, i, repeats = task
-    k = (kind, strength, seed, sample)
+    """One synthetic set, one sample, one index. Index -1: gate 1's statistic after each method under the observed
+    labels; 0 and above: the same in that method's own model world for that permutation; -2: what needs no
+    permutation (gates 2 and 3 for both methods, and the disease check)."""
+    kind, strength, seed, sample, i, repeats, pd_effect, pd_spread, spoil = task
+    k = (kind, strength, seed, pd_effect, pd_spread)
     if _G.get("cal_key") != k:
-        data = frames(synthetic(kind, strength, seed)[0])[0][sample]
-        _G.update(cal_key=k, cal_data=data, cal_prep=prepare(data)[0])
-    data, prep = _G["cal_data"], _G["cal_prep"]
+        fr, pd_ = frames(synthetic(kind, strength, seed, pd_effect=pd_effect, pd_spread=pd_spread)[0])
+        _G.update(cal_key=k, cal_frames=fr, cal_pd=pd_, cal_prep={})
+    fr, pd_, data = _G["cal_frames"], _G["cal_pd"], _G["cal_frames"][sample]
+    if i == -2:
+        return {"seed": seed, "perm": i, "bio": {m: biology(fr["controls"], pd_, m) for m in METHODS},
+                "disease": disease(fr["all"], repeats, spoil)}
+    if i >= 0 and sample not in _G["cal_prep"]:
+        _G["cal_prep"][sample] = prepare(data)[0]
     lab = permuted(data, i)
-    row = {"kind": kind, "strength": strength, "seed": seed, "sample": sample, "perm": i}
+    row = {"seed": seed, "perm": i}
     for m in METHODS:
-        w = data if i < 0 else world(data, prep, m, "model", lab)
-        row.update({f"{m}_{c}": float(np.mean(runs(w, m, c, repeats))) for c in CLASSIFIERS})
+        w = data if i < 0 else world(data, _G["cal_prep"][sample], m, "model", lab)
+        row.update({key(m, "model", c): float(np.mean(runs(w, m, c, repeats))) for c in CLASSIFIERS})
     return row
 
 
-def calibrate(kind, strength, seeds, n_perm, out, sample="all", repeats=hp.REPEATS, workers=1):
-    """How the reading behaves when the truth is known: synthetic sets of one ``kind``. Per set and method, the
-    observed statistic minus the mean of ``n_perm`` permutations in that method's own model world (the excess), and
-    the reduction (ComBat's excess minus CovBat's) per classifier."""
+def calibrate(kind, strength, seeds, n_perm, out, sample="all", repeats=hp.REPEATS, workers=1, pd_effect=PD_EFFECT, pd_spread=0.0,
+              spoil=0.0, tag=""):
+    """How the analysis behaves when the truth is known: synthetic sets of one ``kind``, each read as the run is.
+
+    Per set, with ``n_perm`` permutations: each method's excess over its own model world and the reduction with
+    its paired p-values. With all participants also gates 2 and 3, the disease check and, given permutations, the
+    outcome of ``reading``. ``n_perm=0`` gives only what needs no permutation. ``pd_effect`` and ``pd_spread`` change
+    the generator's PD effect; ``spoil`` damages CovBat's score step in the disease check by a known amount."""
     strength = STRENGTH[kind] if strength is None else strength
-    tasks = [(kind, strength, s, sample, i, repeats) for s in seeds for i in range(-1, n_perm)]
+    seeds = list(seeds)
+    index = ([-2] if sample == "all" else []) + (list(range(-1, n_perm)) if n_perm else [])
+    tasks = [(kind, strength, s, sample, i, repeats, pd_effect, pd_spread, spoil) for s in seeds for i in index]
     if workers <= 1:
         rows = list(map(_calibration_task, tasks))
     else:
         with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as ex:
             rows = list(ex.map(_calibration_task, tasks, chunksize=1))
-    raw = pd.DataFrame(rows)
-    stats = [f"{m}_{c}" for m in METHODS for c in CLASSIFIERS]
-    obs, null = raw[raw["perm"] < 0].set_index("seed")[stats], raw[raw["perm"] >= 0].groupby("seed")[stats]
-    exc = obs - null.mean()
-    upper = pd.DataFrame({c: [(1 + (null.get_group(s)[c] >= obs.loc[s, c]).sum()) / (1 + n_perm) for s in obs.index] for c in stats}, index=obs.index)
-    cal = obs.add_prefix("observed_").join(exc.add_prefix("excess_")).join(upper.add_prefix("p_"))
-    for c in CLASSIFIERS:
-        cal[f"reduction_{c}"] = exc[f"combat_{c}"] - exc[f"covbat_{c}"]
-    cal = cal.reset_index()
-    cal.insert(0, "sample", sample)
-    cal.insert(0, "strength", strength)
-    cal.insert(0, "kind", kind)
-    out = Path(out)
-    raw.to_csv(out / f"calibration_{sample}_{kind}_{strength}_raw.csv", index=False)
-    cal.to_csv(out / f"calibration_{sample}_{kind}_{strength}.csv", index=False)
+    stats = [key(m, "model", c) for m in METHODS for c in CLASSIFIERS]
+    extras = {r["seed"]: r for r in rows if r["perm"] == -2}
+    raw = pd.DataFrame([r for r in rows if r["perm"] >= -1])
+    cal = []
+    for s in seeds:
+        row = {"kind": kind, "strength": strength, "sample": sample, "seed": s, "pd_effect": pd_effect, "pd_spread": pd_spread, "spoil": spoil}
+        null = None
+        if n_perm:
+            g = raw[raw["seed"] == s]
+            obs, perms = g[g["perm"] < 0].iloc[0], g[g["perm"] >= 0]
+            null = {c: pm.summarise(obs[c], perms[c]) for c in stats}
+            null.update(reductions({f"{m}_{c}": {"mean": obs[key(m, "model", c)]} for m in METHODS for c in CLASSIFIERS}, perms))
+            for m in METHODS:
+                for c in CLASSIFIERS:
+                    n = null[key(m, "model", c)]
+                    row.update({f"observed_{m}_{c}": n["observed"], f"excess_{m}_{c}": n["excess"], f"p_{m}_{c}": n["p_upper"]})
+            for c in CLASSIFIERS:
+                r = null[f"reduction_{c}"]
+                row.update({f"reduction_{c}": r["excess"], f"reduction_null_sd_{c}": r["null_sd"], f"p_reduced_{c}": r["p_upper"],
+                            f"p_added_{c}": r["p_lower"]})
+        if s in extras:
+            bio, dis = extras[s]["bio"], extras[s]["disease"]
+            for m in METHODS:
+                row[f"age_rel_{m}"] = max(v["relative_difference"] for v in bio[m]["age_effect"].values())
+                row[f"d_gap_{m}"] = bio[m]["pd_hc_d"]["max_abs_protected_minus_within_batch"]
+                for c in CLASSIFIERS:
+                    row[f"disease_within_{m}_{c}"] = dis[f"{m}_{c}"]["within_batch"]["mean"]
+                    row[f"disease_all_{m}_{c}"] = dis[f"{m}_{c}"]["all_rows"]["mean"]
+            for c in CLASSIFIERS:
+                row[f"disease_within_difference_{c}"] = dis[f"difference_{c}"]["within_batch"]["mean"]
+                row[f"disease_all_difference_{c}"] = dis[f"difference_{c}"]["all_rows"]["mean"]
+            if null is not None and all(f"reduction_{c}" in null for c in pm.CLASSIFIERS):
+                r = reading({"all": null}, bio["covbat"])
+                row.update({"outcome": r["outcome"], "share_removed_forest": r["share_removed_forest"],
+                            **{f"gate_{g}": v for g, v in r["gates"].items()}})
+        cal.append(row)
+    cal, out = pd.DataFrame(cal), Path(out)
+    if len(raw):
+        raw.to_csv(out / f"calibration_{sample}_{kind}_{strength}{tag}_raw.csv", index=False)
+    cal.to_csv(out / f"calibration_{sample}_{kind}_{strength}{tag}.csv", index=False)
     return cal
 
 
@@ -467,17 +588,25 @@ def main(argv=None):
     ap.add_argument("--strength", type=float, default=None)
     ap.add_argument("--sample", default="all", choices=SAMPLES, help="for --calibrate")
     ap.add_argument("--first-seed", type=int, default=1001, help="for --calibrate")
-    ap.add_argument("--n-perm", type=int, default=None, help="for both samples (default: 500 all, 1,000 controls)")
+    ap.add_argument("--n-perm", type=int, default=None, help="for both samples (default: 500 all, 1,000 controls; --calibrate: 8, 0 for none)")
     ap.add_argument("--repeats", type=int, default=hp.REPEATS)
     ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--pd-effect", type=float, default=PD_EFFECT, help="for --calibrate: PD minus HC of every volume, in SD")
+    ap.add_argument("--pd-spread", type=float, default=0.0, help="for --calibrate: log of the PD scale on the leading shared components")
+    ap.add_argument("--spoil", type=float, default=0.0, help="for --calibrate: damage to CovBat's score step in the disease check")
+    ap.add_argument("--tag", default="", help="for --calibrate: appended to the output file names")
     a = ap.parse_args(argv)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     if a.calibrate:
-        cal = calibrate(a.kind, a.strength, range(a.first_seed, a.first_seed + a.calibrate), a.n_perm or 8, out, a.sample, a.repeats, a.workers)
-        for c in [c for c in cal.columns if c.startswith(("excess_", "reduction_"))]:
-            print(f"synthetic sets, {a.sample}, {a.kind}, {c}: {cal[c].mean():+.3f} (SD {cal[c].std(ddof=1):.3f}, range "
+        cal = calibrate(a.kind, a.strength, range(a.first_seed, a.first_seed + a.calibrate), 8 if a.n_perm is None else a.n_perm, out, a.sample,
+                        a.repeats, a.workers, a.pd_effect, a.pd_spread, a.spoil, a.tag)
+        shown = ("excess_", "reduction_forest", "reduction_logistic", "disease_within_")
+        for c in [c for c in cal.columns if c.startswith(shown)]:
+            print(f"synthetic sets, {a.sample}, {a.kind}{a.tag}, {c}: {cal[c].mean():+.3f} (SD {cal[c].std(ddof=1):.3f}, range "
                   f"{cal[c].min():+.3f} to {cal[c].max():+.3f}, {len(cal)} sets)")
+        if "outcome" in cal:
+            print(f"synthetic sets, {a.sample}, {a.kind}{a.tag}, outcomes: {cal['outcome'].value_counts().to_dict()}")
         return cal
     if not a.synthetic and not (a.reference and a.baseline):
         raise SystemExit("--reference and --baseline are required for a real run")
@@ -494,10 +623,16 @@ def main(argv=None):
         n = {m: res["null"]["all"][key(m, "model", c)] for m in METHODS}
         print(f"{tag}all participants, {c}: ComBat {b['all'][f'combat_{c}']['mean']:.3f} (chance {n['combat']['null_mean']:.3f}, excess "
               f"{n['combat']['excess']:+.3f}, p {n['combat']['p_upper']:.3f}); CovBat {b['all'][f'covbat_{c}']['mean']:.3f} (chance "
-              f"{n['covbat']['null_mean']:.3f}, excess {n['covbat']['excess']:+.3f}, p {n['covbat']['p_upper']:.3f}); reduction {r['reduction'][c]:+.3f}")
+              f"{n['covbat']['null_mean']:.3f}, excess {n['covbat']['excess']:+.3f}, p {n['covbat']['p_upper']:.3f}); reduction {r['reduction'][c]:+.3f} "
+              f"(paired SD {res['null']['all'][f'reduction_{c}']['null_sd']:.3f}; p lowered {r['reduction_p_upper'][c]:.3f}, p added "
+              f"{r['reduction_p_lower'][c]:.3f})")
         n = res["null"]["controls"][key("covbat", "model", c)]
         print(f"{tag}controls, {c}: ComBat {b['controls'][f'combat_{c}']['mean']:.3f}; CovBat {b['controls'][f'covbat_{c}']['mean']:.3f} "
               f"(chance {n['null_mean']:.3f}, excess {n['excess']:+.3f}, p {n['p_upper']:.3f})")
+        w = res["disease"]
+        print(f"{tag}PD against HC within batch, {c}: ComBat {w[f'combat_{c}']['within_batch']['mean']:.3f}, CovBat "
+              f"{w[f'covbat_{c}']['within_batch']['mean']:.3f} (difference {w[f'difference_{c}']['within_batch']['mean']:+.3f}); over all rows "
+              f"{w[f'combat_{c}']['all_rows']['mean']:.3f} and {w[f'covbat_{c}']['all_rows']['mean']:.3f}")
     print(f"{tag}age relative difference {max(v['relative_difference'] for v in res['covbat']['age_effect'].values()):.3f}; max |d gap| "
           f"{res['covbat']['pd_hc_d']['max_abs_protected_minus_within_batch']:.3f}; components {res['covbat']['n_pc']}; share of the forest's "
           f"excess removed {r['share_removed_forest']:.2f}; gates {r['gates']} -> {r['outcome']}")

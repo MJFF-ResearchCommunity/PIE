@@ -953,8 +953,13 @@ scaled to the pooled mean and variance.
 | `covbat(df, features, batch, covariates=(), nonlinear=("age",), label=None, eb=True, spline_df=4, percent_var=0.95, n_pc=None, score_eb=False)` | `combat` with the same arguments, then the score step on the components that together hold more than `percent_var` of the variance (`n_pc` sets the number directly; 0 is ComBat). Returns `(harmonised copy, model)`. The defaults are the reference implementation's |
 | `covbat_apply(model, df)` | Applies a fitted model to new rows: the fitted ComBat model, then the fitted components and each batch's fitted score mean and variance. Same refusals as `combat_apply` |
 
-- **Fit:** equal to the published algorithm rebuilt from neuroCombat and scikit-learn to 1e-8 on simulated data. The
-  authors' own script has not been run here.
+- **Fit:** equal to the published algorithm rebuilt from neuroCombat and scikit-learn to 1e-8 on simulated data.
+- **Against the authors' own Python script** (run unmodified on simulated data, 14 December 2026): the score step is
+  the same to 1e-13 of a feature's SD. Two details differ, and PIE keeps its own:
+  - the script's ComBat takes the prior variance of the batch shifts with divisor *n*; PIE, neuroCombat and sva
+    use *n* − 1 (values differ by up to 0.002 SD);
+  - the script rounds each component's variance share to 4 decimals before summing; the authors' R function and
+    PIE do not (the count differed by one component in 1 of 4 simulated sets, and values then by up to 0.05 SD).
 - **`covbat_apply` is PIE's own.** The reference fits on every row it is given and has no transform for held-out
   rows. A classifier needs one (prediction mode above), so this use is what the pre-registered evaluation tests.
 - **`score_eb=True`** shrinks each batch's score shift and scale across components, with the shifts shrunk towards 0.
@@ -972,7 +977,9 @@ scaled to the pooled mean and variance.
 
 Tests (`tests/test_covbat.py`, simulated data only): the fit against the published algorithm; `n_pc=0` equals
 ComBat; the leading scores get one mean and variance in every site while feature means stay harmonised; in-fold fit
-and apply; fewer rows than features; score shrinkage unchanged by component signs.
+and apply; fewer rows than features; score shrinkage unchanged by component signs. One more test compares PIE with
+the authors' script itself. Their repository states no license, so the file is not in PIE: the test runs when
+`PIE_COVBAT_REFERENCE` names a local copy of `Python/covbat.py` and is skipped otherwise.
 
 ## Whole-image models
 

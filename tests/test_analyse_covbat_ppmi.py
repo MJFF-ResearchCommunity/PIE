@@ -112,10 +112,15 @@ def test_one_permutation_is_deterministic_and_the_identity_gives_the_observed_st
     assert true["combat_model_logistic"] == pytest.approx(hp.batch_auroc(hc, "harmonised", hp.SEED, "logistic"), abs=1e-9)
 
 
-def _null(combat, covbat, p=0.002):
-    """Null summaries of the primary sample with the given excess per method: (logistic, forest)."""
-    return {"all": {cv.key(m, "model", c): {"excess": e, "p_upper": p} for m, by in (("combat", combat), ("covbat", covbat))
-                    for c, e in zip(("logistic", "forest"), by)}}
+def _null(combat, covbat, p=0.002, p_reduction=0.002):
+    """Null summaries of the primary sample with the given excess per method: (logistic, forest). The reduction's
+    paired p is ``p_reduction`` on the side the reduction falls on and 1 - p_reduction on the other."""
+    out = {cv.key(m, "model", c): {"excess": e, "p_upper": p} for m, by in (("combat", combat), ("covbat", covbat))
+           for c, e in zip(("logistic", "forest"), by)}
+    for c, a, b in zip(("logistic", "forest"), combat, covbat):
+        up = p_reduction if a >= b else 1 - p_reduction
+        out[f"reduction_{c}"] = {"excess": a - b, "p_upper": up, "p_lower": 1 - up}
+    return {"all": out}
 
 
 def _bio(age=0.01, gap=0.02):
@@ -130,10 +135,18 @@ def test_reading_separates_reduction_no_benefit_nothing_to_remove_and_harm():
     ok = read(_null((0.01, 0.12), (0.01, 0.06)))
     assert ok["outcome"] == "reduces the residual batch signal" and all(ok["gates"].values())
     assert ok["reduction"]["forest"] == pytest.approx(0.06) and ok["share_removed_forest"] == pytest.approx(0.5)
+    assert ok["reduction_p_upper"] == {"logistic": 0.002, "forest": 0.002} and ok["reduction_p_lower"]["forest"] == pytest.approx(0.998)
     # a reduction inside what is seen when CovBat can remove nothing, or under a third of the excess: no benefit shown
     assert read(_null((0.01, 0.12), (0.01, 0.09)))["outcome"] == "no benefit shown"
     small = read(_null((0.01, 0.12), (0.01, 0.085)))
     assert small["outcome"] == "no benefit shown" and small["reduction"]["forest"] > RANGE["forest"][1] and small["share_removed_forest"] < 1 / 3
+    # the run's own paired permutations must agree: a reduction they cannot tell from noise is no benefit shown,
+    # and a rise in batch signal they cannot tell from noise is not harm
+    noisy = read(_null((0.01, 0.12), (0.01, 0.06), p_reduction=0.06))
+    assert noisy["outcome"] == "no benefit shown" and not noisy["gates"]["signal_reduced"] and noisy["reduction"]["forest"] == pytest.approx(0.06)
+    assert read(_null((0.01, 0.12), (0.01, 0.06), p_reduction=0.05))["outcome"] == "reduces the residual batch signal"
+    risen = read(_null((0.01, 0.12), (0.01, 0.16), p_reduction=0.06))
+    assert risen["outcome"] == "no benefit shown" and risen["gates"]["no_signal_added"] and risen["reduction"]["forest"] == pytest.approx(-0.04)
     # no signal after ComBat (large p, or an excess under the floor): nothing to remove, whatever the reduction
     assert read(_null((0.01, 0.12), (0.01, 0.06), p=0.2))["outcome"] == "nothing to remove"
     assert read(_null((0.0, 0.05), (0.0, 0.0)))["outcome"] == "nothing to remove"
@@ -209,6 +222,73 @@ def test_analyse_stops_when_combat_or_the_baseline_is_not_the_reference(tmp_path
     assert {p.name for p in tmp_path.glob("*.csv")} == {"covbat_permutations_all.csv", "covbat_permutations_controls.csv"}
 
 
+def test_within_batch_auroc_ignores_what_separates_batches():
+    y = np.array([0, 0, 1, 1, 0, 1, 1, 1])
+    batch = np.array(["a"] * 4 + ["b"] * 4)
+    order = np.array([0.1, 0.2, 0.3, 0.4, 0.6, 0.7, 0.8, 0.9])        # right inside each batch
+    assert cv.within_batch_auroc(y, order, batch) == 1.0
+    # a score that only tells the batch (b has more PD) cannot raise it, though it raises the plain AUROC
+    from sklearn.metrics import roc_auc_score
+    only_batch = (batch == "b").astype(float)
+    assert cv.within_batch_auroc(y, only_batch, batch) == 0.5 and roc_auc_score(y, only_batch) > 0.5
+    # pairs weigh equally: batch a has 4 HC-PD pairs (all wrong here), batch b has 3 (all right)
+    mixed = np.array([0.4, 0.3, 0.2, 0.1, 0.6, 0.7, 0.8, 0.9])
+    assert cv.within_batch_auroc(y, mixed, batch) == pytest.approx(3 / 7)
+    more = np.concatenate([batch, ["c", "c"]])                         # a batch without HC adds no pair
+    assert cv.within_batch_auroc(np.r_[y, 1, 1], np.r_[order, 0.0, 0.0], more) == 1.0
+
+
+def test_disease_check_scores_pd_against_hc_in_gate_1_s_folds_and_sees_a_strong_effect(fr):
+    both = fr["all"]
+    within, plain = cv.disease_auroc(both, "combat", hp.SEED, "logistic")
+    assert (within, plain) == cv.disease_auroc(both, "combat", hp.SEED, "logistic") and 0.5 < within < 1 and 0.5 < plain < 1
+    assert cv.disease_auroc(both, "combat", hp.SEED, "logistic", spoil=0.5) == (within, plain)        # spoiling concerns CovBat only
+    sound, spoiled = (cv.disease_auroc(both, "covbat", hp.SEED, "logistic", spoil=s)[0] for s in (0.0, 0.5))
+    assert sound != spoiled and sound != within
+    d = cv.disease(both, repeats=1)
+    assert set(d) == {f"{m}_{c}" for m in cv.METHODS for c in cv.CLASSIFIERS} | {f"difference_{c}" for c in cv.CLASSIFIERS}
+    assert d["combat_logistic"]["within_batch"]["mean"] == within and d["combat_logistic"]["all_rows"]["mean"] == plain
+    assert d["difference_logistic"]["within_batch"]["mean"] == pytest.approx(sound - within)
+    # without a PD effect there is nothing to find within batch
+    flat = cv.frames(cv.synthetic("none", seed=3, n_hc=170, n_pd=260, pd_effect=0.0)[0])[0]["all"]
+    assert abs(cv.disease_auroc(flat, "combat", hp.SEED, "logistic")[0] - 0.5) < 0.1 < within - 0.5
+
+
+def test_spoiling_changes_covbat_s_score_step_on_training_and_held_out_rows_alike(fr):
+    hc = fr["controls"]
+    tr, te = hc.iloc[::2], hc.iloc[1::2]
+    a0, b0, m0 = cv.fit_apply(tr, te, "covbat")
+    a1, b1, m1 = cv.fit_apply(tr, te, "covbat", spoil=0.4, seed=7)
+    assert a0.equals(cv.fit_apply(tr, te, "covbat", spoil=0.0, seed=7)[0]) and not np.allclose(a0[cv.F], a1[cv.F]) and not np.allclose(b0[cv.F], b1[cv.F])
+    assert m1["score_delta"].shape == m0["score_delta"].shape and (m1["score_delta"] > 0).all() and not np.allclose(m0["score_delta"], m1["score_delta"])
+    pd.testing.assert_frame_equal(cv.cb.covbat_apply(m1, tr), a1)                                  # one model for both
+    assert np.allclose(np.log(m1["score_delta"] / m0["score_delta"]).std(), 0.8, atol=0.15)       # exp(2 * 0.4 * N(0, 1))
+    assert cv.fit_apply(tr, te, "combat", spoil=0.4, seed=7)[1].equals(cv.fit_apply(tr, te, "combat")[1])
+
+
+def test_generator_options_change_only_the_pd_rows():
+    kw = dict(seed=4, n_hc=120, n_pd=60)
+    base, same, flat, wide = (cv.synthetic("none", **kw, **o)[0] for o in ({}, {"pd_effect": cv.PD_EFFECT, "pd_spread": 0.0}, {"pd_effect": 0.0},
+                                                                             {"pd_spread": 0.5}))
+    assert base.equals(same) and cv.PD_EFFECT == -0.15
+    hc, pd_rows = base["dx"].eq("HC"), base["dx"].eq("PD")
+    assert base.loc[hc, cv.F].equals(flat.loc[hc, cv.F]) and base.loc[hc, cv.F].equals(wide.loc[hc, cv.F])
+    assert (flat.loc[pd_rows, cv.F].to_numpy() > base.loc[pd_rows, cv.F].to_numpy()).all()             # the PD shift is gone
+    assert wide.loc[pd_rows, cv.F].to_numpy().std(0).mean() > base.loc[pd_rows, cv.F].to_numpy().std(0).mean()
+
+
+def test_reductions_are_the_paired_differences_of_the_two_methods():
+    observed = {f"{m}_{c}": {"mean": v} for (m, c), v in zip([(m, c) for m in cv.METHODS for c in cv.CLASSIFIERS], (0.55, 0.62, 0.55, 0.57))}
+    perms = pd.DataFrame({"combat_model_logistic": [0.50, 0.52, 0.51, 0.53], "covbat_model_logistic": [0.51, 0.52, 0.50, 0.54],
+                          "combat_model_forest": [0.50, 0.51, 0.49, 0.50], "covbat_model_forest": [0.52, 0.52, 0.51, 0.53]})
+    r = cv.reductions(observed, perms)
+    assert set(r) == {"reduction_logistic", "reduction_forest"}
+    f = r["reduction_forest"]                                        # differences: observed +0.05; permuted -0.02, -0.01, -0.02, -0.03
+    assert f["observed"] == pytest.approx(0.05) and f["null_mean"] == pytest.approx(-0.02) and f["excess"] == pytest.approx(0.07)
+    assert f["excess"] == pytest.approx((0.62 - 0.50) - (0.57 - 0.52)) and f["p_upper"] == pytest.approx(1 / 5) and f["p_lower"] == 1.0
+    assert r["reduction_logistic"]["excess"] == pytest.approx(0.0 - np.mean([-0.01, 0.0, 0.01, -0.01]))
+
+
 def test_calibration_reports_excess_and_reduction_per_synthetic_set(tmp_path):
     cal = cv.calibrate("none", None, [1001], 1, tmp_path, sample="controls", repeats=1)
     assert list(cal["seed"]) == [1001] and (tmp_path / "calibration_controls_none_0.0.csv").exists() and (tmp_path / "calibration_controls_none_0.0_raw.csv").exists()
@@ -216,13 +296,38 @@ def test_calibration_reports_excess_and_reduction_per_synthetic_set(tmp_path):
     row = cal.iloc[0]
     assert row["reduction_forest"] == pytest.approx(row["excess_combat_forest"] - row["excess_covbat_forest"])
     assert cal.filter(like="observed_").iloc[0].between(0.2, 0.8).all() and cal.filter(like="p_").iloc[0].isin([0.5, 1.0]).all()
+    assert "outcome" not in cal and not [c for c in cal.columns if c.startswith("disease_")]         # the controls have no PD
+
+
+def test_calibration_with_all_participants_reads_each_set_as_the_run_does(tmp_path, monkeypatch):
+    small = cv.synthetic
+    monkeypatch.setattr(cv, "synthetic", lambda *a, **k: small(*a, n_hc=170, n_pd=260, **k))
+    cal = cv.calibrate("scores", 0.6, [3, 4], 2, tmp_path, repeats=1, tag="_t")
+    assert list(cal["seed"]) == [3, 4] and (tmp_path / "calibration_all_scores_0.6_t.csv").exists() and (tmp_path / "calibration_all_scores_0.6_t_raw.csv").exists()
+    row = cal.iloc[0]
+    assert row["outcome"] in ("reduces the residual batch signal", "no benefit shown", "nothing to remove", "harm")
+    assert row["reduction_forest"] == pytest.approx(row["excess_combat_forest"] - row["excess_covbat_forest"])
+    assert row["p_reduced_forest"] in (1 / 3, 2 / 3, 1.0) and row["p_added_forest"] in (1 / 3, 2 / 3, 1.0)
+    assert {"gate_something_to_remove", "gate_signal_reduced", "gate_no_signal_added", "gate_age_effect", "gate_no_inflation"} <= set(cal.columns)
+    assert row["disease_within_difference_logistic"] == pytest.approx(row["disease_within_covbat_logistic"] - row["disease_within_combat_logistic"])
+    assert np.isfinite(cal[["age_rel_combat", "age_rel_covbat", "d_gap_combat", "d_gap_covbat"]].to_numpy()).all()
+    # without permutations: only what needs none, with the options that change the PD effect and damage CovBat
+    plain = cv.calibrate("none", None, [3], 0, tmp_path, repeats=1, pd_effect=-0.05, spoil=0.5, tag="_spoiled")
+    assert not (tmp_path / "calibration_all_none_0.0_spoiled_raw.csv").exists() and "outcome" not in plain and "reduction_forest" not in plain
+    assert plain.iloc[0]["spoil"] == 0.5 and plain.iloc[0]["pd_effect"] == -0.05 and 0.3 < plain.iloc[0]["disease_within_combat_logistic"] < 0.9
 
 
 def test_synthetic_dry_run_end_to_end_with_parallel_workers(tmp_path):
     res = cv.main(["--synthetic", "--n-perm", "2", "--repeats", "1", "--workers", "2", "--out", str(tmp_path)])
     saved = json.loads((tmp_path / "synthetic_covbat_result.json").read_text())
     assert saved["reading"]["outcome"] == res["reading"]["outcome"] in ("reduces the residual batch signal", "no benefit shown", "nothing to remove", "harm")
-    assert {s: set(saved["null"][s]) for s in cv.SAMPLES} == {s: {cv.key(*c) for c in cv.CONFIGS[s]} for s in cv.SAMPLES}
+    paired = {"all": {f"reduction_{c}" for c in cv.CLASSIFIERS}, "controls": set()}
+    assert {s: set(saved["null"][s]) for s in cv.SAMPLES} == {s: {cv.key(*c) for c in cv.CONFIGS[s]} | paired[s] for s in cv.SAMPLES}
+    assert saved["null"]["all"]["reduction_forest"]["excess"] == pytest.approx(saved["reading"]["reduction"]["forest"])
+    assert saved["reading"]["reduction"]["forest"] == pytest.approx(saved["null"]["all"]["combat_model_forest"]["excess"]
+                                                                    - saved["null"]["all"]["covbat_model_forest"]["excess"])
+    assert set(saved["disease"]) == {f"{m}_{c}" for m in cv.METHODS for c in cv.CLASSIFIERS} | {f"difference_{c}" for c in cv.CLASSIFIERS}
+    assert 0.5 < saved["disease"]["combat_logistic"]["within_batch"]["mean"] < 1
     assert all(len(pd.read_csv(tmp_path / f"synthetic_covbat_permutations_{s}.csv")) == 2 for s in cv.SAMPLES)
     assert set(saved["batch_auroc"]["all"]) == set(saved["batch_auroc"]["controls"]) == {f"{m}_{c}" for m in cv.METHODS for c in cv.CLASSIFIERS}
     assert saved["flow"]["pd"] > saved["flow"]["controls"] and set(saved["held_out"]) == set(cv.SAMPLES)
