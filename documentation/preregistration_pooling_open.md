@@ -1,8 +1,8 @@
 # Pre-registration: pooling T1 volumes across cohorts, on open data (IXI and two OpenNeuro datasets with PPMI)
 
-**Status: DRAFT 14 December 2026. Not frozen, not run.** No volume of an IXI scan has been read and no
-harmonisation across cohorts has been computed on real values. What has been seen is listed under
-[Disclosure](#disclosure-what-has-already-been-seen).
+**Status: FROZEN 2026-12-14**, before any volume of an IXI scan was read and before any harmonisation across
+cohorts was computed on real values (hashes in the [run log](#run-log)). **Not run.** What has been seen is listed
+under [Disclosure](#disclosure-what-has-already-been-seen).
 
 ## Why
 
@@ -333,7 +333,68 @@ logged deviation with new hashes and a new synthetic dry run. Anything else is a
 
 Newest first.
 
-*(nothing yet)*
+### 2026-12-14: frozen
+
+Frozen with the commit that adds this entry. No volume of an IXI scan has been read, and no harmonisation that
+includes an outside dataset has been computed on real values. The draft, with the code, is commit `cabff66`.
+
+**sha256 (LF line endings, as git stores them), taken in a clean clone at `cabff66`:**
+
+| File | sha256 |
+|---|---|
+| `scripts/analyse_pooling_open.py` | `8f00611ad061c1314c998f6c19697cc16df79c6bd15fb8959a0868f1f1686f68` |
+| `tests/test_analyse_pooling_open.py` | `1bc3c49b41d6404b39fe42ff3c0405ab0ea7b8758538199c7ae6f18c4ecfa591` |
+| `scripts/ixi_to_bids.py` | `1650973fa7bdac681766d8e85ea1a72a7de9a76a5fa76a4531ccdf4af15af903` |
+| `tests/test_ixi_to_bids.py` | `a94549ae4689bed277d891d61c3121055bfadca5cc80024333746c0cdff82d67` |
+| `scripts/analyse_harmonisation_ppmi.py` (unchanged) | `e8ecc147a7c1fe52c76be6cbb32b10150224e5a91c814b00bbf1726db447b592` |
+| `scripts/analyse_harmonisation_permutation.py` (unchanged) | `02eebaf3c7f25558bb431d4b496d0e8f57eab1ea532716c18af63540de8dcc0e` |
+| `scripts/analyse_bids_public.py` (unchanged) | `d8a7dff1cd281cbaaab3a9c226b66d3fc7b6ab25c89bd6de2f20deffb74a1655` |
+| `pie/imaging/harmonize.py` (unchanged) | `b67d0bb66da724fdf4b5fffe633b306a15a290c18e4cac8eb0bfeff8bf4f6245` |
+| `pie/imaging/normative.py` (unchanged) | `fc4c22920b4203bf6acd0e172d302d71761d128bbc81cfd3a9e9564236e4bb18` |
+| `pie/imaging/run.py` (unchanged) | `dbcd47482a576db506e5f2ad7f45e09159f6846bec0d2cd9426b7564423d132b` |
+| `pie/imaging/index.py` (unchanged) | `a17cbed50304af986df8f67ccb57747e6362263f96c9aba41e9b8d01373ce18a` |
+| `pie/imaging/convert.py` (unchanged) | `8887d21b12d7e7d7028b620658681bbd4366ebf013eb8854761354efd3b99438` |
+| `pie/imaging/fastsurfer.py` (unchanged) | `598580d366d517cb0360f36a6420f7d2bf6f66b28f6273976c5288a0bdbbf723` |
+| `pie/imaging/features.py` (unchanged) | `8ba9089f997ff72c35c308678b01185833305a1fb0145d5f8e34c9ffd31ed839` |
+| `pie/imaging/manifest.py` (unchanged) | `2fbe5f0485253a983a4ff14d41b82b2f3ef35ab544b93deef7bf79962a09c3cf` |
+| `pie/imaging/cohorts.py` (unchanged) | `ad9eec38ca17cec3be071a2e7e69984db3d0c58057dac3c5d09dd606c030d135` |
+| `requirements-imaging-aarch64.lock` | `2c48f76d4c0f06aba871df482eac8c4a918ee20a3fe6187f24eb8ce66a7145dc` |
+
+**Inputs:**
+
+| Input | sha256 |
+|---|---|
+| `IXI-T1.tar` (4,840,816,640 bytes; read again today, equal to the 15 October record) | `56bbe911fbe967f7d1b830a552995263bdba281e0a6eb78e62f1c38d88a946a9` |
+| `IXI.xls` (equal to the 15 October record) | `8880c4417d8c22f9489439f1b8977b1003ed7908be0294e44462aa71c2a3e78f` |
+| `IXI.csv` (its first sheet, written out today) | `b18c055f4b62f4b7b8906a89883352f6e94157436b4a8500462fa1f76257855f` |
+| PPMI: `fastsurfer_idps.csv`, the filled copy of 13 December | `17851f6d852090cdaea2b0710fe80dda93a19a839747e4260baf919a92228459` |
+| ds000245: `fastsurfer_idps.csv` of 13 December | `f411d8e9180566483edd546ea96a9f5e422306552fd838c9ef27df97ccdf3eaa` |
+| ds000245: `sessions.csv` | `821a28c8fd98e01efa559618050b4c6277117c7d9ac542731a9b294820a72301` |
+| ds000245: `participants.tsv` | `7db0fc14c4c5882dcdd5cba307ff52d7ae30bff447b10c713ea40a4edd2d454e` |
+| ds005892: `fastsurfer_idps.csv` of 13 December | `d9ebcce76f8903aa172a9c62b55fa24f8b16e9ea3d53a1e4748c7057eb613e08` |
+| ds005892: `sessions.csv` | `31c8f4165815ea8d88a9992e65121bc79f39058a730af005ab2556e8f65eb14b` |
+| ds005892: `participants.tsv` | `e82591daf4bfc74264e0b3bf261299563523bc2570e0abefda3454247c0fc8ff` |
+
+PPMI's study tables are read from the drive as on 13 and 14 December.
+
+**Environment:** the ARM64 machine; Python 3.12 from `requirements-imaging-aarch64.lock` (numpy 2.3.5, pandas 3.0.3,
+scikit-learn 1.8.0, torch 2.7.1+cu128); FastSurfer from the laptop's checkout of `d0d7d39`; FreeSurfer 7.4.1 under
+FEX-Emu.
+
+**Checks before the freeze (no volume of an IXI scan, no pooled real value):**
+
+- **Tests in the clean clone:** the 15 tests of the two new scripts and 35 of the unchanged harmonisation and
+  BIDS-test files pass.
+- **Dry runs:** the two [full dry runs](#full-dry-runs-of-the-script) ran the script with the sha256 above, byte for
+  byte.
+- **Calibration:** its second pass ran the version just before the bars and floors were set (sha256
+  `b38490818e5a077d…`). The two versions differ only in the reading of the scores (the bars, the cohort forest's
+  floor, comments), which the calibration does not use.
+- **Sex is coded alike** (1 = male) by PPMI's loader, the loader of the outside datasets and `ixi_to_bids.py`.
+- **Pilot:** as [disclosed](#disclosure-what-has-already-been-seen).
+
+**Next:** the BIDS folder from the archive, PIE's two commands in one pass, then `analyse_pooling_open.py` once
+with 16 worker processes.
 
 ## References
 
