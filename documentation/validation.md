@@ -59,7 +59,7 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | PET | AV-133 striatal SBR | **Validated, with limits** | vs all three PPMI pipelines: posterior putamen r 0.92–0.97; caudate r 0.79–0.95 with a fixed offset; no partial-volume correction | Remaining scans |
 | PET | SV2A, tau (PI-2620) | Not validated (planned: Not offered) | Too few scans in PPMI (18 SV2A, 23 tau) to validate a pipeline. PPMI's own SUVRs are read by `labels.suvr_labels` | Revisit if PPMI publishes its method |
 | — | CT, α-synuclein PET, DPA-714, iron (QSM/SWI) | **Not offered** | PPMI's CT is 121 low-dose attenuation-correction series (58 participants, 2014–2020) from its AV-133 PET/CT and DaT SPECT/CT sessions; no diagnostic or post-DBS CT. PPMI does not acquire QSM/SWI | CT as a PET/SPECT companion under review |
-| Longitudinal | Per-visit runs, longitudinal FastSurfer stream | Not yet piloted | Same-day MDC95 2–6 % gives the noise floor | Pilot on 100 participants |
+| Longitudinal | Per-visit runs, longitudinal FastSurfer stream | Not yet piloted | Same-day MDC95 2–6 % gives the noise floor. No change over time has been computed. PIE holds no control with a follow-up T1 (355 participants with repeat scans: 161 PD, 194 prodromal) | Change from per-visit volumes in patients and prodromal participants: pre-registration **drafted 15 Dec**, not frozen, not run. Longitudinal-stream pilot on 100 participants: frozen, needs the controls' follow-up T1s |
 | Multi-cohort | ComBat harmonisation of T1 volumes across PPMI's own scanners | **Validated within PPMI** (13 Dec, all three pre-registered gates) | 215 HC, 908 PD in 9 batches (vendor × protocol phase × field). Batch AUROC in controls 0.77 / 0.75 before, 0.39 (logistic) / 0.52 (forest) after, bar 0.60. Controls' age effects kept within 0.9 %. PD − HC d moved by at most 0.027 with diagnosis protected (bar 0.10). That design's measured chance level is 0.375 / 0.441, not 0.50: the scores are 0.016 and 0.074 above it (allowance 0.10), and the forest still detects batch (p 0.001). With all 1,123 participants (14 Dec; reported, no gate) the scores are 0.020 (logistic) and 0.093 (forest) above chance: harmonised volumes are not scanner-free for a nonlinear model. Run on the ARM64 machine | ADNI |
 | Multi-cohort | CovBat (covariance harmonisation after ComBat; an option) | **Evaluated on PPMI: no benefit shown** (14 Dec, pre-registered; no harm) | The same 9 batches, all 1,123 participants, each method against its own permutation reference (500 permutations). The forest tells batch 0.093 above chance after ComBat and 0.087 after CovBat: reduction 0.006, p 0.20 (needed: above 0.03, p ≤ 0.05, a third of the excess). Controls' age effects kept within 3.6 % and PD − HC d moved by at most 0.030 (bars 0.10). ComBat stays the default. Run on the ARM64 machine | None planned; what the forest's residual signal is stays open |
 | Multi-cohort | T1 input from a BIDS folder | **Validated** (13 Dec, all three pre-registered gates) | Two open Parkinson's datasets (ds000245, ds005892), PIE's own commands, no manual step: 100 of 100 participants end with volumes, QC pass and eTIV; scanner fields and cohort-neutral keys read as intended. Both are Siemens 3 T without session dates. Run on the ARM64 machine | Other modalities from BIDS; a dated, multi-session dataset |
@@ -273,9 +273,25 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 ### Longitudinal and multi-cohort
 
 - **Longitudinal.** Per-visit runs, the longitudinal FastSurfer stream and longitudinal ComBat are coded and tested on synthetic data. The same-day MDC95 (2–6 %) is the noise floor.
-  - **Planned pilot:** 100 participants with two or more visits.
-  - **Zero-change control:** same-day pairs.
-  - **Plausibility:** change in controls against published rates.
+  - **Planned pilot** (longitudinal stream; [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md), frozen 15 October):
+    100 participants with two or more visits.
+    - **Zero-change control:** same-day pairs.
+    - **Plausibility:** change in controls against published rates.
+    - **Blocked:** PIE holds no control with a follow-up T1. Of 2,382 participants, 355 have two or more usable
+      visits: 161 PD and 194 prodromal. The controls' follow-up scans (about 62 by PPMI's MRI form) are a download
+      from LONI.
+  - **Change from the per-visit volumes** ([preregistration_t1_change_pervisit.md](preregistration_t1_change_pervisit.md);
+    **drafted 15 December, not frozen, not run**). What can be tested without the controls, from the table that
+    exists: 321 patients and prodromal participants with repeat scans on one scanner (317 spanning nine months or
+    more; 106 with three or more visits).
+    - **Gate 1, noise:** the noise between visits, from each participant's scatter around their own straight line,
+      no larger than the published between-session error of cross-sectional FreeSurfer (Jovicich 2013).
+    - **Gate 2, no step:** the first visit sits on the line of the later visits, within ±1.5 % (hippocampus and
+      lateral ventricles).
+    - **Gate 3, change:** median annualised change inside a published window, CI excluding 0: hippocampus −2.0 to
+      −0.27 %/yr, lateral ventricles +0.5 to +6.0 %/yr.
+    - **Limits, stated in advance:** no controls, so nothing about telling disease from ageing; group change, not
+      individual change; one scanner per participant; almost all Siemens 3 T.
 - **Multi-cohort.** BIDS and ADNI input, cohort-neutral keys, ComBat-GAM with a confounding report, and a BIDS-Derivatives long table are coded and tested on synthetic data. Planned real-data tests, in order:
   1. harmonisation across PPMI's own scanners and protocol phases: **run 13 December 2026, passed**
      ([preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md)).
@@ -363,7 +379,8 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_flair_wmh.md](preregistration_flair_wmh.md) | TrUE-Net WMH accuracy (MICCAI 2017 test set) and PPMI biology | G2 run 11 Nov: **failed** (age ρ 0.337 vs 0.35; vascular passed). G1 run 12 Dec on the ARM64 machine: **failed** (median Dice 0.641 vs 0.70; volume ICC 0.646 vs 0.85). Weights caveat open |
 | [preregistration_fmri.md](preregistration_fmri.md) | rs-fMRI throughput, motion (QC-FC), reliability, per protocol | Frozen 15 Oct; awaiting the PPMI-1 census and the run step |
 | [preregistration_t1_surfaces.md](preregistration_t1_surfaces.md) | Cortical thickness vs PPMI FS7, repeatability, age; T1 QC vs MRIQC | Frozen 15 Oct; runs after Ch4 |
-| [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s |
+| [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s (PIE holds none) |
+| [preregistration_t1_change_pervisit.md](preregistration_t1_change_pervisit.md) | Change over time from the per-visit T1 volumes, in the patients and prodromal participants with repeat scans on one scanner: noise between visits against a published benchmark, no step at the first visit, annualised change of hippocampus and lateral ventricles inside published windows | **DRAFT 15 Dec**: not frozen, not run. No change value computed. Calibrated on synthetic data |
 | [preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md) | ComBat across PPMI's own scanners | Run 13 Dec on the ARM64 machine: **passed** (batch AUROC 0.391 / 0.516 vs 0.60; age effects within 0.9 %; largest d gap 0.027 vs 0.10). Deviations logged before the run (machine; eTIV filled there for 183 scans after platform check 2) |
 | [preregistration_harmonisation_permutation.md](preregistration_harmonisation_permutation.md) | The chance level of that test's gate 1: 1,000 permutations of the batch label in the 215 controls, with batch effects of ComBat's own form put back | Frozen and run 13 Dec: **gate 1 holds; residual signal detected by the forest.** Chance level 0.375 (logistic) / 0.441 (forest); scores above chance by 0.016 / 0.074 (allowance 0.10); forest p 0.001. Against the labels-only reference dropped before the freeze: 0.101 / 0.130 |
 | [preregistration_covbat_ppmi.md](preregistration_covbat_ppmi.md) | CovBat on the same nine batches: does it reduce what the forest still finds after ComBat, without losing the age effects or inflating PD − HC differences | Frozen and run 14 Dec on the ARM64 machine: **no benefit shown; no harm.** Forest's excess over chance, all 1,123 participants: 0.093 after ComBat, 0.087 after CovBat; reduction 0.006 (p 0.20; needed above 0.03, p ≤ 0.05 and a third of the excess). Logistic: 0.020 and 0.018. Age effects within 3.6 %, largest d gap 0.030 (bars 0.10). PD-against-HC check (reported, not a gate): within-batch AUROC 0.545 → 0.541 (logistic), 0.502 → 0.487 (forest), inside the synthetic ranges. Four outcomes were fixed in advance; drafted 13 Dec, revised 14 Dec before the freeze |
@@ -379,6 +396,25 @@ script hashes, before its data are processed.
 
 Newest first.
 
+- **2026-12-15**
+  - **Change over time from per-visit T1 volumes: test drafted**
+    ([preregistration_t1_change_pervisit.md](preregistration_t1_change_pervisit.md)). Not frozen, not run; no
+    change value has been computed.
+    - **Why this test and not the October pilot:** counting repeat scans by cohort showed that PIE holds no
+      control with a follow-up T1 (355 participants with repeat scans: 161 PD, 194 prodromal). The pilot's
+      plausibility gates are set on controls, so it stays blocked until those scans are downloaded.
+    - **Design:** three gates in 321 patients and prodromal participants scanned twice or more on one scanner:
+      noise between visits against the published between-session error of cross-sectional FreeSurfer; no step at
+      the first visit (±1.5 %); median annualised change of hippocampus (−2.0 to −0.27 %/yr) and lateral
+      ventricles (+0.5 to +6.0 %/yr), CI excluding 0. Three outcomes fixed in advance.
+    - **Calibration on synthetic data** (18 scenarios, 200 sets each) changed the design before any real value
+      was read: step margin widened from ±1 % to ±1.5 % (the narrower one failed 35 % of sets with nothing wrong at
+      twice the same-day noise); shortest follow-up lowered from 1.0 to 0.75 years (52 participants fall a few
+      weeks short of a year); gates 1 and 2 judged on the confidence interval. Final rules: all three gates hold
+      with nothing wrong up to twice the same-day noise (96 to 100 % of sets); gate 2 fails for a first-visit
+      step of 1.5 % or more (99 to 100 %), gate 3 for no change (100 %), gate 1 from three times the noise (100 %).
+    - **Stated limits:** no controls; group change only; one scanner per participant; almost all Siemens 3 T.
+    - New: `scripts/analyse_t1_change_pervisit.py`, `tests/test_analyse_t1_change_pervisit.py` (10 tests).
 - **2026-12-14**
   - **Pooling across cohorts on open data: run once. VALIDATED ON OPEN DATA**
     ([preregistration_pooling_open.md](preregistration_pooling_open.md); every number in its run log). All four
