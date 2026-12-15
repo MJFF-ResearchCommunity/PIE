@@ -63,7 +63,8 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | Multi-cohort | ComBat harmonisation of T1 volumes across PPMI's own scanners | **Validated within PPMI** (13 Dec, all three pre-registered gates) | 215 HC, 908 PD in 9 batches (vendor × protocol phase × field). Batch AUROC in controls 0.77 / 0.75 before, 0.39 (logistic) / 0.52 (forest) after, bar 0.60. Controls' age effects kept within 0.9 %. PD − HC d moved by at most 0.027 with diagnosis protected (bar 0.10). That design's measured chance level is 0.375 / 0.441, not 0.50: the scores are 0.016 and 0.074 above it (allowance 0.10), and the forest still detects batch (p 0.001). With all 1,123 participants (14 Dec; reported, no gate) the scores are 0.020 (logistic) and 0.093 (forest) above chance: harmonised volumes are not scanner-free for a nonlinear model. Run on the ARM64 machine | ADNI |
 | Multi-cohort | CovBat (covariance harmonisation after ComBat; an option) | **Evaluated on PPMI: no benefit shown** (14 Dec, pre-registered; no harm) | The same 9 batches, all 1,123 participants, each method against its own permutation reference (500 permutations). The forest tells batch 0.093 above chance after ComBat and 0.087 after CovBat: reduction 0.006, p 0.20 (needed: above 0.03, p ≤ 0.05, a third of the excess). Controls' age effects kept within 3.6 % and PD − HC d moved by at most 0.030 (bars 0.10). ComBat stays the default. Run on the ARM64 machine | None planned; what the forest's residual signal is stays open |
 | Multi-cohort | T1 input from a BIDS folder | **Validated** (13 Dec, all three pre-registered gates) | Two open Parkinson's datasets (ds000245, ds005892), PIE's own commands, no manual step: 100 of 100 participants end with volumes, QC pass and eTIV; scanner fields and cohort-neutral keys read as intended. Both are Siemens 3 T without session dates. Run on the ARM64 machine | Other modalities from BIDS; a dated, multi-session dataset |
-| Multi-cohort | ADNI input, pooling across cohorts | Synthetic tests only | Unharmonised, the two outside sites' controls sit a median 0.33 and 0.18 SD from PPMI's norms (PPMI's own batches: 0.31); thalamus differs by 1.2–1.3 SD between the two sites (reported, no gate) | Pooling test on open data (PPMI with IXI's three sites and the two OpenNeuro sets) frozen 14 Dec, not run; then ADNI |
+| Multi-cohort | Pooling T1 volumes across cohorts (ComBat) | **Validated on open data** (14 Dec, all four pre-registered gates) | PPMI's 9 batches with IXI's three London sites (healthy adults, two sites at 1.5 T) and the two OpenNeuro datasets: 526 HC, 971 PD in 14 batches, 4 cohorts. In controls, batch AUROC 0.87 / 0.85 before, 0.41 (logistic) / 0.54 (forest) after (bar 0.60; measured chance 0.40 / 0.48). PPMI against outside: 0.80 / 0.86 before, 0.51 / 0.55 after (bar 0.65; chance 0.49 / 0.53). Controls' age effects kept within 1.2 %. PD − HC d moved by at most 0.042 with diagnosis protected (bar 0.10); 0.121 without protecting it. The forest still detects batch (0.062 above chance, p 0.002), about as inside PPMI. Cohort is confounded with population and with the machine that computed the volumes; IXI has controls only; outside PPMI ages 50 and over. Run on the ARM64 machine | ADNI |
+| Multi-cohort | ADNI input | Synthetic tests only | — | ADNI, once data access is in place |
 | Statistics | Survival layer (interval-censored illness-death, competing risks) | **Validated** (24 Oct, positive control) | Baseline DaT predicts PD/DLB in 1,992 prodromal participants: HR 2.41 [2.09, 2.78] per SD lower (218 conversions); Cox, Fine–Gray and AFT agree (2.34–2.41) | The 2012 prodromal cohort; the MRI SAA consortium |
 
 ## How each modality was validated
@@ -305,7 +306,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
        target), it is not separated from covariate imbalance between batches, and with patients in the sample it
        is not separated from who was enrolled in each phase. eTIV, a covariate, is not itself harmonised (batch means
        1.48 to 1.65 L). Scanner model is not in the batch label. The test ran on the ARM64 machine, after eTIV
-       was computed there for 183 scans (platform check 2). It says nothing yet about pooling with another cohort;
+       was computed there for 183 scans (platform check 2). Pooling with other cohorts is test 3;
   2. public BIDS datasets: **run 13 December 2026, passed**
      ([preregistration_bids_public.md](preregistration_bids_public.md)). Two open Parkinson's datasets (ds000245 and
      ds005892, 100 participants) from their BIDS folders. It tests input and volumes on outside data, not pooling.
@@ -318,12 +319,34 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
        ds005892 (22) 0.18; PPMI's own batches have 0.31. Thalamus is −0.6 SD in one site and +0.7 in the other.
      - **PD − control** differences are reported in the pre-registration without expectation (15 to 33 per group).
      - **Limits.** Both datasets are Siemens 3 T, single-session and undated, so the dated-session path and other
-       vendors were not exercised. Only T1 was read. Pooling with PPMI is untested;
-  3. pooling across cohorts on open data: **frozen 14 December 2026, not run**
-     ([preregistration_pooling_open.md](preregistration_pooling_open.md)). PPMI's nine batches pooled with IXI's
-     three London sites (healthy adults; two of the three at 1.5 T) and the two OpenNeuro datasets: 14 batches in
-     four cohorts, 526 controls and 971 patients planned. The gates of test 1, read against a measured chance level,
-     plus one: can a classifier tell a PPMI control from an outside control after harmonisation?
+       vendors were not exercised. Only T1 was read. Pooling with PPMI is test 3;
+  3. pooling across cohorts on open data: **run 14 December 2026, validated on open data (all four gates)**
+     ([preregistration_pooling_open.md](preregistration_pooling_open.md)).
+     - **Sample:** PPMI's nine batches pooled with IXI's three London sites (healthy adults aged 50 or more; two of
+       the three sites at 1.5 T) and the two OpenNeuro datasets: 526 controls and 971 patients in 14 batches and
+       four cohorts, exactly as planned. All 274 IXI scans completed PIE's T1 path, none failed.
+     - **Batch removed (controls):** batch AUROC 0.865 (logistic) and 0.847 (forest) before harmonisation, 0.409
+       and 0.544 after (bar 0.60). Against the measured chance levels of 0.403 and 0.482: +0.006 (p 0.26) and
+       +0.062 (p 0.002; allowance 0.10).
+     - **Cohort removed (controls aged 50 or more):** PPMI against outside, 0.803 and 0.855 before, 0.509 and
+       0.548 after (bar 0.65). Against chance levels of 0.489 and 0.528: +0.020 each (p 0.07 and 0.20), not
+       distinguishable from chance.
+     - **Age kept (controls):** the age effects of hippocampus, thalamus and lateral ventricles change by 0.003 %,
+       1.2 % and 1.0 % (bar 10 %).
+     - **No inflation:** with diagnosis protected, PD − HC d differs from the within-batch estimate by at most
+       0.042 over the 91 volumes (bar 0.10); median 0.009. Without protecting diagnosis the largest difference is
+       0.121 and the median |d| is halved: control-only cohorts make the protection necessary.
+     - **Norms (reported, no gate):** IXI's controls sit a median 0.24 SD from PPMI's norms before harmonisation
+       and 0.04 after; the two OpenNeuro sites 0.36 → 0.07 and 0.21 → 0.05. The smallest batches keep more (up to
+       0.5 SD in a site of 17, 0.9 in a batch of 11). After harmonisation the SD of z is 1.03 to 1.22 in every
+       group where 1 is expected; not examined further.
+     - **Limits.** The forest still tells the batch 0.062 above chance, about as inside PPMI alone: pooled volumes
+       are not scanner-free for a nonlinear model. Age, sex and eTIV alone tell the batch at 0.615 and the cohort
+       at 0.602: the cohorts differ in who they hold, and the test cannot separate scanner from population. PPMI's
+       volumes were computed on the laptop, the outside ones on the ARM64 machine. IXI has no patients and only
+       63 patients are outside PPMI. eTIV is not harmonised. Effect sizes are compared, not their uncertainty.
+       Outside PPMI only ages 50 and over. The gates' final form was set on synthetic data before the freeze; the
+       frozen test of 13 December passes on the pooled sample by its original gates as well;
   4. ADNI, once data access is in place.
 
 ## Pre-registrations
@@ -345,7 +368,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_harmonisation_permutation.md](preregistration_harmonisation_permutation.md) | The chance level of that test's gate 1: 1,000 permutations of the batch label in the 215 controls, with batch effects of ComBat's own form put back | Frozen and run 13 Dec: **gate 1 holds; residual signal detected by the forest.** Chance level 0.375 (logistic) / 0.441 (forest); scores above chance by 0.016 / 0.074 (allowance 0.10); forest p 0.001. Against the labels-only reference dropped before the freeze: 0.101 / 0.130 |
 | [preregistration_covbat_ppmi.md](preregistration_covbat_ppmi.md) | CovBat on the same nine batches: does it reduce what the forest still finds after ComBat, without losing the age effects or inflating PD − HC differences | Frozen and run 14 Dec on the ARM64 machine: **no benefit shown; no harm.** Forest's excess over chance, all 1,123 participants: 0.093 after ComBat, 0.087 after CovBat; reduction 0.006 (p 0.20; needed above 0.03, p ≤ 0.05 and a third of the excess). Logistic: 0.020 and 0.018. Age effects within 3.6 %, largest d gap 0.030 (bars 0.10). PD-against-HC check (reported, not a gate): within-batch AUROC 0.545 → 0.541 (logistic), 0.502 → 0.487 (forest), inside the synthetic ranges. Four outcomes were fixed in advance; drafted 13 Dec, revised 14 Dec before the freeze |
 | [preregistration_bids_public.md](preregistration_bids_public.md) | T1 volumes outside PPMI: two open BIDS datasets (ds000245, ds005892) end to end; agreement with others' FreeSurfer; age effects | Frozen and run 13 Dec on the ARM64 machine: **passed** (100 of 100 complete; median CCC 0.875 vs 0.75, lowest r 0.774 vs 0.65, eTIV r 0.999 at −0.2 %; age effects −0.40, −0.59, +0.47 with CIs excluding 0) |
-| [preregistration_pooling_open.md](preregistration_pooling_open.md) | Pooling T1 volumes across cohorts on open data: PPMI's nine batches with IXI's three sites and the two OpenNeuro datasets (14 batches, four cohorts). After ComBat: batch and cohort classifiers against their measured chance level, controls' age effects, PD − HC differences | Frozen 14 Dec, to run on the ARM64 machine. Not run: no IXI image processed by PIE's T1 path except a three-scan pilot of which no volume was read |
+| [preregistration_pooling_open.md](preregistration_pooling_open.md) | Pooling T1 volumes across cohorts on open data: PPMI's nine batches with IXI's three sites and the two OpenNeuro datasets (14 batches, four cohorts). After ComBat: batch and cohort classifiers against their measured chance level, controls' age effects, PD − HC differences | Frozen and run 14 Dec on the ARM64 machine: **validated on open data** (all four gates). 526 HC, 971 PD as planned; 274 of 274 IXI scans complete. Batch AUROC 0.409 / 0.544 (bar 0.60; chance 0.403 / 0.482; forest's excess 0.062, p 0.002, detected); cohort 0.509 / 0.548 (bar 0.65; chance 0.489 / 0.528); age effects within 1.2 %; largest d gap 0.042 (bar 0.10). No deviation |
 | [preregistration_survival_positive_control.md](preregistration_survival_positive_control.md) | Survival layer: baseline DaT predicts phenoconversion | Run 24 Oct: **passed** (HR 2.41 [2.09, 2.78]) |
 | [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, 9 scans against the laptop's eTIV) run 13 Dec: **passed** (largest difference 6e-16; bar 0.1 %) |
 
@@ -357,6 +380,29 @@ script hashes, before its data are processed.
 Newest first.
 
 - **2026-12-14**
+  - **Pooling across cohorts on open data: run once. VALIDATED ON OPEN DATA**
+    ([preregistration_pooling_open.md](preregistration_pooling_open.md); every number in its run log). All four
+    gates hold; no deviation. The run ended at 03:51 UTC on 15 December.
+    - **Processing:** IXI's 274 selected scans through PIE's two commands in one pass on the ARM64 machine (3 h):
+      274 of 274 with volumes, QC pass and eTIV; no failure.
+    - **Sample:** as planned. 526 controls (215 PPMI, 274 IXI, 37 OpenNeuro) and 971 patients (908 PPMI,
+      63 OpenNeuro) in 14 batches.
+    - **Batch (controls):** AUROC 0.865 / 0.847 before harmonisation; 0.409 (logistic) / 0.544 (forest) after
+      (bar 0.60). Chance levels 0.403 / 0.482 from 500 permutations within age band and sex: excess +0.006
+      (p 0.26) and +0.062 (p 0.002; allowance 0.10).
+    - **Cohort (controls aged 50 or more, PPMI against outside):** 0.803 / 0.855 before; 0.509 / 0.548 after
+      (bar 0.65). Chance 0.489 / 0.528: excess +0.020 each (p 0.07, 0.20).
+    - **Age effects:** within 1.2 % (bar 10 %). **PD − HC:** largest gap 0.042 with diagnosis protected (bar 0.10;
+      0.079 with the frozen gate's straight line for age; 0.121 without protecting diagnosis).
+    - **Residual signal detected:** the forest's batch score only. It is about what the forest finds inside PPMI
+      alone (0.074 in controls, 13 December).
+    - **Reported, no gate:** age, sex and eTIV alone tell the batch at 0.615 and the cohort at 0.602. Under
+      PPMI's norms the outside controls move from a median 0.21 to 0.36 SD away to 0.04 to 0.07; the SD of z after
+      harmonisation is 1.03 to 1.22 where 1 is expected.
+    - **Status:** pooling T1 volumes across cohorts with ComBat: validated on open data, with the limits in the
+      [multi-cohort section](#longitudinal-and-multi-cohort) (cohort confounded with population and machine; IXI control-only; ages 50 and
+      over outside PPMI; eTIV not harmonised; no ADNI). ComBat stays the default, with the outcome protected. Not
+      to be re-run: a rerun is a new, dated pre-registration.
   - **Pooling across cohorts on open data: test frozen**
     ([preregistration_pooling_open.md](preregistration_pooling_open.md)). **Not run.** The design is the draft's
     (entry below, commit `cabff66`), unchanged. Hashes of the code and of every input were taken in a clean clone;

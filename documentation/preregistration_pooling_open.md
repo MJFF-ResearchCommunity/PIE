@@ -1,8 +1,10 @@
 # Pre-registration: pooling T1 volumes across cohorts, on open data (IXI and two OpenNeuro datasets with PPMI)
 
-**Status: FROZEN 2026-12-14**, before any volume of an IXI scan was read and before any harmonisation across
-cohorts was computed on real values (hashes in the [run log](#run-log)). **Not run.** What has been seen is listed
-under [Disclosure](#disclosure-what-has-already-been-seen).
+**Status: RUN ONCE 2026-12-14. VALIDATED ON OPEN DATA: all four gates hold** (every number in the
+[run log](#run-log)). A residual batch signal is detected for the random forest, inside the bar and the allowance.
+Frozen 2026-12-14, before any volume of an IXI scan was read and before any harmonisation across cohorts was
+computed on real values. Not to be run again: a rerun is a new, dated pre-registration. What had been seen before
+the freeze is listed under [Disclosure](#disclosure-what-has-already-been-seen).
 
 ## Why
 
@@ -332,6 +334,320 @@ logged deviation with new hashes and a new synthetic dry run. Anything else is a
 ## Run log
 
 Newest first.
+
+### 2026-12-14: run once. VALIDATED ON OPEN DATA
+
+**Outcome: validated on open data.** All four gates hold. A residual batch signal is detected for the random
+forest, inside the bar and the allowance. Times below are UTC; the run ended at 03:51 UTC on 15 December
+(the evening of 14 December local time).
+
+| Gate | Result | Bar | Holds |
+|---|---|---|---|
+| 1. Batch, logistic | 0.409; chance 0.403; excess +0.006 (p 0.26) | ≤ 0.60 and ≤ 0.10 above chance | Yes |
+| 1. Batch, forest | 0.544; chance 0.482; excess +0.062 (p 0.002) | ≤ 0.60 and ≤ 0.10 above chance | Yes; signal detected |
+| 1c. Cohort, logistic | 0.509; chance 0.489; excess +0.020 (p 0.072) | ≤ 0.65 and ≤ 0.10 above chance | Yes |
+| 1c. Cohort, forest | 0.548; chance 0.528; excess +0.020 (p 0.20) | ≤ 0.65 and ≤ 0.10 above chance | Yes |
+| 2. Controls' age effects | Largest relative difference 1.2 % (thalamus) | ≤ 10 % | Yes |
+| 3. PD − HC, diagnosis protected | Largest gap 0.042 (left cerebral white matter); median 0.009 | ≤ 0.10 | Yes |
+
+#### How it ran
+
+- **Code and inputs:** the clean clone at `bfe380f`, no changed file; every sha256 of the freeze entry re-checked
+  before the processing run and again before the analysis, all equal.
+- **Processing of IXI** (capped unit, one pass, no restart), 23:39:02 to 02:38:03:
+  - archive copied from the drive (72 s); BIDS folder built: 581 T1 files in the archive, 563 with age and sex,
+    274 selected (Guy's 170, Hammersmith 87, Institute of Psychiatry 17), as planned;
+  - segmentation 23:40:19 to 02:03:00 (2 workers, 4 threads; 31 s a scan), exit code 0;
+  - eTIV 02:03:00 to 02:38:03 (4 workers), exit code 0;
+  - 274 of 274 scans end with volumes, QC pass and eTIV; no failure line.
+- **Analysis** (capped unit, 16 worker processes, once), 02:39:16 to 03:51:02, exit code 0. Median time of one
+  permutation 87 s (within age band and sex) and 89 s (free).
+- **Checks inside the script:** the batch scores of this script equal the frozen test's to 0.0; the round trip of
+  the model world reproduces the harmonised volumes to 2 × 10⁻¹⁵.
+- **Deviations:** none.
+- **Clocks:** the processing script counts its compute seconds on the system's uptime clock (9,938 s for PIE's two
+  commands); the wall clock gives 10,664 s. The two clocks differ by about 7 % in every log of the day on this
+  machine. Not investigated; the times here are wall-clock.
+- **Layout of the numbers:** the tables below were laid out from `pooling_result.json` by a private script written
+  after the freeze. It computes nothing except the "gap" column (the difference of two reported d values).
+
+| Output (private) | sha256 |
+|---|---|
+| IXI: `fastsurfer_idps.csv` | `0cf047a809143a85d159eef040640033e681bcb29f84ef22ba9d321acbbcfb69` |
+| IXI: `sessions.csv` | `7ad5ae57414fb2ca4485cb5a05f651ac2e53453f638ab613dbe7a16d34c98b45` |
+| IXI: `index.csv` | `76b77a98d37a59b9579c8b91bd0d4d3aaa945993b864394a243f5b185b36e184` |
+| IXI: `participants.tsv` (built from the sheet) | `de4c9bad6496bd6d056259daf5a409c52082b33ba99f6e72e4a6a6abea89c51a` |
+| `pooling_result.json` | `0a16987c8215f9e7373ad29e53127fd3db264f47bb3eebcc194087fac3391390` |
+| `permutations_strata.csv` | `9b76d5343ad3bb915caae6f90adb940d1abfcd1039ff4cf3dcc8b07a5a580be9` |
+| `permutations_free.csv` | `24aadeef73db0880569478b59907d2ee7bfbc342145dd84f02b28114b7ae8833` |
+
+#### Sample
+
+The planned sample, exactly: 526 controls and 971 patients in 14 batches.
+
+- **PPMI,** as on 13 December: 2,382 participants with a T1; 928 PD and 223 HC with a usable baseline; 8 PD and
+  2 HC lack a batch field, a covariate or a volume; 6 HC sit in a batch with fewer than 10 controls (one batch,
+  dropped) and 12 PD in batches without enough controls. Used: 215 HC, 908 PD in 9 batches.
+- **Outside PPMI:**
+
+| Step | ds000245 | ds005892 | IXI |
+|---|---|---|---|
+| Participants listed | 45 | 55 | 274 |
+| With a T1 | 45 | 55 | 274 |
+| Indexed by PIE | 45 | 55 | 274 |
+| Segmented | 45 | 55 | 274 |
+| Failures | 0 | 0 | 0 |
+| QC pass | 45 | 55 | 274 |
+| With eTIV | 45 | 55 | 274 |
+| Complete row | 45 | 55 | 274 |
+| Robust-z outliers (flag only) | 0 | 1 | 0 |
+| Without age or sex | 0 | 0 | 0 |
+| Complete, with group, age and sex | 45 | 55 | 274 |
+| Aged 50 or more | 45 | 55 | 274 |
+| With all 91 volumes | 45 | 55 | 274 |
+| Used: controls / patients | 15 / 30 | 22 / 33 | 274 / 0 |
+
+- **Cohort score:** 495 controls aged 50 or more (PPMI 184, IXI 274, ds000245 15, ds005892 22).
+- **Permutation strata** (age band × sex): eight, of 13 to 121 controls.
+- **Batches.** Age, sex and eTIV are means over all participants of the batch. Batch against diagnosis:
+  Cramér's V 0.67; the three IXI batches are flagged as single-label, as expected. In PPMI's batches patients are
+  59 % to 92 %.
+
+| Batch | Controls | Patients | Mean age | Share male | Mean eTIV (L) |
+|---|---|---|---|---|---|
+| GE / PPMI1 / 1.5T | 27 | 64 | 60.0 | 0.64 | 1.558 |
+| GE / PPMI1 / 3.0T | 14 | 45 | 61.3 | 0.56 | 1.616 |
+| GE / PPMI2 / 3.0T | 17 | 73 | 66.5 | 0.58 | 1.600 |
+| IXI / Guys | 170 | 0 | 63.5 | 0.39 | 1.515 |
+| IXI / HH | 87 | 0 | 62.8 | 0.39 | 1.485 |
+| IXI / IOP | 17 | 0 | 67.5 | 0.18 | 1.429 |
+| PHILIPS / PPMI1 / 1.5T | 11 | 41 | 64.4 | 0.48 | 1.549 |
+| PHILIPS / PPMI1 / 3.0T | 12 | 17 | 62.4 | 0.79 | 1.477 |
+| PHILIPS / PPMI2 / 3.0T | 11 | 77 | 63.8 | 0.60 | 1.546 |
+| SIEMENS / PPMI1 / 1.5T | 13 | 69 | 63.4 | 0.62 | 1.648 |
+| SIEMENS / PPMI1 / 3.0T | 86 | 243 | 61.3 | 0.63 | 1.549 |
+| SIEMENS / PPMI2 / 3.0T | 24 | 279 | 64.0 | 0.64 | 1.594 |
+| ds000245 | 15 | 30 | 66.2 | 0.44 | 1.437 |
+| ds005892 | 22 | 33 | 68.9 | 0.53 | 1.527 |
+
+#### Gates 1 and 1c: can a classifier tell the batch or the cohort?
+
+AUROC in controls, out of fold, 10 repeats of 5 folds. "Chance" is the reference with labels permuted within age
+band and sex (500 permutations); the last three columns give the reference with labels permuted freely (200).
+
+| Score | Unharmonised | Age, sex and eTIV alone | Harmonised, mean (lowest to highest repeat) | Chance, mean (2.5 to 97.5 %) | Excess | p | Free: chance (2.5 to 97.5 %) | Excess | p |
+|---|---|---|---|---|---|---|---|---|---|
+| Batch, logistic | 0.865 (0.857 to 0.874) | 0.615 (0.607 to 0.624) | 0.409 (0.398 to 0.420) | 0.403 (0.384 to 0.422) | +0.006 | 0.26 | 0.403 (0.383 to 0.423) | +0.006 | 0.32 |
+| Batch, forest | 0.847 (0.831 to 0.862) | not computed | 0.544 (0.527 to 0.568) | 0.482 (0.457 to 0.510) | +0.062 | 0.002 | 0.479 (0.458 to 0.503) | +0.065 | 0.005 |
+| Cohort, logistic | 0.803 (0.790 to 0.826) | 0.602 (0.585 to 0.616) | 0.509 (0.498 to 0.531) | 0.489 (0.459 to 0.518) | +0.020 | 0.072 | 0.510 (0.479 to 0.537) | −0.001 | 0.55 |
+| Cohort, forest | 0.855 (0.850 to 0.863) | not computed | 0.548 (0.515 to 0.575) | 0.528 (0.486 to 0.570) | +0.020 | 0.20 | 0.521 (0.475 to 0.564) | +0.028 | 0.13 |
+
+| Reference | Score | SD | Median | Lowest | Highest | p, lower tail |
+|---|---|---|---|---|---|---|
+| Within age band and sex | Batch, logistic | 0.010 | 0.403 | 0.374 | 0.434 | 0.74 |
+| | Batch, forest | 0.014 | 0.482 | 0.448 | 0.523 | 1.00 |
+| | Cohort, logistic | 0.014 | 0.489 | 0.448 | 0.547 | 0.93 |
+| | Cohort, forest | 0.022 | 0.530 | 0.469 | 0.603 | 0.80 |
+| Free | Batch, logistic | 0.010 | 0.403 | 0.374 | 0.432 | 0.69 |
+| | Batch, forest | 0.012 | 0.479 | 0.444 | 0.511 | 1.00 |
+| | Cohort, logistic | 0.015 | 0.512 | 0.465 | 0.547 | 0.46 |
+| | Cohort, forest | 0.023 | 0.520 | 0.450 | 0.591 | 0.88 |
+
+- **Batch:** before harmonisation both classifiers tell the batch (0.87 and 0.85). After it the logistic is at its
+  chance level. The forest is 0.062 above its own: no permutation of 500 reached it (p 0.002), so the signal is
+  real, and it is inside the allowance. Inside PPMI alone the forest's excess was 0.074 (13 December, controls).
+- **Cohort:** before harmonisation a PPMI control is told from an outside control at 0.80 and 0.86. After it
+  neither classifier is distinguishable from chance (+0.020 each; p 0.07 and 0.20; detection floors 0.03 and 0.05).
+- **Age, sex and eTIV alone** tell the batch at 0.615 and the cohort at 0.602: the cohorts differ in who they
+  hold, apart from any scanner.
+- **Residual signal detected:** batch forest only.
+
+#### Gate 2: the controls' age effects
+
+| Structure | β per decade (mm³), within batch, unharmonised | Harmonised | Pooled, unharmonised | Relative difference |
+|---|---|---|---|---|
+| Hippocampus | −340.8 | −340.8 | −328.5 | 0.00003 |
+| Thalamus | −818.6 | −809.0 | −773.7 | 0.012 |
+| Lateral ventricle | +7,119.3 | +7,049.6 | +6,836.0 | 0.010 |
+
+#### Gate 3: PD − HC differences
+
+- **With the harmonisation's age term** (`bs(age, df=4)`; the gate): the largest gap between the d of harmonised
+  volumes (diagnosis protected) and the within-batch d is 0.042, at left cerebral white matter (+0.097 within
+  batch, +0.054 harmonised). No gap is above 0.05 and 5 of 91 are above 0.03, four of them white-matter volumes.
+  Median gap 0.009. Median |d| 0.077 within batch, 0.073 harmonised.
+- **With the frozen gate's straight line for age** (reported): largest gap 0.079, the same volume; under the bar
+  as well. Median |d| 0.071 within batch, 0.072 protected.
+- **Without protecting diagnosis** (reported; straight line): the largest gap is 0.121 and the median |d| falls
+  from 0.071 to 0.038. With control-only cohorts in the pool, ComBat fitted without the diagnosis term removes
+  about half of the group difference.
+
+Every volume (Cohen's d, PD − HC; the first three columns are the gate):
+
+| Volume | Within batch | Harmonised, diagnosis protected | Gap | Straight line: within batch | Protected | Unprotected |
+|---|---|---|---|---|---|---|
+| Left_Lateral_Ventricle | +0.080 | +0.073 | −0.007 | +0.044 | +0.072 | +0.039 |
+| Right_Lateral_Ventricle | +0.126 | +0.116 | −0.010 | +0.086 | +0.114 | +0.064 |
+| Left_Inf_Lat_Vent | +0.107 | +0.098 | −0.009 | +0.056 | +0.091 | +0.045 |
+| Right_Inf_Lat_Vent | +0.136 | +0.126 | −0.010 | +0.087 | +0.115 | +0.058 |
+| Left_Cerebellum_White_Matter | +0.080 | +0.048 | −0.031 | +0.105 | +0.052 | +0.018 |
+| Right_Cerebellum_White_Matter | +0.120 | +0.079 | −0.041 | +0.143 | +0.080 | +0.030 |
+| Left_Cerebellum_Cortex | +0.057 | +0.047 | −0.010 | +0.061 | +0.044 | +0.021 |
+| Right_Cerebellum_Cortex | +0.068 | +0.055 | −0.013 | +0.067 | +0.049 | +0.021 |
+| Left_Thalamus | +0.123 | +0.099 | −0.024 | +0.136 | +0.101 | +0.050 |
+| Right_Thalamus | +0.135 | +0.136 | +0.001 | +0.156 | +0.143 | +0.087 |
+| Left_Caudate | −0.094 | −0.097 | −0.003 | −0.110 | −0.096 | −0.058 |
+| Right_Caudate | −0.066 | −0.071 | −0.005 | −0.086 | −0.072 | −0.045 |
+| Left_Putamen | −0.074 | −0.075 | −0.001 | −0.071 | −0.068 | −0.038 |
+| Right_Putamen | −0.079 | −0.078 | +0.001 | −0.085 | −0.073 | −0.041 |
+| Left_Pallidum | +0.154 | +0.146 | −0.008 | +0.169 | +0.150 | +0.088 |
+| Right_Pallidum | +0.206 | +0.187 | −0.018 | +0.215 | +0.191 | +0.106 |
+| Left_Hippocampus | −0.093 | −0.107 | −0.015 | −0.043 | −0.104 | −0.067 |
+| Right_Hippocampus | −0.086 | −0.098 | −0.012 | −0.024 | −0.088 | −0.053 |
+| Left_Amygdala | −0.145 | −0.130 | +0.015 | −0.110 | −0.128 | −0.069 |
+| Right_Amygdala | −0.096 | −0.089 | +0.007 | −0.069 | −0.087 | −0.047 |
+| Left_Accumbens_area | +0.114 | +0.116 | +0.003 | +0.129 | +0.117 | +0.070 |
+| Right_Accumbens_area | +0.068 | +0.059 | −0.009 | +0.081 | +0.065 | +0.038 |
+| Left_VentralDC | +0.082 | +0.063 | −0.019 | +0.084 | +0.061 | +0.028 |
+| Right_VentralDC | +0.098 | +0.073 | −0.025 | +0.102 | +0.072 | +0.031 |
+| Left_Cerebral_White_Matter | +0.097 | +0.054 | −0.042 | +0.139 | +0.059 | +0.018 |
+| Right_Cerebral_White_Matter | +0.083 | +0.044 | −0.039 | +0.125 | +0.050 | +0.013 |
+| 3rd_Ventricle | +0.065 | +0.060 | −0.005 | +0.029 | +0.056 | +0.030 |
+| 4th_Ventricle | +0.009 | +0.001 | −0.008 | −0.004 | −0.002 | −0.006 |
+| Brain_Stem | +0.210 | +0.203 | −0.007 | +0.228 | +0.208 | +0.123 |
+| ctx_lh_caudalanteriorcingulate | −0.043 | −0.051 | −0.009 | −0.037 | −0.049 | −0.031 |
+| ctx_lh_caudalmiddlefrontal | −0.026 | −0.039 | −0.014 | −0.024 | −0.038 | −0.028 |
+| ctx_lh_cuneus | −0.046 | −0.038 | +0.008 | −0.033 | −0.039 | −0.018 |
+| ctx_lh_entorhinal | +0.012 | +0.008 | −0.004 | +0.028 | +0.006 | +0.001 |
+| ctx_lh_fusiform | −0.046 | −0.030 | +0.016 | −0.045 | −0.031 | −0.011 |
+| ctx_lh_inferiorparietal | −0.096 | −0.108 | −0.012 | −0.095 | −0.105 | −0.066 |
+| ctx_lh_inferiortemporal | −0.179 | −0.181 | −0.003 | −0.172 | −0.188 | −0.116 |
+| ctx_lh_isthmuscingulate | +0.095 | +0.107 | +0.012 | +0.104 | +0.108 | +0.070 |
+| ctx_lh_lateraloccipital | −0.165 | −0.167 | −0.003 | −0.151 | −0.168 | −0.100 |
+| ctx_lh_lateralorbitofrontal | −0.094 | −0.092 | +0.002 | −0.091 | −0.095 | −0.056 |
+| ctx_lh_lingual | −0.038 | −0.013 | +0.025 | −0.017 | −0.011 | +0.007 |
+| ctx_lh_medialorbitofrontal | −0.200 | −0.201 | −0.001 | −0.204 | −0.201 | −0.118 |
+| ctx_lh_middletemporal | −0.077 | −0.083 | −0.006 | −0.069 | −0.081 | −0.050 |
+| ctx_lh_parahippocampal | −0.106 | −0.102 | +0.003 | −0.095 | −0.109 | −0.065 |
+| ctx_lh_paracentral | +0.145 | +0.155 | +0.010 | +0.153 | +0.156 | +0.099 |
+| ctx_lh_parsopercularis | −0.007 | −0.007 | −0.000 | +0.005 | −0.009 | −0.005 |
+| ctx_lh_parsorbitalis | −0.037 | −0.050 | −0.013 | −0.028 | −0.052 | −0.037 |
+| ctx_lh_parstriangularis | −0.016 | −0.026 | −0.010 | −0.025 | −0.025 | −0.018 |
+| ctx_lh_pericalcarine | −0.034 | −0.026 | +0.008 | −0.029 | −0.030 | −0.014 |
+| ctx_lh_postcentral | −0.003 | −0.004 | −0.001 | +0.010 | +0.001 | +0.004 |
+| ctx_lh_posteriorcingulate | +0.029 | +0.041 | +0.012 | +0.046 | +0.046 | +0.036 |
+| ctx_lh_precentral | +0.038 | +0.044 | +0.006 | +0.051 | +0.048 | +0.034 |
+| ctx_lh_precuneus | +0.008 | +0.020 | +0.012 | +0.015 | +0.020 | +0.019 |
+| ctx_lh_rostralanteriorcingulate | −0.138 | −0.140 | −0.002 | −0.134 | −0.137 | −0.079 |
+| ctx_lh_rostralmiddlefrontal | −0.063 | −0.078 | −0.015 | −0.071 | −0.077 | −0.051 |
+| ctx_lh_superiorfrontal | −0.010 | −0.014 | −0.004 | −0.003 | −0.009 | −0.004 |
+| ctx_lh_superiorparietal | −0.084 | −0.086 | −0.002 | −0.078 | −0.085 | −0.050 |
+| ctx_lh_superiortemporal | −0.081 | −0.075 | +0.006 | −0.074 | −0.077 | −0.043 |
+| ctx_lh_supramarginal | +0.008 | −0.003 | −0.011 | +0.005 | −0.007 | −0.011 |
+| ctx_lh_transversetemporal | +0.087 | +0.084 | −0.003 | +0.105 | +0.090 | +0.055 |
+| ctx_lh_insula | −0.045 | −0.032 | +0.013 | −0.040 | −0.026 | −0.006 |
+| ctx_rh_caudalanteriorcingulate | −0.045 | −0.044 | +0.001 | −0.045 | −0.051 | −0.032 |
+| ctx_rh_caudalmiddlefrontal | −0.049 | −0.063 | −0.014 | −0.041 | −0.063 | −0.043 |
+| ctx_rh_cuneus | −0.088 | −0.074 | +0.014 | −0.073 | −0.070 | −0.032 |
+| ctx_rh_entorhinal | −0.029 | −0.017 | +0.012 | −0.002 | −0.009 | +0.003 |
+| ctx_rh_fusiform | −0.105 | −0.089 | +0.017 | −0.094 | −0.089 | −0.044 |
+| ctx_rh_inferiorparietal | +0.013 | +0.001 | −0.012 | +0.023 | +0.000 | −0.005 |
+| ctx_rh_inferiortemporal | −0.137 | −0.137 | +0.001 | −0.128 | −0.134 | −0.077 |
+| ctx_rh_isthmuscingulate | +0.133 | +0.147 | +0.014 | +0.159 | +0.154 | +0.101 |
+| ctx_rh_lateraloccipital | −0.107 | −0.111 | −0.003 | −0.078 | −0.110 | −0.066 |
+| ctx_rh_lateralorbitofrontal | +0.003 | +0.000 | −0.002 | −0.002 | −0.002 | −0.003 |
+| ctx_rh_lingual | −0.027 | +0.006 | +0.033 | −0.008 | +0.006 | +0.020 |
+| ctx_rh_medialorbitofrontal | −0.090 | −0.083 | +0.007 | −0.099 | −0.087 | −0.048 |
+| ctx_rh_middletemporal | −0.049 | −0.051 | −0.002 | −0.040 | −0.051 | −0.030 |
+| ctx_rh_parahippocampal | −0.161 | −0.148 | +0.013 | −0.148 | −0.150 | −0.083 |
+| ctx_rh_paracentral | +0.065 | +0.083 | +0.018 | +0.063 | +0.083 | +0.058 |
+| ctx_rh_parsopercularis | −0.195 | −0.196 | −0.001 | −0.190 | −0.197 | −0.117 |
+| ctx_rh_parsorbitalis | +0.028 | +0.021 | −0.007 | +0.024 | +0.011 | −0.001 |
+| ctx_rh_parstriangularis | −0.023 | −0.029 | −0.006 | −0.026 | −0.028 | −0.018 |
+| ctx_rh_pericalcarine | −0.043 | −0.029 | +0.014 | −0.036 | −0.036 | −0.017 |
+| ctx_rh_postcentral | −0.033 | −0.033 | +0.000 | −0.019 | −0.029 | −0.015 |
+| ctx_rh_posteriorcingulate | +0.015 | +0.023 | +0.008 | +0.038 | +0.029 | +0.024 |
+| ctx_rh_precentral | +0.075 | +0.074 | −0.001 | +0.084 | +0.076 | +0.046 |
+| ctx_rh_precuneus | +0.066 | +0.083 | +0.017 | +0.074 | +0.084 | +0.058 |
+| ctx_rh_rostralanteriorcingulate | −0.171 | −0.173 | −0.002 | −0.158 | −0.171 | −0.102 |
+| ctx_rh_rostralmiddlefrontal | −0.096 | −0.113 | −0.016 | −0.095 | −0.112 | −0.073 |
+| ctx_rh_superiorfrontal | −0.047 | −0.058 | −0.011 | −0.045 | −0.054 | −0.035 |
+| ctx_rh_superiorparietal | −0.036 | −0.040 | −0.004 | −0.033 | −0.037 | −0.021 |
+| ctx_rh_superiortemporal | −0.135 | −0.134 | +0.002 | −0.138 | −0.137 | −0.081 |
+| ctx_rh_supramarginal | −0.001 | −0.015 | −0.014 | −0.003 | −0.015 | −0.014 |
+| ctx_rh_transversetemporal | −0.019 | −0.019 | +0.000 | −0.014 | −0.019 | −0.010 |
+| ctx_rh_insula | −0.038 | −0.022 | +0.016 | −0.030 | −0.016 | +0.001 |
+
+#### Norms across cohorts (reported, no gate)
+
+z-scores of each group's controls under norms fitted on PPMI's training controls, 15 structures. "Median abs
+mean z" is the median over the structures of the group's absolute mean z; 0 is a group that sits on PPMI's norms.
+
+| Group | Controls | Unharmonised: median abs mean z | Largest | Median SD of z | Harmonised: median abs mean z | Largest | Median SD of z |
+|---|---|---|---|---|---|---|---|
+| IXI | 274 | 0.235 | 0.455 | 0.924 | 0.037 | 0.125 | 1.070 |
+| PPMI | 215 | 0.007 | 0.025 | 1.020 | 0.012 | 0.049 | 1.075 |
+| ds000245 | 15 | 0.355 | 0.671 | 0.773 | 0.067 | 0.352 | 1.087 |
+| ds005892 | 22 | 0.213 | 0.714 | 0.916 | 0.051 | 0.168 | 1.119 |
+| GE / PPMI1 / 1.5T | 27 | 0.361 | 0.929 | 1.064 | 0.056 | 0.196 | 1.106 |
+| GE / PPMI1 / 3.0T | 14 | 0.234 | 0.836 | 1.063 | 0.179 | 0.371 | 1.100 |
+| GE / PPMI2 / 3.0T | 17 | 0.270 | 0.759 | 0.969 | 0.099 | 0.209 | 1.124 |
+| IXI / Guys | 170 | 0.220 | 0.527 | 0.853 | 0.035 | 0.103 | 1.049 |
+| IXI / HH | 87 | 0.215 | 0.755 | 0.910 | 0.064 | 0.158 | 1.093 |
+| IXI / IOP | 17 | 0.596 | 2.430 | 1.036 | 0.130 | 0.485 | 1.221 |
+| PHILIPS / PPMI1 / 1.5T | 11 | 0.444 | 0.902 | 0.806 | 0.060 | 0.321 | 1.122 |
+| PHILIPS / PPMI1 / 3.0T | 12 | 0.364 | 0.846 | 1.142 | 0.094 | 0.328 | 1.225 |
+| PHILIPS / PPMI2 / 3.0T | 11 | 0.343 | 0.823 | 0.883 | 0.185 | 0.911 | 1.202 |
+| SIEMENS / PPMI1 / 1.5T | 13 | 0.273 | 0.688 | 0.866 | 0.104 | 0.358 | 1.033 |
+| SIEMENS / PPMI1 / 3.0T | 86 | 0.109 | 0.342 | 0.909 | 0.016 | 0.058 | 1.050 |
+| SIEMENS / PPMI2 / 3.0T | 24 | 0.460 | 0.752 | 0.990 | 0.060 | 0.138 | 1.119 |
+
+Mean z per structure, unharmonised → harmonised:
+
+| Structure | IXI | PPMI | ds000245 | ds005892 | GE / PPMI1 / 1.5T | GE / PPMI1 / 3.0T | GE / PPMI2 / 3.0T | IXI / Guys | IXI / HH | IXI / IOP | PHILIPS / PPMI1 / 1.5T | PHILIPS / PPMI1 / 3.0T | PHILIPS / PPMI2 / 3.0T | SIEMENS / PPMI1 / 1.5T | SIEMENS / PPMI1 / 3.0T | SIEMENS / PPMI2 / 3.0T |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Left_Putamen | −0.300 → −0.001 | −0.000 → +0.006 | +0.024 → −0.088 | −0.213 → −0.076 | −0.361 → +0.037 | −0.125 → +0.161 | −0.155 → +0.032 | −0.317 → +0.007 | −0.209 → +0.007 | −0.596 → −0.115 | −0.342 → −0.060 | −0.053 → −0.094 | −0.419 → −0.256 | −0.353 → −0.109 | +0.137 → +0.011 | +0.663 → +0.109 |
+| Right_Putamen | −0.332 → +0.005 | +0.007 → +0.012 | +0.220 → −0.028 | −0.181 → −0.024 | −0.332 → +0.056 | +0.069 → +0.225 | −0.132 → +0.036 | −0.356 → +0.008 | −0.274 → +0.008 | −0.390 → −0.037 | −0.444 → −0.085 | −0.219 → −0.151 | −0.404 → −0.204 | −0.273 → −0.064 | +0.107 → −0.002 | +0.752 → +0.138 |
+| Left_Caudate | −0.347 → +0.025 | −0.007 → +0.001 | +0.213 → +0.014 | +0.310 → +0.068 | −0.723 → −0.035 | +0.048 → +0.256 | +0.144 → +0.101 | −0.347 → +0.030 | −0.492 → +0.000 | +0.395 → +0.099 | −0.136 → +0.022 | −0.028 → −0.034 | −0.385 → −0.204 | −0.498 → −0.187 | +0.146 → −0.007 | +0.618 → +0.054 |
+| Right_Caudate | −0.199 → +0.037 | −0.004 → −0.001 | +0.244 → +0.006 | +0.056 → +0.040 | −0.749 → −0.069 | −0.327 → +0.127 | +0.142 → +0.126 | −0.220 → +0.046 | −0.215 → +0.017 | +0.100 → +0.055 | −0.024 → +0.033 | +0.108 → +0.015 | −0.143 → −0.114 | −0.488 → −0.196 | +0.137 → −0.013 | +0.696 → +0.087 |
+| Left_Pallidum | +0.039 → +0.125 | +0.011 → +0.015 | +0.399 → −0.025 | −0.434 → −0.034 | −0.929 → −0.131 | +0.031 → +0.224 | −0.654 → −0.118 | −0.110 → +0.103 | −0.011 → +0.097 | +1.785 → +0.485 | −0.666 → −0.178 | +0.364 → +0.068 | −0.084 → −0.047 | −0.131 → −0.054 | +0.342 → +0.058 | +0.594 → +0.123 |
+| Right_Pallidum | +0.285 → +0.123 | +0.014 → +0.014 | +0.355 → −0.013 | −0.078 → −0.043 | −0.630 → −0.065 | +0.836 → +0.371 | −0.759 → −0.209 | +0.065 → +0.097 | +0.298 → +0.103 | +2.430 → +0.481 | −0.745 → −0.231 | +0.543 → +0.117 | +0.108 → +0.020 | +0.207 → +0.044 | +0.092 → +0.031 | +0.460 → +0.036 |
+| Left_Thalamus | +0.288 → +0.111 | −0.003 → −0.013 | −0.654 → −0.205 | +0.714 → +0.099 | +0.085 → +0.130 | +0.418 → +0.193 | +0.418 → +0.079 | +0.018 → +0.085 | +0.755 → +0.158 | +0.602 → +0.130 | −0.897 → −0.321 | −0.549 → −0.304 | −0.248 → −0.223 | +0.026 → −0.104 | +0.016 → +0.024 | +0.068 → −0.060 |
+| Right_Thalamus | −0.235 → +0.034 | +0.002 → −0.005 | −0.548 → −0.150 | +0.650 → +0.168 | −0.284 → +0.051 | +0.064 → +0.079 | +0.314 → +0.110 | −0.347 → +0.012 | −0.065 → +0.069 | +0.019 → +0.080 | −0.902 → −0.266 | −0.846 → −0.328 | −0.502 → −0.216 | −0.021 → −0.051 | +0.239 → +0.035 | +0.294 → +0.060 |
+| Left_Hippocampus | +0.083 → +0.051 | +0.003 → +0.007 | +0.128 → −0.067 | −0.178 → −0.112 | −0.347 → +0.042 | +0.047 → +0.201 | −0.159 → −0.051 | −0.122 → +0.043 | +0.366 → +0.070 | +0.687 → +0.041 | −0.726 → −0.235 | +0.413 → +0.047 | +0.273 → +0.006 | +0.114 → +0.075 | +0.076 → +0.017 | +0.169 → −0.086 |
+| Right_Hippocampus | +0.029 → +0.025 | +0.006 → +0.012 | +0.364 → −0.029 | −0.216 → −0.092 | −0.363 → +0.029 | +0.010 → +0.179 | −0.164 → −0.006 | −0.173 → +0.018 | +0.302 → +0.043 | +0.657 → +0.001 | −0.620 → −0.184 | +0.269 → −0.034 | +0.478 → +0.152 | +0.138 → +0.062 | +0.046 → +0.009 | +0.265 → −0.057 |
+| Left_Amygdala | −0.455 → −0.005 | +0.008 → +0.018 | −0.023 → −0.053 | −0.308 → −0.104 | −0.754 → −0.053 | −0.371 → +0.076 | −0.270 → −0.099 | −0.527 → −0.011 | −0.136 → +0.059 | −1.370 → −0.280 | −0.465 → −0.028 | +0.402 → +0.130 | +0.343 → +0.142 | −0.654 → −0.266 | +0.278 → +0.046 | +0.541 → +0.105 |
+| Right_Amygdala | −0.260 → +0.020 | +0.009 → +0.018 | −0.053 → −0.119 | −0.027 → −0.037 | −0.622 → −0.022 | +0.239 → +0.234 | −0.301 → −0.086 | −0.377 → +0.011 | +0.058 → +0.075 | −0.717 → −0.172 | −0.278 → +0.015 | +0.826 → +0.251 | +0.333 → +0.115 | −0.536 → −0.223 | +0.055 → +0.004 | +0.511 → +0.033 |
+| Left_Lateral_Ventricle | −0.188 → +0.054 | +0.021 → +0.049 | +0.549 → +0.189 | −0.044 → −0.001 | +0.182 → +0.196 | −0.448 → −0.017 | −0.594 → −0.139 | −0.235 → +0.035 | −0.212 → +0.062 | +0.408 → +0.213 | +0.082 → +0.054 | +0.265 → +0.159 | +0.823 → +0.911 | −0.688 → −0.358 | +0.109 → +0.014 | +0.102 → −0.053 |
+| Right_Lateral_Ventricle | −0.067 → +0.092 | +0.025 → +0.046 | +0.399 → +0.104 | −0.087 → −0.051 | +0.151 → +0.184 | −0.234 → +0.070 | −0.625 → −0.166 | −0.086 → +0.091 | −0.104 → +0.079 | +0.320 → +0.162 | +0.139 → +0.050 | +0.160 → +0.063 | +0.654 → +0.780 | −0.518 → −0.248 | +0.098 → +0.016 | +0.121 → −0.053 |
+| Brain_Stem | −0.020 → +0.056 | +0.004 → +0.005 | −0.671 → −0.352 | +0.356 → −0.005 | −0.188 → +0.088 | −0.649 → +0.042 | −0.268 → −0.048 | −0.097 → +0.071 | +0.226 → +0.064 | −0.517 → −0.133 | −0.209 → −0.041 | +0.466 → +0.011 | −0.116 → −0.185 | +0.089 → +0.090 | +0.157 → +0.018 | +0.118 → −0.060 |
+
+- **Offsets shrink:** IXI's controls sit a median 0.24 SD from PPMI's norms before harmonisation (largest 0.46)
+  and 0.04 after (largest 0.13); ds000245 0.36 → 0.07; ds005892 0.21 → 0.05.
+- **Small batches keep more.** IXI's smallest site (17 controls) goes from 2.43 SD at its worst structure (right
+  pallidum) to at most 0.49. In one PPMI batch of 11 controls the left lateral ventricle is not brought closer
+  (0.82 → 0.91).
+- **The spread of z is too wide after harmonisation:** the median SD of z is 1.03 to 1.22 in every group (PPMI as
+  a whole 1.075, against 1.020 unharmonised). The harmonisation here is fitted in the training folds and applied to
+  held-out controls; whether that accounts for it was not examined.
+
+#### Reading
+
+- **What holds.** With spline-age ComBat and diagnosis protected, PIE's 91 T1 volumes from PPMI, IXI's three
+  sites and the two OpenNeuro datasets can be pooled: a linear classifier cannot tell batch or cohort, the
+  controls' age effects are kept within 1.2 %, and PD − HC differences move by at most 0.042.
+- **The outcome does not rest on the changes made on synthetic data before the freeze.** The frozen test's three
+  original gates hold on the pooled sample as they stand (batch scores 0.409 and 0.544 against 0.60; age effects;
+  straight-line PD − HC gap 0.079 against 0.10), and both cohort scores are under 0.60 as well as under 0.65.
+- **Pooled volumes are not scanner-free for a nonlinear model.** The forest still tells the batch 0.062 above
+  chance, about as inside PPMI alone. What it finds is not identified.
+- **Protect the outcome.** The unprotected fit fails the same comparison (0.121).
+- **Limits,** as listed under [What this test does not show](#what-this-test-does-not-show): cohort is
+  confounded with population and with the machine the volumes were computed on; IXI has no patients; 63 patients
+  outside PPMI; eTIV is not harmonised (batch means 1.43 to 1.65 L); effect sizes are compared, not their
+  uncertainty; ages 50 and over outside PPMI; no ADNI.
+- **Status:** T1 volumes, pooling across cohorts with ComBat: validated on open data. ComBat stays the default.
+  A rerun is a new, dated pre-registration.
 
 ### 2026-12-14: frozen
 

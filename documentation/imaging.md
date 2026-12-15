@@ -927,8 +927,28 @@ Limits: **harmonised volumes are not scanner-free for a nonlinear model.** That 
 For the most part it is not a difference in variance along the pooled components, the part CovBat addresses: CovBat
 left it as it was ([below](#covbat-covbatpy)). It may be scanner differences of another kind, covariate imbalance
 between batches or, with patients in the sample, who was enrolled in each phase; these are not separated. eTIV is
-used as a covariate and is not harmonised; scanner model is not part of the batch. Pooling with another cohort is
-untested.
+used as a covariate and is not harmonised; scanner model is not part of the batch.
+
+**Pooling with other cohorts** was tested on open data on 14 December 2026
+([preregistration_pooling_open.md](preregistration_pooling_open.md); all four pre-registered gates hold). PPMI's nine
+batches were pooled with IXI's three London sites (healthy adults aged 50 or more, two sites at 1.5 T) and two
+OpenNeuro Parkinson's datasets: 526 controls and 971 patients in 14 batches. After `combat` with diagnosis
+protected:
+- a linear classifier tells neither the batch (0.409; chance level 0.403) nor PPMI from outside (0.509; chance
+  0.489); before harmonisation 0.87 and 0.80;
+- a random forest tells PPMI from outside no better than chance (0.548; chance 0.528), and the batch 0.062 above
+  chance (0.544; p 0.002), about as inside PPMI alone;
+- the controls' age effects are kept within 1.2 %, and PD − HC effect sizes within 0.042 of the within-batch
+  estimate (bar 0.10).
+
+Two things follow for use:
+- **Protect the outcome** (`label=`) when a pooled cohort has controls only. Without it the same comparison gives
+  0.121, and the median PD − HC effect size is halved.
+- **Small batches keep more of their offset.** Under PPMI's norms the outside controls move from a median 0.21 to
+  0.36 SD away to 0.04 to 0.07, but a site of 17 controls keeps up to 0.5 SD in single structures.
+
+Limits of that test: cohort is confounded with population and with the machine that computed the volumes; IXI has
+no patients; outside PPMI only ages 50 and over; ADNI is untested.
 
 Tests (`tests/test_harmonize.py`, simulated data only) cover:
 - linear `combat` against neuroCombat, with and without empirical Bayes;
