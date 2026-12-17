@@ -162,6 +162,16 @@ def test_t1_visits_keep_every_visit_with_time_scanner_change_and_one_tiv(tmp_pat
     assert t.loc["A", "tiv_subject_mm3"] == 1.51e6 and np.isnan(t.loc["D", "years_from_bl"])    # failed visit's eTIV left out; masked date
 
 
+def test_t1_visits_of_a_dataset_with_no_dated_visit(tmp_path):
+    from pie.imaging.manifest import t1_visits
+    pd.DataFrame({"PATNO": [1, 1, 2], "IMAGEID": ["A", "B", "C"], "SCAN_DATE": ["9999-01-01"] * 3, "DeviceSerialNumber": ["1"] * 3,
+                  "MagneticFieldStrength": [3] * 3, "vol_Left_Putamen": [5000.0, 4900.0, 5100.0],
+                  "eTIV": [1.50e6, 1.52e6, 1.4e6]}).to_csv(tmp_path / "fastsurfer_idps.csv", index=False)
+    t = t1_visits(tmp_path).set_index("IMAGEID")
+    assert t["years_from_bl"].isna().all() and t["scanner_changed_since_bl"].isna().all()
+    assert t["visit_index"].tolist() == [0, 1, 0] and t.loc["A", "tiv_subject_mm3"] == 1.51e6
+
+
 def test_av133_visit_nearest_the_t1_is_assembled_under_pet_qc_and_wmh_method_is_kept(tmp_path):
     from pie.imaging.pet import REGIONS
     d = tmp_path

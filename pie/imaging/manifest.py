@@ -197,7 +197,8 @@ def t1_visits(derived_dir, stream="cross"):
         _vendor(pick("Manufacturer").fillna("")) + "_" + pick("ManufacturersModelName").fillna("").astype(str)).astype(str)
     usable = v[v["t1_qc_pass"] & v["SCAN_DATE"].notna()]
     first = usable.groupby("PATNO").first()
-    v["years_from_bl"] = (v["SCAN_DATE"] - v["PATNO"].map(first["SCAN_DATE"])).dt.days / 365.25
+    # reindex, not map: map with an empty Series casts it to float, which failed on a dataset with no dated visit (17 Dec 2026)
+    v["years_from_bl"] = (v["SCAN_DATE"] - first["SCAN_DATE"].reindex(v["PATNO"]).set_axis(v.index)).dt.days / 365.25
     v["visit_index"] = v.groupby("PATNO").cumcount()
     v["scanner_changed_since_bl"] = (v["scanner_id"] != v["PATNO"].map(first["scanner_id"])).where(v["PATNO"].isin(first.index))
     if "MagneticFieldStrength" in v:

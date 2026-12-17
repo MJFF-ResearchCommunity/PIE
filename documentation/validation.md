@@ -549,6 +549,10 @@ script hashes, before its data are processed.
 Newest first.
 
 - **2026-12-17**
+  - **Fixed: PIE's per-visit T1 table failed on a dataset with no dated visit.** `manifest.t1_visits` stopped with
+    a type error when no participant had a dated, QC-passing visit, as in DLBS (undated BIDS sessions). Found by
+    the synthetic dry run of the open-data test drafted today, before any of its data was processed. Nothing
+    changes where at least one visit is dated, so no PPMI result is touched. Test added.
   - **T1 QC now fails an empty label in any of the 15 reliability volumes** (`manifest.T1_NONEMPTY_VOLUMES`), not
     only in the six key volumes; at the user's decision. On PPMI it fails one scan (the empty pallidum found on
     16 December) and no other. Logged in the frozen longitudinal pilot's run log before it runs.
