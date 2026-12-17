@@ -59,7 +59,7 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | PET | AV-133 striatal SBR | **Validated, with limits** | vs all three PPMI pipelines: posterior putamen r 0.92–0.97; caudate r 0.79–0.95 with a fixed offset; no partial-volume correction | Remaining scans |
 | PET | SV2A, tau (PI-2620) | Not validated (planned: Not offered) | Too few scans in PPMI (18 SV2A, 23 tau) to validate a pipeline. PPMI's own SUVRs are read by `labels.suvr_labels` | Revisit if PPMI publishes its method |
 | — | CT, α-synuclein PET, DPA-714, iron (QSM/SWI) | **Not offered** | PPMI's CT is 121 low-dose attenuation-correction series (58 participants, 2014–2020) from its AV-133 PET/CT and DaT SPECT/CT sessions; no diagnostic or post-DBS CT. PPMI does not acquire QSM/SWI | CT as a PET/SPECT companion under review |
-| Longitudinal | Per-visit runs, longitudinal FastSurfer stream | Not yet piloted | Same-day MDC95 2–6 % gives the noise floor. No change over time has been computed. PIE holds no control with a follow-up T1 (355 participants with repeat scans: 161 PD, 194 prodromal) | Change from per-visit volumes in patients and prodromal participants: pre-registration **drafted 15 Dec**, not frozen, not run. Longitudinal-stream pilot on 100 participants: frozen, needs the controls' follow-up T1s |
+| Longitudinal | Per-visit runs, longitudinal FastSurfer stream | Not yet piloted | Same-day MDC95 2–6 % gives the noise floor. No change over time has been computed. PIE holds no control with a follow-up T1 (355 participants with repeat scans: 161 PD, 194 prodromal) | Change from per-visit volumes in patients and prodromal participants: pre-registration **frozen 16 Dec**, not run. Longitudinal-stream pilot on 100 participants: frozen, needs the controls' follow-up T1s |
 | Multi-cohort | ComBat harmonisation of T1 volumes across PPMI's own scanners | **Validated within PPMI** (13 Dec, all three pre-registered gates) | 215 HC, 908 PD in 9 batches (vendor × protocol phase × field). Batch AUROC in controls 0.77 / 0.75 before, 0.39 (logistic) / 0.52 (forest) after, bar 0.60. Controls' age effects kept within 0.9 %. PD − HC d moved by at most 0.027 with diagnosis protected (bar 0.10). That design's measured chance level is 0.375 / 0.441, not 0.50: the scores are 0.016 and 0.074 above it (allowance 0.10), and the forest still detects batch (p 0.001). With all 1,123 participants (14 Dec; reported, no gate) the scores are 0.020 (logistic) and 0.093 (forest) above chance: harmonised volumes are not scanner-free for a nonlinear model. Run on the ARM64 machine | ADNI |
 | Multi-cohort | CovBat (covariance harmonisation after ComBat; an option) | **Evaluated on PPMI: no benefit shown** (14 Dec, pre-registered; no harm) | The same 9 batches, all 1,123 participants, each method against its own permutation reference (500 permutations). The forest tells batch 0.093 above chance after ComBat and 0.087 after CovBat: reduction 0.006, p 0.20 (needed: above 0.03, p ≤ 0.05, a third of the excess). Controls' age effects kept within 3.6 % and PD − HC d moved by at most 0.030 (bars 0.10). ComBat stays the default. Run on the ARM64 machine | None planned; what the forest's residual signal is stays open |
 | Multi-cohort | T1 input from a BIDS folder | **Validated** (13 Dec, all three pre-registered gates) | Two open Parkinson's datasets (ds000245, ds005892), PIE's own commands, no manual step: 100 of 100 participants end with volumes, QC pass and eTIV; scanner fields and cohort-neutral keys read as intended. Both are Siemens 3 T without session dates. Run on the ARM64 machine | Other modalities from BIDS; a dated, multi-session dataset |
@@ -281,8 +281,8 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
       visits: 161 PD and 194 prodromal. The controls' follow-up scans (about 62 by PPMI's MRI form) are a download
       from LONI.
   - **Change from the per-visit volumes** ([preregistration_t1_change_pervisit.md](preregistration_t1_change_pervisit.md);
-    **drafted 15 December, not frozen, not run**). What can be tested without the controls, from the table that
-    exists: 321 patients and prodromal participants with repeat scans on one scanner (317 spanning nine months or
+    **frozen 16 December, not run**). What can be tested without the controls, from the table that
+    exists: 320 patients and prodromal participants with repeat scans on one scanner (316 spanning nine months or
     more; 106 with three or more visits).
     - **Gate 1, noise:** the noise between visits, from each participant's scatter around their own straight line,
       no larger than the published between-session error of cross-sectional FreeSurfer (Jovicich 2013).
@@ -292,6 +292,10 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
       −0.27 %/yr, lateral ventricles +0.5 to +6.0 %/yr.
     - **Limits, stated in advance:** no controls, so nothing about telling disease from ageing; group change, not
       individual change; one scanner per participant; almost all Siemens 3 T.
+    - **QC gap found on the way (16 December):** one scan with an empty pallidum label (0 mm³, both sides) passes
+      `QC["t1"]`, which checks six key volumes (putamen, caudate, thalamus). This test leaves out any scan with an
+      empty label among its 15 volumes. The QC rule itself is not changed here, because it selects the samples of
+      tests that are frozen and not yet run.
 - **Multi-cohort.** BIDS and ADNI input, cohort-neutral keys, ComBat-GAM with a confounding report, and a BIDS-Derivatives long table are coded and tested on synthetic data. Planned real-data tests, in order:
   1. harmonisation across PPMI's own scanners and protocol phases: **run 13 December 2026, passed**
      ([preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md)).
@@ -380,7 +384,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_fmri.md](preregistration_fmri.md) | rs-fMRI throughput, motion (QC-FC), reliability, per protocol | Frozen 15 Oct; awaiting the PPMI-1 census and the run step |
 | [preregistration_t1_surfaces.md](preregistration_t1_surfaces.md) | Cortical thickness vs PPMI FS7, repeatability, age; T1 QC vs MRIQC | Frozen 15 Oct; runs after Ch4 |
 | [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s (PIE holds none) |
-| [preregistration_t1_change_pervisit.md](preregistration_t1_change_pervisit.md) | Change over time from the per-visit T1 volumes, in the patients and prodromal participants with repeat scans on one scanner: noise between visits against a published benchmark, no step at the first visit, annualised change of hippocampus and lateral ventricles inside published windows | **DRAFT 15 Dec**: not frozen, not run. No change value computed. Calibrated on synthetic data |
+| [preregistration_t1_change_pervisit.md](preregistration_t1_change_pervisit.md) | Change over time from the per-visit T1 volumes, in the patients and prodromal participants with repeat scans on one scanner: noise between visits against a published benchmark, no step at the first visit, annualised change of hippocampus and lateral ventricles inside published windows | **Frozen 16 Dec**; not run. Drafted 15 Dec; calibrated on synthetic data. 320 participants planned (316 for the change gate, 106 for the noise and step gates) |
 | [preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md) | ComBat across PPMI's own scanners | Run 13 Dec on the ARM64 machine: **passed** (batch AUROC 0.391 / 0.516 vs 0.60; age effects within 0.9 %; largest d gap 0.027 vs 0.10). Deviations logged before the run (machine; eTIV filled there for 183 scans after platform check 2) |
 | [preregistration_harmonisation_permutation.md](preregistration_harmonisation_permutation.md) | The chance level of that test's gate 1: 1,000 permutations of the batch label in the 215 controls, with batch effects of ComBat's own form put back | Frozen and run 13 Dec: **gate 1 holds; residual signal detected by the forest.** Chance level 0.375 (logistic) / 0.441 (forest); scores above chance by 0.016 / 0.074 (allowance 0.10); forest p 0.001. Against the labels-only reference dropped before the freeze: 0.101 / 0.130 |
 | [preregistration_covbat_ppmi.md](preregistration_covbat_ppmi.md) | CovBat on the same nine batches: does it reduce what the forest still finds after ComBat, without losing the age effects or inflating PD − HC differences | Frozen and run 14 Dec on the ARM64 machine: **no benefit shown; no harm.** Forest's excess over chance, all 1,123 participants: 0.093 after ComBat, 0.087 after CovBat; reduction 0.006 (p 0.20; needed above 0.03, p ≤ 0.05 and a third of the excess). Logistic: 0.020 and 0.018. Age effects within 3.6 %, largest d gap 0.030 (bars 0.10). PD-against-HC check (reported, not a gate): within-batch AUROC 0.545 → 0.541 (logistic), 0.502 → 0.487 (forest), inside the synthetic ranges. Four outcomes were fixed in advance; drafted 13 Dec, revised 14 Dec before the freeze |
@@ -396,6 +400,19 @@ script hashes, before its data are processed.
 
 Newest first.
 
+- **2026-12-16**
+  - **Change over time from per-visit T1 volumes: test frozen**
+    ([preregistration_t1_change_pervisit.md](preregistration_t1_change_pervisit.md); hashes in its run log). Not
+    run. Changes to the draft of 15 December, all before any change value was computed:
+    - **Hippocampus window backed by Parkinson's data.** Mak 2015 and Foo 2017: about 1.0 to 1.4 %/yr without
+      cognitive impairment, 2 %/yr and more with it. The fast end of −2.0 %/yr, first set by judgement, is kept.
+    - **Checks on the real table, counts only.** The selection counted with the script; the whole analysis run on
+      the real visit structure with every volume replaced by generated values (completes; every number finite; no
+      gate value printed or saved).
+    - **Empty-label rule.** One usable scan has an empty pallidum label and passes QC. It could not have touched a
+      gate. Scans with an empty label among the 15 volumes are left out: 320 participants planned (316 for the
+      change gate, 106 for the noise and step gates). The synthetic calibration gives identical output with the
+      rule.
 - **2026-12-15**
   - **Change over time from per-visit T1 volumes: test drafted**
     ([preregistration_t1_change_pervisit.md](preregistration_t1_change_pervisit.md)). Not frozen, not run; no

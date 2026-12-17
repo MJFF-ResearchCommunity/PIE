@@ -1,9 +1,10 @@
 # Pre-registration: change over time in PIE's per-visit T1 volumes (PPMI patients and prodromal participants)
 
-**Status: DRAFT (15 December 2026). Not frozen, not run.** No difference between two visits of a participant has been
+**Status: FROZEN 2026-12-16. Not run.** Frozen before any difference between two visits of a participant was
 computed from PIE's T1 volumes: no annualised change, no residual, no first-visit step. Only counts of visits, dates,
-cohorts and scanners have been read (listed under [Sample](#sample)). The design may still change before the freeze;
-after it, only through a dated entry under [Deviations policy](#deviations-policy).
+cohorts and scanners had been read (listed under [Sample](#sample)), and the checks listed under
+[Disclosure](#disclosure-what-has-already-been-seen). Hashes and environment are in the [run log](#run-log). From
+here the design changes only through a dated entry under [Deviations policy](#deviations-policy). It runs once.
 
 ## Why
 
@@ -73,7 +74,7 @@ been seen.
   rows. Used only to put the same-day noise beside the between-visit noise (reported, no gate).
 - PPMI's study files, for the cohort label.
 
-The sha256 of both tables is recorded at the freeze.
+The sha256 of both tables is in the freeze entry of the [run log](#run-log).
 
 **Selection** (fixed; every step is counted in the result):
 
@@ -363,11 +364,49 @@ a result has been seen is marked as such and the affected result is reported as 
 PYTHONPATH=. python scripts/analyse_t1_change_pervisit.py --derived <derived> --ppmi <study_data> --out <dir>
 ```
 
-The sha256 of both files, taken in a clean LF clone, is recorded at the freeze.
+The sha256 of both files, taken in a clean LF clone, is in the freeze entry of the [run log](#run-log).
 
 ## Run log
 
-Not frozen. Not run.
+Newest first.
+
+### 2026-12-16: frozen
+
+Drafted 15 December (`df26a0c`); final draft 16 December (`10868c4`: Parkinson's hippocampus rates read for the
+window, which was kept; the empty-label rule; counts taken with the script). Frozen at the commit that adds this
+entry. Nothing below was computed on real volumes.
+
+**Code**, sha256 in a clean LF clone at `10868c4` (the freeze commit changes documentation only):
+
+| File | sha256 |
+|---|---|
+| `scripts/analyse_t1_change_pervisit.py` | `2060d6ec91a61f34b3fb4e90b4dff2032226348f215ac015cd1a04565f5ed232` |
+| `tests/test_analyse_t1_change_pervisit.py` | `99077513fa2d3694c78750e972cddda01eca135368569e852ecb2a6bf5f7a028` |
+| `pie/imaging/manifest.py` (`t1_visits`, `QC`) | `2fbe5f0485253a983a4ff14d41b82b2f3ef35ab544b93deef7bf79962a09c3cf` |
+| `pie/imaging/labels.py` (`covariates`) | `bdcbca65807518f7a38abf78de199ff60925eeec5af2c51ca0a1e889d4dcf5ed` |
+
+**Inputs**, sha256:
+
+| File | sha256 |
+|---|---|
+| `fastsurfer_idps.csv` (the copy with eTIV filled, 13 December) | `17851f6d852090cdaea2b0710fe80dda93a19a839747e4260baf919a92228459` |
+| `fastsurfer_idps.pre_20261011.csv` | `fea097fc1eb643eea7ad669826adb1ea549bc18476baefb394eb548069a3387f` |
+| `Participant_Status_08Sep2026.csv` (the cohort label; the only column of PPMI's study files this test uses) | `d95deab30ae667de3d7d804423e94c571dc56076406eaa9424b0379f1f0512f6` |
+| `Demographics_08Sep2026.csv` (opened by `covariates`, not used) | `1ac42719371feb2f2084fc3bf922e3b2da2d88c2bb9e0fdda417d9a3b1c1453f` |
+| `iu_genetic_consensus_20251025_08Sep2026.csv` (opened, not used) | `2b919de0cf2d0838502daf49c7ace04cd2c6582abc804e4088f83666caf188d2` |
+| `Polygenic_Risk_Scores_08Sep2026.csv` (opened, not used) | `31c07b45b4a2190213db289cdc7074e2ba24491172a378c245eeae1fdbe3261f` |
+
+There is no `t1_visual_qc.csv` in the derived folder: no scan is failed by a visual rating.
+
+**Environment:** ARM64 machine (aarch64), WSL2 Ubuntu 24.04, Python 3.12.3, NumPy 2.3.5, pandas 3.0.3. Seed 20261215;
+2,000 bootstrap resamples.
+
+**Tests** in the clean clone at `10868c4`: 12 passed (the 10 of this test and the 2 of the October pilot's script,
+which is unchanged).
+
+**Order from here:** this entry is committed and pushed; the clean clone is updated; the hashes are taken again and
+must be equal; the script is run once with the command under [Analysis code](#analysis-code); every number goes
+into this log.
 
 ## References
 
