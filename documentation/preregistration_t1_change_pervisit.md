@@ -1,10 +1,11 @@
 # Pre-registration: change over time in PIE's per-visit T1 volumes (PPMI patients and prodromal participants)
 
-**Status: FROZEN 2026-12-16. Not run.** Frozen before any difference between two visits of a participant was
-computed from PIE's T1 volumes: no annualised change, no residual, no first-visit step. Only counts of visits, dates,
-cohorts and scanners had been read (listed under [Sample](#sample)), and the checks listed under
-[Disclosure](#disclosure-what-has-already-been-seen). Hashes and environment are in the [run log](#run-log). From
-here the design changes only through a dated entry under [Deviations policy](#deviations-policy). It runs once.
+**Status: RUN ONCE 2026-12-16. NOT VALIDATED.** Gate 3 (change) holds: hippocampus −1.00 %/yr and lateral
+ventricles +3.35 %/yr, both inside their windows. Gates 1 (noise) and 2 (no step) fail, both on the lateral
+ventricles; the hippocampus meets each of them. Every number is in the [run log](#run-log). Frozen 2026-12-16,
+before any difference between two visits of a participant was computed from PIE's T1 volumes. Not to be run again:
+a rerun is a new, dated pre-registration. What had been seen before the freeze is listed under
+[Disclosure](#disclosure-what-has-already-been-seen).
 
 ## Why
 
@@ -369,6 +370,222 @@ The sha256 of both files, taken in a clean LF clone, is in the freeze entry of t
 ## Run log
 
 Newest first.
+
+### 2026-12-16: run once. NOT VALIDATED
+
+Run once on the ARM64 machine, as planned. No deviation.
+
+| Gate | Result | Numbers |
+|---|---|---|
+| 1. Noise | **fails** | Median of the seven ratios 0.36 [0.34, 0.40]: holds. Hippocampus 0.38 [0.34, 0.42]: holds. Lateral ventricles 1.28 [0.98, 1.63]: the interval ends above 1 |
+| 2. No step | **fails** | Hippocampus −0.07 % [−0.58, +0.43]: inside ±1.5 %. Lateral ventricles +0.96 % [−0.44, +2.20]: not inside |
+| 3. Change | **holds** | Hippocampus −1.00 %/yr [−1.20, −0.82] (window −2.0 to −0.27). Lateral ventricles +3.35 %/yr [+3.00, +3.75] (window +0.5 to +6.0) |
+
+By the rules fixed in advance, a failed gate 2 means **not validated**.
+
+#### How it ran
+
+- 16 December 2026 local time (03:59 UTC on 17 December), ARM64 machine, WSL2 Ubuntu 24.04.
+- Clean clone at `df2481c`, the freeze commit. Twelve hashes were compared with those taken at `10868c4` and are
+  equal: the four code files, the two tables, and six PPMI study files matched by name (the four that `covariates`
+  opens are in the freeze entry).
+- One invocation of the command under [Analysis code](#analysis-code). Exit code 0; 2 seconds.
+- Result file `t1_change_result.json`, sha256
+  `946eace9a8bf72897070f5de0e91f26597a3986643d688a0870758a3d78c0bf1`. Its folder was set read-only.
+- Messages: pandas performance warnings about a fragmented table, from `manifest.t1_visits` and from reading the
+  same-day table. Nothing else.
+
+#### Sample
+
+As planned.
+
+| Step | Count |
+|---|---|
+| Rows in `fastsurfer_idps.csv` | 2,872 (2,382 participants) |
+| Pass QC, real date | 2,867 |
+| All 15 volumes present | 2,867 |
+| All 15 volumes above 0 | 2,866 |
+| One row per participant and day | 2,866 |
+| Participants: PD / prodromal / controls / other | 928 / 1,166 / 223 / 60 |
+| Two or more visits: PD / prodromal / controls | 160 / 194 / 0 |
+| Two or more visits on the first visit's scanner: PD / prodromal | 145 / 175 (320) |
+| of those, spanning 0.75 years or more (gate 3): PD / prodromal | 142 / 174 (**316**) |
+| Three or more visits on the first scanner (gates 1 and 2): PD / prodromal | 66 / 40 (**106**) |
+| Visits per participant on one scanner | 2: 214, 3: 105, 4: 1 |
+| Participants with a visit on another scanner | 57 |
+| Span of gate 3's participants, years | median 1.19, 0.79 to 4.27 |
+| Same-day pairs | 29 |
+
+#### Gate 1: noise between visits (fails, on the lateral ventricles)
+
+106 participants, 107 degrees of freedom. Mean absolute difference between two sessions, % of the volume, per hemisphere (left and right averaged).
+
+| Structure | Between visits | 95 % CI | Published (Jovicich 2013) | Ratio | 95 % CI of the ratio | Same day (29 pairs) | Between ÷ same day | Without the most deviant 5 % |
+|---|---|---|---|---|---|---|---|---|
+| **Hippocampus** | 1.24 % | [1.12, 1.37] | 3.26 % | **0.38** | **[0.34, 0.42]** | 1.17 % | 1.1 | 1.09 % |
+| **Lateral ventricle** | 3.02 % | [2.30, 3.83] | 2.35 % | **1.28** | **[0.98, 1.63]** | 0.80 % | 3.8 | 2.19 % |
+| Putamen | 1.63 % | [1.40, 1.87] | 4.61 % | 0.35 | [0.30, 0.41] | 2.26 % | 0.7 | 1.36 % |
+| Caudate | 1.62 % | [1.41, 1.80] | 2.57 % | 0.63 | [0.55, 0.70] | 1.58 % | 1.0 | 1.36 % |
+| Thalamus | 1.81 % | [1.54, 2.08] | 4.97 % | 0.36 | [0.31, 0.42] | 1.33 % | 1.4 | 1.48 % |
+| Pallidum | 1.95 % | [1.71, 2.20] | 7.44 % | 0.26 | [0.23, 0.30] | 2.10 % | 0.9 | 1.58 % |
+| Amygdala | 2.55 % | [2.30, 2.76] | 7.03 % | 0.36 | [0.33, 0.39] | 2.61 % | 1.0 | 2.20 % |
+| **Median of the seven ratios** | | | | **0.36** | **[0.34, 0.40]** | | | |
+
+- In six structures the noise between visits is 0.7 to 1.4 times the same-day noise, and a quarter to two thirds
+  of the published error.
+- In the lateral ventricles it is 3.8 times the same-day noise: 3.02 % against a published 2.35 %.
+
+The noise between visits per volume. **This table replaces the same-day MDC95 as the noise floor for change.**
+
+| Volume | SD of one scan between visits | MDC95 between visits | MDC95 same day |
+|---|---|---|---|
+| Left Putamen | 1.40 % | 3.9 % | 5.2 % |
+| Right Putamen | 1.49 % | 4.1 % | 5.9 % |
+| Left Caudate | 1.46 % | 4.0 % | 3.6 % |
+| Right Caudate | 1.41 % | 3.9 % | 4.2 % |
+| Left Thalamus | 1.60 % | 4.4 % | 2.4 % |
+| Right Thalamus | 1.61 % | 4.5 % | 4.1 % |
+| Left Pallidum | 1.65 % | 4.6 % | 4.5 % |
+| Right Pallidum | 1.81 % | 5.0 % | 5.8 % |
+| Left Hippocampus | 1.20 % | 3.3 % | 2.6 % |
+| Right Hippocampus | 1.00 % | 2.8 % | 3.1 % |
+| Left Amygdala | 2.47 % | 6.8 % | 6.6 % |
+| Right Amygdala | 2.05 % | 5.7 % | 6.2 % |
+| Left Lateral Ventricle | 2.69 % | 7.5 % | 2.1 % |
+| Right Lateral Ventricle | 2.65 % | 7.3 % | 1.9 % |
+| Brain Stem | 0.82 % | 2.3 % | 4.4 % |
+| Putamen (left + right) | 1.36 % | 3.8 % | — |
+| Caudate (left + right) | 1.32 % | 3.6 % | — |
+| Thalamus (left + right) | 1.51 % | 4.2 % | — |
+| Pallidum (left + right) | 1.33 % | 3.7 % | — |
+| Hippocampus (left + right) | 0.97 % | 2.7 % | — |
+| Amygdala (left + right) | 1.82 % | 5.1 % | — |
+| Lateral ventricle (left + right) | 2.62 % | 7.3 % | — |
+
+#### Gate 2: the first visit against the later ones (fails, on the lateral ventricles)
+
+106 participants. First visit minus the line through the later visits, % of the volume, left + right.
+
+| Structure | Weighted mean | 95 % CI | Inside ±1.5 % | Unweighted median |
+|---|---|---|---|---|
+| **Hippocampus** | **−0.07 %** | **[−0.58, +0.43]** | **yes** | 0.00 % |
+| **Lateral ventricle** | **+0.96 %** | **[−0.44, +2.20]** | **no** | +0.55 % |
+| Putamen | +0.02 % | [−0.60, +0.68] | yes | +0.03 % |
+| Caudate | +0.13 % | [−0.49, +0.80] | yes | −0.14 % |
+| Thalamus | +0.29 % | [−0.40, +1.02] | yes | −0.49 % |
+| Pallidum | −0.55 % | [−1.22, +0.11] | yes | −0.54 % |
+| Amygdala | −0.74 % | [−1.58, +0.22] | no | −0.73 % |
+| Brainstem | +0.13 % | [−0.27, +0.52] | yes | +0.11 % |
+
+- Lateral ventricles: the interval includes 0 and reaches +2.2 %. A step is neither shown nor ruled out to within
+  1.5 %.
+- Of the six structures without a gate, the amygdala's interval also leaves ±1.5 %.
+
+The second view, the intercept of % change since the first visit against years (not the gate):
+
+| Structure | Intercept | 95 % CI | Slope, PD | Slope, prodromal | Later visits |
+|---|---|---|---|---|---|
+| Hippocampus | −0.11 % | [−0.64, +0.36] | −0.84 %/yr | −1.05 %/yr | 427 |
+| Lateral ventricle | −0.72 % | [−1.87, +0.45] | +3.58 %/yr | +4.70 %/yr | 427 |
+
+For the lateral ventricles its sign is opposite to the gate's estimate. Both intervals include 0.
+
+#### Gate 3: annualised change (holds)
+
+316 participants. Annualised change, % of the volume per year, left + right.
+
+| Structure | Median | 95 % CI | Window | Mean | SD | Fjell 2009, healthy, one year |
+|---|---|---|---|---|---|---|
+| **Hippocampus** | **−1.00** | **[−1.20, −0.82]** | −2.00 to −0.27 | −1.07 | 1.34 | −0.84 |
+| **Lateral ventricle** | **+3.35** | **[+3.00, +3.75]** | +0.50 to +6.00 | +3.57 | 3.74 | +4.40 |
+| Putamen | −1.01 | [−1.23, −0.80] | — | −1.03 | 1.86 | −0.43 |
+| Caudate | −0.72 | [−0.90, −0.53] | — | −0.77 | 1.47 | −0.24 |
+| Thalamus | −1.10 | [−1.28, −0.93] | — | −1.13 | 1.79 | −0.69 |
+| Pallidum | −0.37 | [−0.53, −0.24] | — | −0.38 | 1.81 | −0.40 |
+| Amygdala | −0.97 | [−1.20, −0.69] | — | −1.02 | 2.40 | −0.81 |
+| Brainstem | −0.45 | [−0.55, −0.34] | — | −0.48 | 1.06 | −0.31 |
+
+All eight structures change in the expected direction, and every interval excludes 0.
+
+By cohort:
+
+PD 142, prodromal 174. Median annualised change, %/yr.
+
+| Structure | PD | 95 % CI | Prodromal | 95 % CI | PD − prodromal | 95 % CI |
+|---|---|---|---|---|---|---|
+| Hippocampus | −0.77 | [−1.08, −0.49] | −1.20 | [−1.34, −0.98] | +0.43 | [+0.05, +0.71] |
+| Lateral ventricle | +2.93 | [+2.27, +3.62] | +3.58 | [+3.20, +4.23] | −0.65 | [−1.56, +0.03] |
+| Putamen | −0.87 | [−1.19, −0.63] | −1.16 | [−1.33, −0.88] | +0.29 | [−0.15, +0.60] |
+| Caudate | −0.89 | [−1.11, −0.53] | −0.63 | [−0.84, −0.41] | −0.26 | [−0.58, +0.14] |
+| Thalamus | −0.83 | [−1.06, −0.50] | −1.29 | [−1.55, −1.09] | +0.46 | [+0.16, +0.87] |
+| Pallidum | −0.39 | [−0.53, −0.13] | −0.37 | [−0.68, −0.18] | −0.02 | [−0.25, +0.43] |
+| Amygdala | −0.81 | [−1.16, −0.42] | −1.12 | [−1.47, −0.61] | +0.31 | [−0.33, +0.86] |
+| Brainstem | −0.35 | [−0.50, −0.12] | −0.56 | [−0.70, −0.40] | +0.22 | [−0.05, +0.48] |
+
+Prodromal participants, four years older at the first scan, lose hippocampus and thalamus faster than patients:
+the intervals of those two differences exclude 0. No other does.
+
+By length of follow-up:
+
+| Structure | Span, years | Participants | Median total change | SD of annualised change |
+|---|---|---|---|---|
+| Hippocampus | 0.75 to 1.25 | 177 | −1.16 % | 1.50 %/yr |
+| Hippocampus | 1.25 to 2.25 | 116 | −1.79 % | 1.12 %/yr |
+| Hippocampus | 2.25 and over | 23 | −3.01 % | 1.08 %/yr |
+| Lateral ventricle | 0.75 to 1.25 | 177 | +3.40 % | 4.22 %/yr |
+| Lateral ventricle | 1.25 to 2.25 | 116 | +5.74 % | 3.00 %/yr |
+| Lateral ventricle | 2.25 and over | 23 | +12.40 % | 2.86 %/yr |
+
+The total change grows with the follow-up, as it should.
+
+#### Individuals, sample sizes, scanner changes (reported)
+
+| Structure | MDC95 between visits | Participants whose total change exceeds it | Per group for a 25 % slowing | Annualised change with a scanner change (57 participants): median | SD | SD on one scanner |
+|---|---|---|---|---|---|---|
+| Hippocampus | 2.7 % | 26 % | 394 | −0.94 %/yr | 2.11 | 1.34 |
+| Lateral ventricle | 7.3 % | 31 % | 276 | +2.47 %/yr | 3.03 | 3.74 |
+| Putamen | 3.8 % | 13 % | 819 | −0.60 %/yr | 2.39 | 1.86 |
+| Caudate | 3.6 % | 11 % | 921 | −0.38 %/yr | 1.76 | 1.47 |
+| Thalamus | 4.2 % | 16 % | 634 | −0.75 %/yr | 2.09 | 1.79 |
+| Pallidum | 3.7 % | 11 % | 5,738 | −0.45 %/yr | 2.91 | 1.81 |
+| Amygdala | 5.1 % | 11 % | 1,378 | −0.54 %/yr | 2.73 | 2.40 |
+| Brainstem | 2.3 % | 17 % | 1,216 | −0.31 %/yr | 1.38 | 1.06 |
+
+- Between 11 % and 31 % of participants change by more than the noise between visits over their follow-up.
+- With a scanner change the spread of annualised change is wider in seven of the eight structures (not in the
+  lateral ventricles).
+
+#### Reading, by the fixed rules
+
+**Not validated.** Change over time computed from PIE's per-visit T1 volumes is not validated. Gate 2 fails, and
+gate 1 with it, both on the lateral ventricles. Gate 3 holds.
+
+The documentation now says so, and gives the measured noise between visits in place of the same-day MDC95.
+
+#### After the result (exploratory)
+
+Written after the numbers were seen. None of it changes the outcome.
+
+- **The hippocampus meets the criterion of each gate** (noise 0.38 of the benchmark; step −0.07 % with an interval
+  inside ±0.6 %; change inside its window). The test required both structures, so this is not a validation of the
+  hippocampus.
+- **The ventricles' scatter around a straight line is the whole failure.** It is 3.8 times their same-day noise,
+  where the other six structures have 0.7 to 1.4. With that scatter, 106 participants cannot bound a step to
+  ±1.5 %: the interval is 2.6 points wide.
+- **The design cannot say whether that scatter is measurement or biology.** Ventricles enlarge by 3 % a year with
+  a wide spread between people, and need not follow a straight line. Their size may also vary from day to day in a
+  way that two scans in one session cannot show and that the benchmark, with sessions 17 days apart, includes. Or
+  PIE's ventricular volumes are less stable between visits than within one. This limit was stated before the run.
+- **A few participants carry part of it.** Without the most deviant 5 % the ventricles' figure is 2.19 %, 0.93 of
+  the benchmark. Not examined further.
+- **The calibration's assumption did not hold for the ventricles.** It took the noise between visits as one
+  multiple of the same-day noise for every structure. At four times the same-day noise the calibration itself had
+  the step gate failing in 85 % of sets.
+- **Same-day noise is not a floor.** For the putamen, the pallidum and the brainstem the noise between visits is
+  lower than between the two scans of a same-day pair.
+
+A follow-up test would be a new, dated pre-registration with these results disclosed. The stronger design remains
+the one that needs the controls' follow-up scans.
 
 ### 2026-12-16: frozen
 

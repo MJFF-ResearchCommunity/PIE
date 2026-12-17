@@ -59,7 +59,8 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | PET | AV-133 striatal SBR | **Validated, with limits** | vs all three PPMI pipelines: posterior putamen r 0.92–0.97; caudate r 0.79–0.95 with a fixed offset; no partial-volume correction | Remaining scans |
 | PET | SV2A, tau (PI-2620) | Not validated (planned: Not offered) | Too few scans in PPMI (18 SV2A, 23 tau) to validate a pipeline. PPMI's own SUVRs are read by `labels.suvr_labels` | Revisit if PPMI publishes its method |
 | — | CT, α-synuclein PET, DPA-714, iron (QSM/SWI) | **Not offered** | PPMI's CT is 121 low-dose attenuation-correction series (58 participants, 2014–2020) from its AV-133 PET/CT and DaT SPECT/CT sessions; no diagnostic or post-DBS CT. PPMI does not acquire QSM/SWI | CT as a PET/SPECT companion under review |
-| Longitudinal | Per-visit runs, longitudinal FastSurfer stream | Not yet piloted | Same-day MDC95 2–6 % gives the noise floor. No change over time has been computed. PIE holds no control with a follow-up T1 (355 participants with repeat scans: 161 PD, 194 prodromal) | Change from per-visit volumes in patients and prodromal participants: pre-registration **frozen 16 Dec**, not run. Longitudinal-stream pilot on 100 participants: frozen, needs the controls' follow-up T1s |
+| Longitudinal | Change over time from the per-visit T1 volumes | **Not validated** (16 Dec, pre-registered; one of three gates held) | 320 patients and prodromal participants with repeat scans on one scanner; no controls, because PIE holds none with a follow-up T1. **Change holds:** hippocampus −1.00 %/yr [−1.20, −0.82], lateral ventricles +3.35 %/yr [+3.00, +3.75], inside the published windows; all eight structures change in the expected direction. **Noise between visits and first-visit step:** the hippocampus meets both (noise 0.38 of the published FreeSurfer error; step −0.07 % [−0.58, +0.43], margin ±1.5 %); the lateral ventricles meet neither (noise 1.28 [0.98, 1.63]; step +0.96 % [−0.44, +2.20]). Noise between visits (MDC95, left + right): hippocampus 2.7 %, lateral ventricles 7.3 %, the other structures 2.3–5.1 %. Run on the ARM64 machine | A new pre-registration if the ventricles are to be re-tested; the controls' follow-up T1s |
+| Longitudinal | Longitudinal FastSurfer stream, longitudinal ComBat | Not yet piloted | Coded and tested on synthetic data | Pilot on 100 participants: frozen, needs the controls' follow-up T1s |
 | Multi-cohort | ComBat harmonisation of T1 volumes across PPMI's own scanners | **Validated within PPMI** (13 Dec, all three pre-registered gates) | 215 HC, 908 PD in 9 batches (vendor × protocol phase × field). Batch AUROC in controls 0.77 / 0.75 before, 0.39 (logistic) / 0.52 (forest) after, bar 0.60. Controls' age effects kept within 0.9 %. PD − HC d moved by at most 0.027 with diagnosis protected (bar 0.10). That design's measured chance level is 0.375 / 0.441, not 0.50: the scores are 0.016 and 0.074 above it (allowance 0.10), and the forest still detects batch (p 0.001). With all 1,123 participants (14 Dec; reported, no gate) the scores are 0.020 (logistic) and 0.093 (forest) above chance: harmonised volumes are not scanner-free for a nonlinear model. Run on the ARM64 machine | ADNI |
 | Multi-cohort | CovBat (covariance harmonisation after ComBat; an option) | **Evaluated on PPMI: no benefit shown** (14 Dec, pre-registered; no harm) | The same 9 batches, all 1,123 participants, each method against its own permutation reference (500 permutations). The forest tells batch 0.093 above chance after ComBat and 0.087 after CovBat: reduction 0.006, p 0.20 (needed: above 0.03, p ≤ 0.05, a third of the excess). Controls' age effects kept within 3.6 % and PD − HC d moved by at most 0.030 (bars 0.10). ComBat stays the default. Run on the ARM64 machine | None planned; what the forest's residual signal is stays open |
 | Multi-cohort | T1 input from a BIDS folder | **Validated** (13 Dec, all three pre-registered gates) | Two open Parkinson's datasets (ds000245, ds005892), PIE's own commands, no manual step: 100 of 100 participants end with volumes, QC pass and eTIV; scanner fields and cohort-neutral keys read as intended. Both are Siemens 3 T without session dates. Run on the ARM64 machine | Other modalities from BIDS; a dated, multi-session dataset |
@@ -272,7 +273,35 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 
 ### Longitudinal and multi-cohort
 
-- **Longitudinal.** Per-visit runs, the longitudinal FastSurfer stream and longitudinal ComBat are coded and tested on synthetic data. The same-day MDC95 (2–6 %) is the noise floor.
+- **Longitudinal.** Per-visit runs, the longitudinal FastSurfer stream and longitudinal ComBat are coded and tested on synthetic data.
+  - **Change from the per-visit volumes: run 16 December 2026, not validated**
+    ([preregistration_t1_change_pervisit.md](preregistration_t1_change_pervisit.md); every number in its run log).
+    - **Sample:** 320 patients and prodromal participants with repeat scans on one scanner, as planned: 316
+      spanning nine months or more (median 1.2 years), 106 with three or more visits. No controls: PIE holds none
+      with a follow-up T1.
+    - **Gate 3, change: holds.** Median annualised change of the hippocampus −1.00 %/yr [−1.20, −0.82] (window
+      −2.0 to −0.27) and of the lateral ventricles +3.35 %/yr [+3.00, +3.75] (window +0.5 to +6.0). All eight
+      structures change in the expected direction with intervals excluding 0; total change grows with follow-up.
+    - **Gate 1, noise between visits: fails, on the lateral ventricles.** Against the published between-session
+      error of cross-sectional FreeSurfer (Jovicich 2013): median ratio over seven structures 0.36 [0.34, 0.40];
+      hippocampus 0.38 [0.34, 0.42]; lateral ventricles 1.28 [0.98, 1.63] (bar: interval ending at or below 1).
+    - **Gate 2, no step at the first visit: fails, on the lateral ventricles.** Hippocampus −0.07 % [−0.58, +0.43];
+      lateral ventricles +0.96 % [−0.44, +2.20] (bar: interval inside ±1.5 %). A step is neither shown nor ruled
+      out.
+    - **Noise between visits, measured** (MDC95, left + right; this replaces the same-day figure as the noise
+      floor for change): hippocampus 2.7 %, putamen 3.8 %, caudate 3.6 %, thalamus 4.2 %, pallidum 3.7 %,
+      amygdala 5.1 %, lateral ventricles 7.3 %, brainstem 2.3 %. For six structures it is 0.7 to 1.4 times the
+      same-day noise; for the lateral ventricles 3.8 times.
+    - **Individuals:** 11 to 31 % of participants change by more than that noise over their follow-up.
+    - **Reading.** The ventricles' scatter around a straight line is the failure. The test cannot say whether it
+      is measurement or biology (non-linear enlargement, day-to-day variation). The hippocampus meets every
+      criterion, but the test required both structures: nothing is validated. Not to be run again.
+    - **Limits, stated in advance:** no controls, so nothing about telling disease from ageing; group change, not
+      individual change; one scanner per participant; almost all Siemens 3 T.
+    - **QC gap found on the way (16 December):** one scan with an empty pallidum label (0 mm³, both sides) passes
+      `QC["t1"]`, which checks six key volumes (putamen, caudate, thalamus). This test left out any scan with an
+      empty label among its 15 volumes. The QC rule itself is not changed here, because it selects the samples of
+      tests that are frozen and not yet run.
   - **Planned pilot** (longitudinal stream; [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md), frozen 15 October):
     100 participants with two or more visits.
     - **Zero-change control:** same-day pairs.
@@ -280,22 +309,6 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
     - **Blocked:** PIE holds no control with a follow-up T1. Of 2,382 participants, 355 have two or more usable
       visits: 161 PD and 194 prodromal. The controls' follow-up scans (about 62 by PPMI's MRI form) are a download
       from LONI.
-  - **Change from the per-visit volumes** ([preregistration_t1_change_pervisit.md](preregistration_t1_change_pervisit.md);
-    **frozen 16 December, not run**). What can be tested without the controls, from the table that
-    exists: 320 patients and prodromal participants with repeat scans on one scanner (316 spanning nine months or
-    more; 106 with three or more visits).
-    - **Gate 1, noise:** the noise between visits, from each participant's scatter around their own straight line,
-      no larger than the published between-session error of cross-sectional FreeSurfer (Jovicich 2013).
-    - **Gate 2, no step:** the first visit sits on the line of the later visits, within ±1.5 % (hippocampus and
-      lateral ventricles).
-    - **Gate 3, change:** median annualised change inside a published window, CI excluding 0: hippocampus −2.0 to
-      −0.27 %/yr, lateral ventricles +0.5 to +6.0 %/yr.
-    - **Limits, stated in advance:** no controls, so nothing about telling disease from ageing; group change, not
-      individual change; one scanner per participant; almost all Siemens 3 T.
-    - **QC gap found on the way (16 December):** one scan with an empty pallidum label (0 mm³, both sides) passes
-      `QC["t1"]`, which checks six key volumes (putamen, caudate, thalamus). This test leaves out any scan with an
-      empty label among its 15 volumes. The QC rule itself is not changed here, because it selects the samples of
-      tests that are frozen and not yet run.
 - **Multi-cohort.** BIDS and ADNI input, cohort-neutral keys, ComBat-GAM with a confounding report, and a BIDS-Derivatives long table are coded and tested on synthetic data. Planned real-data tests, in order:
   1. harmonisation across PPMI's own scanners and protocol phases: **run 13 December 2026, passed**
      ([preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md)).
@@ -384,7 +397,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_fmri.md](preregistration_fmri.md) | rs-fMRI throughput, motion (QC-FC), reliability, per protocol | Frozen 15 Oct; awaiting the PPMI-1 census and the run step |
 | [preregistration_t1_surfaces.md](preregistration_t1_surfaces.md) | Cortical thickness vs PPMI FS7, repeatability, age; T1 QC vs MRIQC | Frozen 15 Oct; runs after Ch4 |
 | [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s (PIE holds none) |
-| [preregistration_t1_change_pervisit.md](preregistration_t1_change_pervisit.md) | Change over time from the per-visit T1 volumes, in the patients and prodromal participants with repeat scans on one scanner: noise between visits against a published benchmark, no step at the first visit, annualised change of hippocampus and lateral ventricles inside published windows | **Frozen 16 Dec**; not run. Drafted 15 Dec; calibrated on synthetic data. 320 participants planned (316 for the change gate, 106 for the noise and step gates) |
+| [preregistration_t1_change_pervisit.md](preregistration_t1_change_pervisit.md) | Change over time from the per-visit T1 volumes, in the patients and prodromal participants with repeat scans on one scanner: noise between visits against a published benchmark, no step at the first visit, annualised change of hippocampus and lateral ventricles inside published windows | Frozen and run 16 Dec on the ARM64 machine: **not validated.** Change holds (hippocampus −1.00 %/yr, lateral ventricles +3.35 %/yr, in their windows). Noise fails (lateral ventricles 1.28 [0.98, 1.63] of the benchmark; hippocampus 0.38) and so does the step (lateral ventricles +0.96 % [−0.44, +2.20] against ±1.5 %; hippocampus −0.07 % [−0.58, +0.43]). 320 participants as planned; no deviation |
 | [preregistration_harmonisation_ppmi.md](preregistration_harmonisation_ppmi.md) | ComBat across PPMI's own scanners | Run 13 Dec on the ARM64 machine: **passed** (batch AUROC 0.391 / 0.516 vs 0.60; age effects within 0.9 %; largest d gap 0.027 vs 0.10). Deviations logged before the run (machine; eTIV filled there for 183 scans after platform check 2) |
 | [preregistration_harmonisation_permutation.md](preregistration_harmonisation_permutation.md) | The chance level of that test's gate 1: 1,000 permutations of the batch label in the 215 controls, with batch effects of ComBat's own form put back | Frozen and run 13 Dec: **gate 1 holds; residual signal detected by the forest.** Chance level 0.375 (logistic) / 0.441 (forest); scores above chance by 0.016 / 0.074 (allowance 0.10); forest p 0.001. Against the labels-only reference dropped before the freeze: 0.101 / 0.130 |
 | [preregistration_covbat_ppmi.md](preregistration_covbat_ppmi.md) | CovBat on the same nine batches: does it reduce what the forest still finds after ComBat, without losing the age effects or inflating PD − HC differences | Frozen and run 14 Dec on the ARM64 machine: **no benefit shown; no harm.** Forest's excess over chance, all 1,123 participants: 0.093 after ComBat, 0.087 after CovBat; reduction 0.006 (p 0.20; needed above 0.03, p ≤ 0.05 and a third of the excess). Logistic: 0.020 and 0.018. Age effects within 3.6 %, largest d gap 0.030 (bars 0.10). PD-against-HC check (reported, not a gate): within-batch AUROC 0.545 → 0.541 (logistic), 0.502 → 0.487 (forest), inside the synthetic ranges. Four outcomes were fixed in advance; drafted 13 Dec, revised 14 Dec before the freeze |
@@ -401,6 +414,19 @@ script hashes, before its data are processed.
 Newest first.
 
 - **2026-12-16**
+  - **Change over time from per-visit T1 volumes: run once. NOT VALIDATED**
+    ([preregistration_t1_change_pervisit.md](preregistration_t1_change_pervisit.md); every number in its run log).
+    As planned, on the ARM64 machine, at the freeze commit `df2481c`; no deviation.
+    - **Gate 3, change: holds.** Hippocampus −1.00 %/yr [−1.20, −0.82]; lateral ventricles +3.35 %/yr
+      [+3.00, +3.75]. All eight structures change in the expected direction.
+    - **Gate 1, noise: fails.** Median ratio to the published error 0.36 and hippocampus 0.38, both holding;
+      lateral ventricles 1.28 [0.98, 1.63].
+    - **Gate 2, no step: fails.** Hippocampus −0.07 % [−0.58, +0.43]; lateral ventricles +0.96 % [−0.44, +2.20]
+      against ±1.5 %.
+    - **What it leaves:** the measured noise between visits (MDC95 2.3 to 7.3 %), which replaces the same-day
+      figure as the noise floor; plausible group change in every structure, reported and not validated; an open
+      question about the ventricles (measurement or non-linear biology), which this design cannot answer.
+    - A dated disclosure was added to the October pilot's run log. That pilot is unchanged and still blocked.
   - **Change over time from per-visit T1 volumes: test frozen**
     ([preregistration_t1_change_pervisit.md](preregistration_t1_change_pervisit.md); hashes in its run log). Not
     run. Changes to the draft of 15 December, all before any change value was computed:

@@ -171,6 +171,19 @@ sha256 at the freeze: in the run log.
 
 ## Run log
 
+- 2026-12-16: **disclosure; nothing run here, nothing changed.** A separate pre-registered test of the per-visit
+  (cross-sectional) volumes was run once ([preregistration_t1_change_pervisit.md](preregistration_t1_change_pervisit.md);
+  not validated).
+  - **Now seen**, in 320 patients and prodromal participants on one scanner: annualised change of the eight
+    structures from the cross-sectional stream (hippocampus −1.00 %/yr, putamen −1.01 %/yr, lateral ventricles
+    +3.35 %/yr), its spread, the noise between visits, and the first-visit step.
+  - **Still not seen:** any output of the longitudinal stream; any control's change.
+  - **This pilot's gates** rest on the same-day pairs under the longitudinal stream and on controls' medians.
+    Neither has been computed. Its reported comparison of the spread of change, longitudinal against
+    cross-sectional, now has a known cross-sectional side in patients and prodromal participants.
+  - **Noted for its selection:** one scan that passes QC has an empty pallidum label (0 mm³). This script's
+    selection rule does not exclude it. Should it be drawn, that is to be logged here before `analyse` runs.
+  - The availability counts stand: PIE holds no control with a follow-up T1.
 - 2026-10-15: **frozen**, gates as drafted (approved). sha256: `analyse_t1_longitudinal_pilot.py` `b94b599190fb2041c95262644e9f567d695be8aa66a6ff3e8404496bf00fcaf3`; `fastsurfer.py` `fb5fb32af9006426934a097d414e90d2fa04182edef42878123654fad76ace07`.
 - 2026-10-15: drafted.
   - The synthetic dry run passed: 100 % of 435 values within MDC95; HC hippocampus −0.90 and putamen −0.49 %/yr against true −0.9 and −0.5.

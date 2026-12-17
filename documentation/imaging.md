@@ -851,6 +851,22 @@ Recommended analysis:
 The pilot's acceptance test is the 29 same-day repeat sets: they should show about zero change, and they give the
 minimal detectable change.
 
+**Change from the per-visit volumes is not validated** (pre-registered test of 16 December 2026,
+[preregistration_t1_change_pervisit.md](preregistration_t1_change_pervisit.md); 320 patients and prodromal
+participants on one scanner, no controls). What it measured:
+- **Group change is plausible in every structure:** hippocampus −1.00 %/yr [−1.20, −0.82], lateral ventricles
+  +3.35 %/yr [+3.00, +3.75], putamen −1.01, caudate −0.72, thalamus −1.10, pallidum −0.37, amygdala −0.97,
+  brainstem −0.45 (medians, left + right).
+- **Noise between visits** (MDC95, left + right), the floor for a change in one person: hippocampus 2.7 %, putamen
+  3.8 %, caudate 3.6 %, thalamus 4.2 %, pallidum 3.7 %, amygdala 5.1 %, lateral ventricles 7.3 %, brainstem 2.3 %.
+  Use these, not the same-day figures. Over one to two years, 11 to 31 % of participants change by more.
+- **Lateral ventricles failed two gates:** their scatter around a straight line is 3.8 times their same-day noise
+  (above the published error of cross-sectional FreeSurfer), and a step at the first visit could not be ruled out
+  to within 1.5 %. Whether that is measurement or non-linear biology is open.
+- **The hippocampus met every criterion**, but the test required both structures.
+- A scan can pass `QC["t1"]` with an empty label in a structure outside the six key volumes (one such scan in
+  PPMI: pallidum, 0 mm³). Drop volumes of 0 before computing change.
+
 **Every modality, every visit.** The DWI and FLAIR CLIs take `--per-visit`, in a separate `--work-dir`:
 - `batch.visit_jobs` runs one modality session per finished T1 session.
 - Each dated session goes to the participant's T1 session nearest in date, within `--visit-window-days` (default 180).
