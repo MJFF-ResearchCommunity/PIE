@@ -65,6 +65,7 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | Multi-cohort | CovBat (covariance harmonisation after ComBat; an option) | **Evaluated on PPMI: no benefit shown** (14 Dec, pre-registered; no harm) | The same 9 batches, all 1,123 participants, each method against its own permutation reference (500 permutations). The forest tells batch 0.093 above chance after ComBat and 0.087 after CovBat: reduction 0.006, p 0.20 (needed: above 0.03, p ≤ 0.05, a third of the excess). Controls' age effects kept within 3.6 % and PD − HC d moved by at most 0.030 (bars 0.10). ComBat stays the default. Run on the ARM64 machine | None planned; what the forest's residual signal is stays open |
 | Multi-cohort | T1 input from a BIDS folder | **Validated** (13 Dec, all three pre-registered gates) | Two open Parkinson's datasets (ds000245, ds005892), PIE's own commands, no manual step: 100 of 100 participants end with volumes, QC pass and eTIV; scanner fields and cohort-neutral keys read as intended. Both are Siemens 3 T without session dates. Run on the ARM64 machine | Other modalities from BIDS; a dated, multi-session dataset |
 | Multi-cohort | Pooling T1 volumes across cohorts (ComBat) | **Validated on open data** (14 Dec, all four pre-registered gates) | PPMI's 9 batches with IXI's three London sites (healthy adults, two sites at 1.5 T) and the two OpenNeuro datasets: 526 HC, 971 PD in 14 batches, 4 cohorts. In controls, batch AUROC 0.87 / 0.85 before, 0.41 (logistic) / 0.54 (forest) after (bar 0.60; measured chance 0.40 / 0.48). PPMI against outside: 0.80 / 0.86 before, 0.51 / 0.55 after (bar 0.65; chance 0.49 / 0.53). Controls' age effects kept within 1.2 %. PD − HC d moved by at most 0.042 with diagnosis protected (bar 0.10); 0.121 without protecting it. The forest still detects batch (0.062 above chance, p 0.002), about as inside PPMI. Cohort is confounded with population and with the machine that computed the volumes; IXI has controls only; outside PPMI ages 50 and over. Run on the ARM64 machine | ADNI |
+| Multi-cohort | Scanner effect measured in travelling subjects (the same people on six scanners) | Pre-registration **drafted** 16 Dec; not frozen, not run | ON-Harmony (OpenNeuro ds004712, CC0): 20 healthy adults, eight 3 T scanners of three vendors, 165 sessions. T1 images downloaded and verified; none processed. Three gates: session-to-session stability against the published FreeSurfer error; spread across scanners against FreeSurfer on the same scans; ComBat on held-out people against a sham | Freeze, process the 165 scans (about two hours), run once |
 | Multi-cohort | ADNI input | Synthetic tests only | — | ADNI, once data access is in place |
 | Statistics | Survival layer (interval-censored illness-death, competing risks) | **Validated** (24 Oct, positive control) | Baseline DaT predicts PD/DLB in 1,992 prodromal participants: HR 2.41 [2.09, 2.78] per SD lower (218 conversions); Cox, Fine–Gray and AFT agree (2.34–2.41) | The 2012 prodromal cohort; the MRI SAA consortium |
 
@@ -380,7 +381,22 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
        63 patients are outside PPMI. eTIV is not harmonised. Effect sizes are compared, not their uncertainty.
        Outside PPMI only ages 50 and over. The gates' final form was set on synthetic data before the freeze; the
        frozen test of 13 December passes on the pooled sample by its original gates as well;
-  4. ADNI, once data access is in place.
+  4. travelling subjects: **drafted 16 December 2026; not frozen, not run**
+     ([preregistration_travelling_onharmony.md](preregistration_travelling_onharmony.md)). What the pooling test could
+     not separate, measured directly: the same 20 healthy adults on six 3 T scanners each (ON-Harmony, OpenNeuro
+     ds004712, CC0; eight scanners of Philips, GE and Siemens; 165 sessions), nine of them six times on one
+     scanner. The 165 T1 images are downloaded and verified (1.52 GB); none is processed.
+     - **Gate 1, sessions:** the error between two sessions on one scanner no larger than the published error of
+       cross-sectional FreeSurfer (median over seven structures, and the hippocampus).
+     - **Gate 2, scanners:** PIE's spread across scanners no more than 1.25 times FreeSurfer's on the same
+       sessions (the authors publish FreeSurfer's and FSL FIRST's volumes of every session).
+     - **Gate 3, harmonisation:** ComBat fitted on nine participants and applied to the tenth, against a sham
+       with shuffled scanner labels: reduces, no reduction shown, or increases.
+     - **Found on synthetic data while drafting:** fitted on 54 scans, ComBat pulls every value about 5 % towards
+       its covariate model, scanner effect or not. Hence the sham. Not looked at in PIE's larger fits.
+     - **Limits, stated in advance:** healthy adults aged 19 to 50; 3 T only; defaced images; the authors' tools
+       may have read the originals; harmonisation in its easiest design (the same people on every scanner);
+  5. ADNI, once data access is in place.
 
 ## Pre-registrations
 
@@ -403,6 +419,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_covbat_ppmi.md](preregistration_covbat_ppmi.md) | CovBat on the same nine batches: does it reduce what the forest still finds after ComBat, without losing the age effects or inflating PD − HC differences | Frozen and run 14 Dec on the ARM64 machine: **no benefit shown; no harm.** Forest's excess over chance, all 1,123 participants: 0.093 after ComBat, 0.087 after CovBat; reduction 0.006 (p 0.20; needed above 0.03, p ≤ 0.05 and a third of the excess). Logistic: 0.020 and 0.018. Age effects within 3.6 %, largest d gap 0.030 (bars 0.10). PD-against-HC check (reported, not a gate): within-batch AUROC 0.545 → 0.541 (logistic), 0.502 → 0.487 (forest), inside the synthetic ranges. Four outcomes were fixed in advance; drafted 13 Dec, revised 14 Dec before the freeze |
 | [preregistration_bids_public.md](preregistration_bids_public.md) | T1 volumes outside PPMI: two open BIDS datasets (ds000245, ds005892) end to end; agreement with others' FreeSurfer; age effects | Frozen and run 13 Dec on the ARM64 machine: **passed** (100 of 100 complete; median CCC 0.875 vs 0.75, lowest r 0.774 vs 0.65, eTIV r 0.999 at −0.2 %; age effects −0.40, −0.59, +0.47 with CIs excluding 0) |
 | [preregistration_pooling_open.md](preregistration_pooling_open.md) | Pooling T1 volumes across cohorts on open data: PPMI's nine batches with IXI's three sites and the two OpenNeuro datasets (14 batches, four cohorts). After ComBat: batch and cohort classifiers against their measured chance level, controls' age effects, PD − HC differences | Frozen and run 14 Dec on the ARM64 machine: **validated on open data** (all four gates). 526 HC, 971 PD as planned; 274 of 274 IXI scans complete. Batch AUROC 0.409 / 0.544 (bar 0.60; chance 0.403 / 0.482; forest's excess 0.062, p 0.002, detected); cohort 0.509 / 0.548 (bar 0.65; chance 0.489 / 0.528); age effects within 1.2 %; largest d gap 0.042 (bar 0.10). No deviation |
+| [preregistration_travelling_onharmony.md](preregistration_travelling_onharmony.md) | T1 volumes in travelling subjects (ON-Harmony: 20 healthy adults, six 3 T scanners each, three vendors): session-to-session stability against the published FreeSurfer error; spread across scanners against FreeSurfer on the same sessions; ComBat on held-out participants against a sham | **Drafted 16 Dec**; not frozen, not run. Images downloaded and verified, none processed; calibrated on synthetic data |
 | [preregistration_survival_positive_control.md](preregistration_survival_positive_control.md) | Survival layer: baseline DaT predicts phenoconversion | Run 24 Oct: **passed** (HR 2.41 [2.09, 2.78]) |
 | [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, 9 scans against the laptop's eTIV) run 13 Dec: **passed** (largest difference 6e-16; bar 0.1 %) |
 
@@ -414,6 +431,15 @@ script hashes, before its data are processed.
 Newest first.
 
 - **2026-12-16**
+  - **Travelling-subject test drafted** ([preregistration_travelling_onharmony.md](preregistration_travelling_onharmony.md));
+    not frozen, not run.
+    - **Data:** ON-Harmony (OpenNeuro ds004712, CC0). The 165 T1 images, their sidecars and the root files were
+      downloaded (1.52 GB of the dataset's 120 GB), each checked against the storage listing's md5, and set
+      read-only. No image processed, no measurement of the authors' table read.
+    - **Design:** three gates (sessions, scanners, harmonisation), drafted and calibrated on synthetic data;
+      script and 12 tests in the repository.
+    - **PIE's input path:** it lists all 165 undated sessions of the 20 participants apart (file names only).
+      Multi-session folders are new to it; the run will be the first real use.
   - **Change over time from per-visit T1 volumes: run once. NOT VALIDATED**
     ([preregistration_t1_change_pervisit.md](preregistration_t1_change_pervisit.md); every number in its run log).
     As planned, on the ARM64 machine, at the freeze commit `df2481c`; no deviation.
