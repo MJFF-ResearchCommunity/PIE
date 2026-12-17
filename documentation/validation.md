@@ -549,6 +549,12 @@ script hashes, before its data are processed.
 Newest first.
 
 - **2026-12-17**
+  - **Open-data test of adults over 50 frozen** ([preregistration_open_older.md](preregistration_open_older.md)):
+    PAN (OpenNeuro ds007522) and DLBS (ds004856), both CC0, downloaded today. Three outcomes: dated multi-session
+    BIDS input end to end (A; the two-year change, A3, apart: it spans a scanner software upgrade); repeat scans
+    7 to 51 days apart in 14 adults aged 50 to 79 against the published error (B); a check of eTIV against brain
+    mask volume, tested against each person's other scans (C). Frozen before any image was processed; runs once
+    on the ARM64 machine, about 13 hours.
   - **Fixed: PIE's per-visit T1 table failed on a dataset with no dated visit.** `manifest.t1_visits` stopped with
     a type error when no participant had a dated, QC-passing visit, as in DLBS (undated BIDS sessions). Found by
     the synthetic dry run of the open-data test drafted today, before any of its data was processed. Nothing
