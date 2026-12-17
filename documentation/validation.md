@@ -448,14 +448,32 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
      - **Norms (reported, no gate):** IXI's controls sit a median 0.24 SD from PPMI's norms before harmonisation
        and 0.04 after; the two OpenNeuro sites 0.36 → 0.07 and 0.21 → 0.05. The smallest batches keep more (up to
        0.5 SD in a site of 17, 0.9 in a batch of 11). After harmonisation the SD of z is 1.03 to 1.22 in every
-       group where 1 is expected; not examined further.
+       group where 1 is expected (why: the follow-up below).
      - **Limits.** The forest still tells the batch 0.062 above chance, about as inside PPMI alone: pooled volumes
        are not scanner-free for a nonlinear model. Age, sex and eTIV alone tell the batch at 0.615 and the cohort
        at 0.602: the cohorts differ in who they hold, and the test cannot separate scanner from population. PPMI's
        volumes were computed on the laptop, the outside ones on the ARM64 machine. IXI has no patients and only
        63 patients are outside PPMI. eTIV is not harmonised. Effect sizes are compared, not their uncertainty.
        Outside PPMI only ages 50 and over. The gates' final form was set on synthetic data before the freeze; the
-       frozen test of 13 December passes on the pooled sample by its original gates as well;
+       frozen test of 13 December passes on the pooled sample by its original gates as well.
+     - **Follow-up, 17 December (exploratory, not pre-registered; the test's own sample and code, `bfe380f`).**
+       - *Why the SD of z is above 1.* ComBat estimates each batch's location and scale in the training folds,
+         9 to 22 controls in 11 of the 14 batches, and that estimation error lands on every held-out scan. On the
+         frozen script's synthetic sample, where nothing but ComBat's model holds, the same procedure gives an SD
+         of 1.19 in a batch of 11 falling to 1.05 in one of 170 (median of 20 sets, 1.14 overall); the real median,
+         1.11, is no larger. With ComBat fitted on all controls (norms still out of fold) the median is 1.045. So
+         PPMI's norms are not at fault: z-scores of a new scan harmonised by a model fitted on a small batch are
+         about 10 to 20 % too spread, and |z| > 2 then flags 7 to 8 % of healthy scans instead of 5 %.
+       - *What the forest still finds.* The signal sits in 7 of the 14 batches (per-batch p ≤ 0.03 against 100 free
+         label permutations): the two GE PPMI-1 batches (AUROC 0.76 against chance 0.40 to 0.42), IXI Hammersmith
+         (0.66), both OpenNeuro sets, IXI Guy's and Philips PPMI-2 3 T; the other seven are at chance. No single
+         volume differs between batches after ComBat (0 of 91 at p < 0.05, for location or spread), and the
+         forest's importance is spread almost evenly. What differs is how the volumes vary together: the residual
+         correlation structure differs by batch at 1.23 times its permutation level (p 0.001, 1,000 permutations),
+         in the same batches. CovBat, which adjusts that, brings it to 1.01 and lowers the forest's excess over its
+         own chance level from 0.130 to 0.089 (no interval computed), but does not remove it (p 0.01). The rest is
+         not identified. These chance levels come from free permutations; the frozen statistic and its stratified
+         baseline (0.062 above chance) stand;
   4. travelling subjects: **run once 17 December 2026: validated, in its scope**
      ([preregistration_travelling_onharmony.md](preregistration_travelling_onharmony.md); every number in its run
      log). What the pooling test could not separate, measured directly: the same 20 healthy adults (aged 19 to
@@ -549,6 +567,12 @@ script hashes, before its data are processed.
 Newest first.
 
 - **2026-12-17**
+  - **Pooling follow-ups** (exploratory, not pre-registered; details under test 3 in the T1 section). The SD of
+    normalised scores above 1 after pooling is the estimation error of ComBat's per-batch parameters in batches
+    of 9 to 22 training controls (synthetic data with nothing else to find show the same, 1.19 at 11 falling to
+    1.05 at 170), not a misfit of PPMI's norms. The forest's remaining batch signal sits in 7 of 14 batches,
+    in no single volume; the batches differ in how volumes vary together (1.23 times chance, p 0.001), which
+    CovBat removes, yet the forest still finds the batch above chance after CovBat (excess 0.089 against 0.130).
   - **Platform check 3 frozen: PIE's FLAIR WMH path on the ARM64 machine** ([preregistration_platform_arm64.md](preregistration_platform_arm64.md#check-3-pies-flair-white-matter-hyperintensity-path)).
     Twelve PPMI FLAIRs (two per manufacturer and 2D/3D), processed here with the function and inputs of the
     laptop's 11 November run (the laptop's FastSurfer files, the same zips), twice. Gate: TrUE-Net WMH volume
