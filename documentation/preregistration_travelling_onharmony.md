@@ -1,8 +1,17 @@
 # Pre-registration: PIE's T1 volumes in travelling subjects (ON-Harmony: 20 adults on six 3 T scanners each)
 
-**Status: FROZEN 2026-12-17. Not run.** Drafted 16 December, revised twice on 17 December, then frozen. At the
-freeze no image of the dataset had been processed, no volume computed, and no measurement of the authors' table read. What
-has been seen is listed under [Disclosure](#disclosure-what-has-already-been-seen). The revision made the gates
+**Status: RUN ONCE 2026-12-17. VALIDATED, in its scope** (healthy adults aged 19 to 50, eight 3 T scanners, six
+grey structures).
+
+- Between sessions PIE's spread is 0.55 [0.45, 0.61] of FreeSurfer's on the same sessions; across scanners
+  0.66 [0.61, 0.74].
+- The lateral ventricles are within the published error (0.79 [0.65, 0.91]).
+- ComBat on held-out people leaves 0.87 [0.82, 0.94] of the spread a sham leaves, and 0.94 of the unharmonised
+  spread at the median.
+- Every number is in the [run log](#run-log). Not to be run again.
+
+Drafted 16 December, revised twice on 17 December, then frozen. At the freeze no image of the dataset had been
+processed, no volume computed, and no measurement of the authors' table read. What has been seen is listed under [Disclosure](#disclosure-what-has-already-been-seen). The revision made the gates
 stricter: see [What the revision changed](#what-the-revision-of-17-december-changed).
 
 ## Why
@@ -453,6 +462,297 @@ sha256 at the freeze: in the run log.
 ## Run log
 
 Newest first.
+
+### 2026-12-17: run once. VALIDATED, in its scope
+
+Run once on the ARM64 machine, as planned. No deviation from the frozen processing or analysis.
+
+| Gate | Result | Numbers |
+|---|---|---|
+| 1a. Sessions, against FreeSurfer | **holds** | Median ratio over the six grey structures 0.55 [0.45, 0.61] (bar: interval ending at or below 1.25). Phase A 0.51, phase B 0.58 |
+| 1b. Sessions, against the published error | **holds** | Median over the six grey structures 0.35 [0.27, 0.40]; hippocampus 0.38 [0.31, 0.44] (bar: interval ending at or below 1) |
+| 2a. Scanners, pooled | **holds** | Median ratio 0.66 [0.61, 0.74] (bar: interval ending at or below 1.25) |
+| 2b. Scanners, each phase | **holds** | Phase A 0.80, phase B 0.59 (bar: 1.25 in each) |
+| 3. Harmonisation | **reduces** | Spread after ComBat over spread after the sham, median over seven structures: 0.87 [0.82, 0.94] |
+| Lateral ventricles (a line of their own) | **within the published error** | 0.79 [0.65, 0.91] of 2.35 % |
+
+By the rules fixed in advance, gates 1 and 2 holding means **validated, in this scope:** in healthy adults aged
+19 to 50 on eight 3 T scanners, PIE's volumes of six grey structures are as stable from session to session as
+FreeSurfer's on the same sessions and within the published error, and no more scanner-dependent than FreeSurfer
+on the same scans.
+
+#### How it ran
+
+- 17 December 2026 local time, ARM64 machine, WSL2 Ubuntu 24.04, clean clone at `bc96573`, the freeze commit. The
+  11 hashes of the freeze entry were checked in that clone before the processing and again before the analysis:
+  equal both times.
+- **Processing:** one pass of the two commands under [Processing](#processing-fixed), as one user unit capped at
+  10 GB. Started 07:14 UTC; segmentation ended 08:42 UTC with return code 0; the eTIV step ended 09:04 UTC with
+  return code 0. 6,200 seconds, and the machine's uptime advanced by the same: no standby. No warning or error
+  line in the log. FastSurfer 2.6.0-dev0 on the GPU (the checkout cleared by the platform check of 12 December);
+  FreeSurfer 7.4.1 for the eTIV step.
+- **One check added between processing and analysis.** It read the `session` column of the authors' table, and no
+  other column, against the image names: 165 of 165 keys meet. No measurement was read.
+- **Analysis:** one invocation of
+  `scripts/analyse_travelling_onharmony.py --data <data> --work <work> --out <result>`. Exit code 0; 4 seconds;
+  no message besides the result.
+- Result file `travelling_result.json`, sha256
+  `dd3e092debd1d7b7473a694035a6e0b9853dc3d9100c9f9dc6e5930f14ec03ca`. Set read-only.
+
+#### Flow
+
+Every session of the dataset is usable.
+
+| Step | Count |
+|---|---|
+| T1 images in the dataset | 165 (20 participants) |
+| Without age, sex or phase; session labels not read | 0; 0 |
+| Indexed by PIE | 165 |
+| Segmented | 165 (lines in `failures.csv`: 0) |
+| Pass PIE's T1 QC | 165 |
+| With an eTIV | 165 |
+| All 15 volumes above 0 | 165 |
+| **Usable** | **165**: 120 first sessions, 45 repeats |
+| Usable per scanner | NOT1ACH 25, NOT2ING 25, NOT3GEM 10, NOT4GEP 15, OXF1PRI 30, OXF2PRI 30, OXF3TRI 15, OXF4GEP 15 |
+| With a row in the authors' table; all FreeSurfer volumes; all FIRST volumes | 165; 165; 165 |
+| Flagged by the robust-z screen (reported; not a criterion of this test) | 3 |
+
+#### Gate 1: sessions on one scanner (holds)
+
+9 participants, 54 sessions, 45 degrees of freedom. Sessions per scanner: NOT1ACH 6, NOT2ING 6, NOT4GEP 6,
+OXF1PRI 12, OXF2PRI 12, OXF3TRI 6, OXF4GEP 6. Left and right averaged.
+
+**1a, and FIRST beside it.** SD of one session, % of the volume.
+
+| Structure | PIE: SD of one session, % | 95 % CI | FreeSurfer, % | PIE ÷ FreeSurfer | 95 % CI | FIRST, % | PIE ÷ FIRST | 95 % CI |
+|---|---|---|---|---|---|---|---|---|
+| Putamen | 1.13 | [0.66, 1.60] | 1.86 | 0.61 | [0.45, 0.72] | 1.60 | 0.71 | [0.45, 0.86] |
+| Caudate | 0.83 | [0.71, 0.95] | 2.24 | 0.37 | [0.25, 0.58] | 1.79 | 0.47 | [0.36, 0.73] |
+| Thalamus | 1.43 | [0.99, 1.87] | 2.66 | 0.54 | [0.39, 0.66] | 1.25 | 1.14 | [0.93, 1.29] |
+| Pallidum | 1.87 | [1.23, 2.46] | 3.92 | 0.48 | [0.39, 0.61] | 3.03 | 0.62 | [0.47, 0.89] |
+| Hippocampus | 1.09 | [0.89, 1.27] | 1.94 | 0.56 | [0.46, 0.69] | 4.33 | 0.25 | [0.17, 0.47] |
+| Amygdala | 2.50 | [1.85, 3.17] | 4.15 | 0.60 | [0.45, 0.75] | 11.71 | 0.21 | [0.15, 0.37] |
+| Lateral ventricle | 1.64 | [1.35, 1.90] | — | — | — | — | — | — |
+| Brainstem | 0.48 | [0.38, 0.56] | 1.55 | 0.31 | [0.19, 0.64] | 2.24 | 0.21 | [0.15, 0.39] |
+
+| Median over the six grey structures | Ratio | 95 % CI | Phase A (4 participants) | Phase B (5) | Leaving one participant out |
+|---|---|---|---|---|---|
+| PIE ÷ FreeSurfer (**gate 1a**) | **0.55** | **[0.45, 0.61]** | 0.51 [0.38, 0.73] | 0.58 [0.47, 0.63] | 0.51 to 0.58 |
+| PIE ÷ FIRST (no gate) | 0.54 | [0.46, 0.64] | 0.61 [0.42, 0.73] | 0.54 [0.49, 0.65] | 0.51 to 0.59 |
+
+**1b.** Mean absolute difference between two sessions, % of the volume.
+
+| Structure | PIE: error between two sessions, % | 95 % CI | Published (Jovicich 2013), % | Ratio | 95 % CI | Published, young adults (Jovicich 2009), % | Ratio |
+|---|---|---|---|---|---|---|---|
+| Putamen | 1.27 | [0.75, 1.81] | 4.61 | 0.28 | [0.16, 0.39] | 1.95 | 0.65 |
+| Caudate | 0.94 | [0.80, 1.07] | 2.57 | 0.37 | [0.31, 0.42] | 0.89 | 1.06 |
+| Thalamus | 1.61 | [1.12, 2.12] | 4.97 | 0.32 | [0.23, 0.43] | 1.86 | 0.87 |
+| Pallidum | 2.11 | [1.39, 2.78] | 7.44 | 0.28 | [0.19, 0.37] | 2.52 | 0.84 |
+| Hippocampus | 1.23 | [1.01, 1.43] | 3.26 | 0.38 | [0.31, 0.44] | 1.80 | 0.68 |
+| Amygdala | 2.83 | [2.08, 3.58] | 7.03 | 0.40 | [0.30, 0.51] | 7.12 | 0.40 |
+| Lateral ventricle | 1.85 | [1.53, 2.14] | 2.35 | 0.79 | [0.65, 0.91] | 1.48 | 1.25 |
+
+| Ratio to the published error (Jovicich 2013) | Value | 95 % CI | Leaving one participant out |
+|---|---|---|---|
+| Median over the six grey structures (**gate 1b**) | **0.35** | **[0.27, 0.40]** | 0.30 to 0.35 |
+| Hippocampus (**gate 1b**) | **0.38** | **[0.31, 0.44]** | 0.35 to 0.39 |
+| Median over all seven structures (the measure of 16 December; no gate) | 0.37 | [0.29, 0.41] | 0.34 to 0.38 |
+
+#### The lateral ventricles (within the published error)
+
+- SD of one session 1.64 % [1.35, 1.90]; error between two sessions 1.85 % [1.53, 2.14].
+- Ratio to the published 2.35 %: **0.79 [0.65, 0.91]**. Leaving one participant out: 0.71 to 0.81.
+- Next to PPMI (16 December): 3.02 % between visits, 0.80 % on the same day.
+- Against the young-adult figure (1.48 %; five people at 1.5 T, sessions within a week): 1.25.
+- The interval ends at 0.91. The calibration found this line somewhat generous close to 1: with a true ratio
+  of exactly 1 it read "within" in 21 of 200 sets, and with a true ratio of 0.9 in 109 of 200.
+
+#### Gate 2: across scanners (holds)
+
+20 participants, 120 first sessions, 100 degrees of freedom. SD of one session across a participant's six scanners, % of
+the volume. Left and right averaged.
+
+| Structure | PIE: SD of one session, % | 95 % CI | FreeSurfer, % | PIE ÷ FreeSurfer | 95 % CI | FIRST, % | PIE ÷ FIRST | 95 % CI |
+|---|---|---|---|---|---|---|---|---|
+| Putamen | 1.85 | [1.63, 2.06] | 3.87 | 0.48 | [0.33, 0.75] | 2.83 | 0.65 | [0.55, 0.77] |
+| Caudate | 2.30 | [2.08, 2.52] | 3.90 | 0.59 | [0.54, 0.63] | 4.58 | 0.50 | [0.35, 0.86] |
+| Thalamus | 2.11 | [1.81, 2.38] | 4.08 | 0.52 | [0.44, 0.61] | 1.59 | 1.33 | [1.11, 1.58] |
+| Pallidum | 3.61 | [3.34, 3.84] | 4.91 | 0.73 | [0.67, 0.83] | 3.85 | 0.94 | [0.73, 1.24] |
+| Hippocampus | 2.75 | [2.49, 3.01] | 2.85 | 0.96 | [0.88, 1.07] | 5.96 | 0.46 | [0.31, 0.78] |
+| Amygdala | 3.94 | [3.39, 4.47] | 5.25 | 0.75 | [0.64, 0.87] | 14.56 | 0.27 | [0.21, 0.35] |
+| Lateral ventricle | 3.10 | [2.28, 3.91] | — | — | — | — | — | — |
+| Brainstem | 1.55 | [1.37, 1.70] | 1.71 | 0.91 | [0.70, 1.18] | 3.31 | 0.47 | [0.35, 0.64] |
+
+| Median over the six grey structures | Ratio | 95 % CI | Phase A (10 participants) | Phase B (10) | Leaving one participant out |
+|---|---|---|---|---|---|
+| PIE ÷ FreeSurfer (**gate 2a pooled, 2b by phase**) | **0.66** | **[0.61, 0.74]** | **0.80** [0.69, 0.87] | **0.59** [0.52, 0.66] | 0.65 to 0.70 |
+| PIE ÷ FIRST (no gate) | 0.58 | [0.49, 0.77] | 0.84 [0.73, 1.07] | 0.47 [0.40, 0.61] | 0.56 to 0.65 |
+
+**By vendor group** (six grey structures; a participant's scanners of that group only):
+
+| Scanners | Participants | Sessions | PIE: median SD, % | FreeSurfer: median SD, % | Median ratio | 95 % CI |
+|---|---|---|---|---|---|---|
+| Philips and GE | 20 | 70 | 2.85 | 4.84 | 0.68 | [0.61, 0.79] |
+| Siemens | 20 | 50 | 1.27 | 2.38 | 0.54 | [0.48, 0.61] |
+
+**By age** (PIE's SD across scanners, %):
+
+| Age | Participants | Putamen | Caudate | Thalamus | Pallidum | Hippocampus | Amygdala | Lateral ventricle | Brainstem | Median of seven |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Under 30 | 12 | 1.68 | 2.12 | 1.93 | 3.66 | 2.76 | 3.54 | 3.24 | 1.44 | 2.76 |
+| 30 or over | 8 | 2.07 | 2.55 | 2.34 | 3.53 | 2.73 | 4.46 | 2.86 | 1.70 | 2.73 |
+
+#### Every measure: SD of one session and 95 % minimal detectable change
+
+| Measure | Within a scanner: SD, % | MDC95, % | Across scanners: SD, % | MDC95, % |
+|---|---|---|---|---|
+| `vol_Left_Putamen` | 1.13 | 3.13 | 2.00 | 5.54 |
+| `vol_Right_Putamen` | 1.13 | 3.13 | 1.69 | 4.69 |
+| `vol_Left_Caudate` | 0.80 | 2.21 | 2.24 | 6.21 |
+| `vol_Right_Caudate` | 0.87 | 2.42 | 2.37 | 6.56 |
+| `vol_Left_Thalamus` | 1.68 | 4.66 | 1.84 | 5.10 |
+| `vol_Right_Thalamus` | 1.18 | 3.27 | 2.39 | 6.62 |
+| `vol_Left_Pallidum` | 1.86 | 5.16 | 3.99 | 11.07 |
+| `vol_Right_Pallidum` | 1.88 | 5.20 | 3.22 | 8.92 |
+| `vol_Left_Hippocampus` | 1.05 | 2.90 | 2.50 | 6.92 |
+| `vol_Right_Hippocampus` | 1.14 | 3.15 | 3.00 | 8.30 |
+| `vol_Left_Amygdala` | 2.56 | 7.09 | 4.09 | 11.35 |
+| `vol_Right_Amygdala` | 2.45 | 6.79 | 3.78 | 10.48 |
+| `vol_Left_Lateral_Ventricle` | 1.60 | 4.43 | 3.21 | 8.89 |
+| `vol_Right_Lateral_Ventricle` | 1.67 | 4.64 | 2.99 | 8.28 |
+| `vol_Brain_Stem` | 0.48 | 1.33 | 1.55 | 4.28 |
+| `eTIV` | 0.93 | 2.57 | 5.51 | 15.28 |
+
+#### Gate 3: harmonisation (reduces)
+
+20 participants, 120 sessions; 20 fits and 200 sham fits; 91 volumes harmonised, none left out; no covariate dropped
+in any fit. SD of one session across the left-out participant's six scanners, % of the volume.
+
+| Structure | Before, % | After ComBat, % | After the sham, % | ComBat ÷ sham | 95 % CI | ComBat ÷ before | Sham ÷ before | SD between people, after ÷ before |
+|---|---|---|---|---|---|---|---|---|
+| Putamen | 1.85 | 2.47 | 2.63 | 0.94 | [0.83, 1.03] | 1.34 | 1.42 | 0.99 |
+| Caudate | 2.30 | 2.17 | 2.70 | 0.80 | [0.67, 0.94] | 0.94 | 1.17 | 0.99 |
+| Thalamus | 2.11 | 2.55 | 2.52 | 1.01 | [0.92, 1.09] | 1.21 | 1.19 | 0.99 |
+| Pallidum | 3.61 | 2.95 | 3.84 | 0.77 | [0.72, 0.81] | 0.82 | 1.06 | 0.99 |
+| Hippocampus | 2.75 | 2.09 | 2.82 | 0.74 | [0.66, 0.82] | 0.76 | 1.03 | 0.99 |
+| Amygdala | 3.94 | 3.60 | 4.11 | 0.87 | [0.83, 0.94] | 0.91 | 1.05 | 0.98 |
+| Lateral ventricle | 3.10 | 6.81 | 5.69 | 1.20 | [0.92, 1.50] | 2.20 | 1.84 | 0.98 |
+| Brainstem | 1.55 | 2.46 | 2.23 | 1.10 | [0.91, 1.26] | 1.59 | 1.45 | 0.99 |
+
+| Median over the seven structures | Value | 95 % CI |
+|---|---|---|
+| ComBat ÷ sham (**gate 3**) | **0.87** | **[0.82, 0.94]** |
+| ComBat ÷ before | 0.94 | — |
+| Sham ÷ before | 1.17 | — |
+
+#### Agreement between scanners, offsets, pairs (reported)
+
+**ICC across the six scanners of a phase** (absolute agreement, single scan):
+
+| Structure | PIE | FreeSurfer |
+|---|---|---|
+| Putamen | 0.984 | 0.947 |
+| Caudate | 0.966 | 0.899 |
+| Thalamus | 0.955 | 0.864 |
+| Pallidum | 0.903 | 0.839 |
+| Hippocampus | 0.879 | 0.872 |
+| Amygdala | 0.862 | 0.782 |
+| Lateral ventricle | 0.992 | — |
+| Brainstem | 0.987 | 0.985 |
+
+**Each scanner's mean offset from a participant's own mean,** % of the volume, mean ± standard error. PIE:
+
+| Scanner | Participants | Putamen | Caudate | Thalamus | Pallidum | Hippocampus | Amygdala | Lateral ventricle | Brainstem |
+|---|---|---|---|---|---|---|---|---|---|
+| NOT1ACH | 20 | +1.1 ± 0.2 | +0.5 ± 0.2 | −0.6 ± 0.2 | +1.0 ± 0.3 | +0.1 ± 0.3 | +0.5 ± 0.7 | +1.0 ± 0.7 | +0.2 ± 0.2 |
+| NOT2ING | 20 | −1.6 ± 0.2 | −1.4 ± 0.2 | −1.6 ± 0.3 | +0.9 ± 0.4 | −0.1 ± 0.2 | +0.4 ± 0.5 | +0.3 ± 0.7 | 0.0 ± 0.2 |
+| NOT3GEM | 10 | +2.3 ± 0.4 | +5.0 ± 0.4 | −1.5 ± 0.7 | −7.4 ± 0.5 | −6.3 ± 0.6 | −7.4 ± 1.0 | +2.8 ± 0.9 | −3.0 ± 0.4 |
+| NOT4GEP | 10 | −1.1 ± 0.3 | −1.4 ± 0.4 | +0.1 ± 0.4 | −3.0 ± 0.5 | −1.7 ± 0.2 | −1.9 ± 0.5 | −0.7 ± 0.7 | −0.4 ± 0.2 |
+| OXF1PRI | 20 | −0.1 ± 0.1 | −0.6 ± 0.1 | +0.8 ± 0.3 | +1.6 ± 0.3 | +1.6 ± 0.3 | +1.5 ± 0.5 | −1.6 ± 0.5 | +0.3 ± 0.2 |
+| OXF2PRI | 20 | +0.5 ± 0.2 | −0.1 ± 0.3 | +1.2 ± 0.2 | +0.5 ± 0.2 | +1.9 ± 0.3 | +1.7 ± 0.4 | −0.5 ± 0.4 | +1.2 ± 0.2 |
+| OXF3TRI | 10 | −0.7 ± 0.2 | −1.0 ± 0.3 | −0.4 ± 0.3 | +1.4 ± 0.5 | +0.9 ± 0.3 | +1.4 ± 0.5 | +0.2 ± 0.7 | −1.1 ± 0.2 |
+| OXF4GEP | 10 | −0.4 ± 0.2 | +0.8 ± 0.2 | +2.3 ± 0.3 | +0.9 ± 0.3 | 0.0 ± 0.3 | −0.3 ± 0.7 | −0.7 ± 0.8 | +1.0 ± 0.2 |
+
+FreeSurfer (the authors' volumes):
+
+| Scanner | Participants | Putamen | Caudate | Thalamus | Pallidum | Hippocampus | Amygdala | Brainstem |
+|---|---|---|---|---|---|---|---|---|
+| NOT1ACH | 20 | +0.3 ± 0.9 | +0.5 ± 0.5 | +0.1 ± 0.7 | +2.6 ± 0.7 | +0.5 ± 0.3 | +1.7 ± 1.1 | +0.8 ± 0.4 |
+| NOT2ING | 20 | −2.4 ± 0.7 | −1.8 ± 0.6 | +0.8 ± 0.9 | +0.5 ± 0.7 | −0.8 ± 0.3 | +1.2 ± 0.9 | −0.8 ± 0.3 |
+| NOT3GEM | 10 | +2.1 ± 0.3 | +8.5 ± 0.6 | −0.1 ± 0.7 | −5.4 ± 1.1 | −4.3 ± 1.0 | −5.1 ± 1.0 | −0.6 ± 0.4 |
+| NOT4GEP | 10 | 0.0 ± 0.8 | −2.5 ± 0.6 | −2.2 ± 0.9 | −1.6 ± 0.4 | +0.6 ± 0.5 | +2.5 ± 1.2 | −1.3 ± 0.3 |
+| OXF1PRI | 20 | +0.7 ± 0.3 | −0.1 ± 0.4 | +0.2 ± 0.5 | −0.2 ± 0.6 | +0.9 ± 0.3 | −1.5 ± 0.6 | +0.8 ± 0.3 |
+| OXF2PRI | 20 | +1.0 ± 0.5 | 0.0 ± 0.4 | +0.1 ± 0.5 | −1.3 ± 0.6 | +0.6 ± 0.4 | −0.7 ± 0.6 | +0.6 ± 0.3 |
+| OXF3TRI | 10 | −0.5 ± 0.3 | −1.6 ± 0.3 | −0.6 ± 0.6 | +1.1 ± 0.8 | +0.7 ± 0.5 | +0.8 ± 0.8 | −1.0 ± 0.6 |
+| OXF4GEP | 10 | −0.9 ± 1.7 | −1.6 ± 0.8 | +0.7 ± 1.1 | +2.7 ± 1.0 | +0.7 ± 0.5 | +0.6 ± 1.0 | +0.3 ± 0.4 |
+
+**Mean absolute difference between two scanners,** % of the volume:
+
+| Tool | Two scanners of | Pairs | Putamen | Caudate | Thalamus | Pallidum | Hippocampus | Amygdala | Lateral ventricle | Brainstem |
+|---|---|---|---|---|---|---|---|---|---|---|
+| PIE | one vendor | 70 | 1.65 | 1.51 | 1.78 | 2.20 | 1.40 | 2.88 | 2.11 | 1.39 |
+| PIE | two vendors | 230 | 2.15 | 2.62 | 2.53 | 4.53 | 3.31 | 4.63 | 3.50 | 1.76 |
+| FreeSurfer | one vendor | 70 | 2.65 | 2.41 | 3.50 | 4.17 | 1.97 | 4.74 | — | 1.91 |
+| FreeSurfer | two vendors | 230 | 3.90 | 4.64 | 4.80 | 5.73 | 3.36 | 6.17 | — | 1.84 |
+
+**Spread across scanners over spread within a scanner:**
+
+| Structure | PIE | FreeSurfer |
+|---|---|---|
+| Putamen | 1.64 | 2.07 |
+| Caudate | 2.76 | 1.74 |
+| Thalamus | 1.48 | 1.53 |
+| Pallidum | 1.93 | 1.26 |
+| Hippocampus | 2.51 | 1.47 |
+| Amygdala | 1.57 | 1.26 |
+| Lateral ventricle | 1.89 | — |
+| Brainstem | 3.22 | 1.10 |
+
+#### Reading, by the fixed rules
+
+- **Gates 1 and 2 hold: validated, in this scope.** In healthy adults aged 19 to 50 on eight 3 T scanners, PIE's
+  volumes of six grey structures are as stable from session to session as FreeSurfer's on the same sessions and
+  within the published error, and no more scanner-dependent than FreeSurfer on the same scans.
+- **Gate 3: reduces.** ComBat brings a held-out person's scans closer together than a sham fit does.
+- **Lateral ventricles: within the published error.** In healthy young adults PIE's ventricle volumes are as
+  stable as published for FreeSurfer. The excess in PPMI (1.28) would then point to change in the patients more
+  than to the tool.
+- Neither conditional first-line statement applies. The ratio of gate 1a in phase A is 0.51, not above 1.25. The
+  interval of the median ratio to FIRST does not lie above 1.25, within a scanner or across scanners.
+- The outcome says nothing of adults over 50 or of patients. The test is not run again.
+
+#### What the reported numbers add
+
+These come from the numbers listed under [Reported regardless](#reported-regardless). No further analysis was run.
+
+- **Harmonisation gains less than its reading suggests.**
+  - Against the sham the spread is 0.87 [0.82, 0.94]. Against the volumes before harmonisation it is 0.94 at the
+    median.
+  - It is smaller than before for the hippocampus (0.76), pallidum (0.82), amygdala (0.91) and caudate (0.94).
+  - It is larger than before for the thalamus (1.21), putamen (1.34), brainstem (1.59) and lateral ventricles
+    (2.20).
+  - The sham alone raises the spread, to 1.17 at the median and 1.84 for the ventricles: a fit on 54 scans adds
+    scatter of its own. On the synthetic sets the sham had lowered it slightly (0.956). Not examined further.
+  - So the result does not support fitting ComBat on a sample of this size and applying it to new people.
+- **eTIV depends on the scanner.** Its SD across scanners is 5.51 % (MDC95 15.3 %), against 0.93 % between
+  sessions on one scanner. The authors' table has no eTIV to compare with. It matters wherever volumes are divided by eTIV or
+  adjusted for it across scanners. Not examined further.
+- **One scanner stands apart.** On NOT3GEM (phase A only) PIE's mean offsets are +5.0 % for the caudate,
+  −7.4 % pallidum, −6.3 % hippocampus and −7.4 % amygdala. FreeSurfer's go the same way (+8.5, −5.4, −4.3,
+  −5.1 %). On the other seven scanners PIE's offsets stay within 3.0 %.
+- **The thalamus against FIRST.** Across scanners FIRST's thalamus is steadier than PIE's: PIE's spread is
+  1.33 [1.11, 1.58] of FIRST's. Between sessions the two are not told apart (1.14 [0.93, 1.29]). For the other
+  five grey structures the ratio to FIRST is 0.21 to 0.94.
+- **The hippocampus across scanners.** PIE is as scanner-dependent as FreeSurfer there (0.96 [0.88, 1.07]). Its
+  advantage for the hippocampus is between sessions (0.56).
+- **The scanner outweighs session noise.** For the seven structures PIE's spread across scanners is 1.5 to 2.8
+  times its spread within a scanner (3.2 for the brainstem). Between two visits a change of scanner outweighs
+  session noise.
+- **The Siemens handicap did not show against FreeSurfer.** On the Siemens scanners, where PIE read images
+  without gradient distortion correction, its median ratio to FreeSurfer is 0.54; among Philips and GE 0.68.
+  Which images FreeSurfer read is not stated by the authors.
+- **Young-adult figures.** PIE's error is below the young-adult published error for five of seven structures and
+  above it for the caudate (1.06) and the lateral ventricles (1.25).
 
 ### 2026-12-17: frozen
 

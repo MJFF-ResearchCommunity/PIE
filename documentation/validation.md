@@ -65,7 +65,7 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | Multi-cohort | CovBat (covariance harmonisation after ComBat; an option) | **Evaluated on PPMI: no benefit shown** (14 Dec, pre-registered; no harm) | The same 9 batches, all 1,123 participants, each method against its own permutation reference (500 permutations). The forest tells batch 0.093 above chance after ComBat and 0.087 after CovBat: reduction 0.006, p 0.20 (needed: above 0.03, p ≤ 0.05, a third of the excess). Controls' age effects kept within 3.6 % and PD − HC d moved by at most 0.030 (bars 0.10). ComBat stays the default. Run on the ARM64 machine | None planned; what the forest's residual signal is stays open |
 | Multi-cohort | T1 input from a BIDS folder | **Validated** (13 Dec, all three pre-registered gates) | Two open Parkinson's datasets (ds000245, ds005892), PIE's own commands, no manual step: 100 of 100 participants end with volumes, QC pass and eTIV; scanner fields and cohort-neutral keys read as intended. Both are Siemens 3 T without session dates. Run on the ARM64 machine | Other modalities from BIDS; a dated, multi-session dataset |
 | Multi-cohort | Pooling T1 volumes across cohorts (ComBat) | **Validated on open data** (14 Dec, all four pre-registered gates) | PPMI's 9 batches with IXI's three London sites (healthy adults, two sites at 1.5 T) and the two OpenNeuro datasets: 526 HC, 971 PD in 14 batches, 4 cohorts. In controls, batch AUROC 0.87 / 0.85 before, 0.41 (logistic) / 0.54 (forest) after (bar 0.60; measured chance 0.40 / 0.48). PPMI against outside: 0.80 / 0.86 before, 0.51 / 0.55 after (bar 0.65; chance 0.49 / 0.53). Controls' age effects kept within 1.2 %. PD − HC d moved by at most 0.042 with diagnosis protected (bar 0.10); 0.121 without protecting it. The forest still detects batch (0.062 above chance, p 0.002), about as inside PPMI. Cohort is confounded with population and with the machine that computed the volumes; IXI has controls only; outside PPMI ages 50 and over. Run on the ARM64 machine | ADNI |
-| Multi-cohort | Scanner effect measured in travelling subjects (the same people on six scanners) | Pre-registration **frozen** 17 Dec; not run | ON-Harmony (OpenNeuro ds004712, CC0): 20 healthy adults, eight 3 T scanners of three vendors, 165 sessions. T1 images downloaded and verified; none processed. Three gates: session-to-session stability against FreeSurfer on the same sessions and against the published error; the lateral ventricles read on a line of their own; spread across scanners against FreeSurfer on the same scans; ComBat on held-out people against a sham | Process the 165 scans (about two hours), run once |
+| Multi-cohort | Scanner effect measured in travelling subjects (the same people on six scanners) | **Validated, in its scope** (17 Dec, pre-registered; gates 1 and 2) | ON-Harmony (OpenNeuro ds004712, CC0): 20 healthy adults aged 19 to 50, eight 3 T scanners of three vendors; 165 of 165 sessions processed and usable. **Between sessions on one scanner** (nine participants, months apart): PIE's spread is 0.55 [0.45, 0.61] of FreeSurfer's on the same sessions and its error 0.35 [0.27, 0.40] of the published one (six grey structures). **Across scanners** (20 participants): 0.66 [0.61, 0.74] of FreeSurfer's; 0.80 and 0.59 in the two phases (bars 1.25). SD across scanners 1.5 to 3.9 % per structure. **Lateral ventricles** (a line of their own): within the published error, 0.79 [0.65, 0.91]. **ComBat** on held-out people: 0.87 [0.82, 0.94] of the spread after a sham (reduces), but 0.94 of the unharmonised spread at the median and above it for thalamus, putamen and lateral ventricles. eTIV: 5.5 % across scanners against 0.9 % between sessions. Run on the ARM64 machine | Adults over 50 and patients; eTIV across scanners; ComBat fitted on few people |
 | Multi-cohort | ADNI input | Synthetic tests only | — | ADNI, once data access is in place |
 | Statistics | Survival layer (interval-censored illness-death, competing risks) | **Validated** (24 Oct, positive control) | Baseline DaT predicts PD/DLB in 1,992 prodromal participants: HR 2.41 [2.09, 2.78] per SD lower (218 conversions); Cox, Fine–Gray and AFT agree (2.34–2.41) | The 2012 prodromal cohort; the MRI SAA consortium |
 
@@ -297,6 +297,11 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
     - **Reading.** The ventricles' scatter around a straight line is the failure. The test cannot say whether it
       is measurement or biology (non-linear enlargement, day-to-day variation). The hippocampus meets every
       criterion, but the test required both structures: nothing is validated. Not to be run again.
+    - **Added 17 December, from the travelling-subject test.** In healthy adults aged 19 to 50 scanned months
+      apart on one scanner, the same measure for the lateral ventricles is 0.79 [0.65, 0.91] of the published
+      error (1.85 % against 3.02 % here). By the sentence fixed in that test's pre-registration, the excess
+      here would then point to change in the patients more than to the tool. It is an indication from another
+      population, not a re-test: this result stays not validated.
     - **Limits, stated in advance:** no controls, so nothing about telling disease from ageing; group change, not
       individual change; one scanner per participant; almost all Siemens 3 T.
     - **QC gap found on the way (16 December):** one scan with an empty pallidum label (0 mm³, both sides) passes
@@ -381,30 +386,48 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
        63 patients are outside PPMI. eTIV is not harmonised. Effect sizes are compared, not their uncertainty.
        Outside PPMI only ages 50 and over. The gates' final form was set on synthetic data before the freeze; the
        frozen test of 13 December passes on the pooled sample by its original gates as well;
-  4. travelling subjects: **frozen 17 December 2026; not run**
-     ([preregistration_travelling_onharmony.md](preregistration_travelling_onharmony.md)). What the pooling test could
-     not separate, measured directly: the same 20 healthy adults on six 3 T scanners each (ON-Harmony, OpenNeuro
-     ds004712, CC0; eight scanners of Philips, GE and Siemens; 165 sessions), nine of them six times on one
-     scanner. The 165 T1 images are downloaded and verified (1.52 GB); none is processed.
-     - **Gate 1, sessions:** PIE's spread between sessions on one scanner no more than 1.25 times FreeSurfer's
-       on the same sessions; and the error no larger than published for cross-sectional FreeSurfer (median over
-       six structures, and the hippocampus).
-     - **Lateral ventricles, a line of their own:** within the published error, or not. It does not decide the
-       outcome: no reference tool measured them on these scans, so a miss could not be assigned.
-     - **Gate 2, scanners:** PIE's spread across scanners no more than 1.25 times FreeSurfer's on the same
-       sessions, pooled and in each phase (the authors publish FreeSurfer's and FSL FIRST's volumes of every
-       session).
-     - **Gate 3, harmonisation:** ComBat fitted on nine participants and applied to the tenth, against a sham
-       with shuffled scanner labels: reduces, no reduction shown, or increases.
-     - **Found on synthetic data while drafting:** fitted on 54 scans, ComBat pulls every value about 5 % towards
-       its covariate model, scanner effect or not. Hence the sham. Not looked at in PIE's larger fits.
-     - **Revised 17 December, before any scan was processed.** The first draft's gate 1 was lenient (a benchmark
-       from older adults that PIE beat widely in PPMI) and gave the ventricles no reading. The authors' tools are now
-       documented in part: FSL 6.0.3; FreeSurfer 7.1.0 in phase A, not documented in phase B.
-     - **Limits, stated in advance:** healthy adults aged 19 to 50, and the outcome is worded for that scope; 3 T
-       only; nine participants for gate 1; on the Siemens scanners PIE reads images the authors corrected for
-       gradient distortion before their own FSL measurements; harmonisation in its easiest design (the same
-       people on every scanner);
+  4. travelling subjects: **run once 17 December 2026: validated, in its scope**
+     ([preregistration_travelling_onharmony.md](preregistration_travelling_onharmony.md); every number in its run
+     log). What the pooling test could not separate, measured directly: the same 20 healthy adults (aged 19 to
+     50) on six 3 T scanners each (ON-Harmony, OpenNeuro ds004712, CC0; eight scanners of Philips, GE and
+     Siemens), nine of them six times on one scanner. 165 of 165 sessions completed PIE's T1 path and are usable.
+     No deviation.
+     - **Gate 1, sessions: holds.** Between sessions on one scanner, months apart (nine participants), PIE's
+       spread is 0.55 [0.45, 0.61] of FreeSurfer's on the same sessions (bar: interval ending at or below 1.25;
+       0.51 and 0.58 in the two phases). Its error is 0.35 [0.27, 0.40] of the published one over the six grey
+       structures and 0.38 [0.31, 0.44] for the hippocampus (bar 1).
+     - **Gate 2, scanners: holds.** Across a participant's six scanners (20 participants), PIE's spread is
+       0.66 [0.61, 0.74] of FreeSurfer's on the same sessions; 0.80 in phase A and 0.59 in phase B (bar 1.25 each).
+     - **Spread, measured** (SD of one scan, % of the volume, left and right averaged):
+       - across scanners: putamen 1.8, caudate 2.3, thalamus 2.1, pallidum 3.6, hippocampus 2.7, amygdala 3.9, lateral ventricle 3.1, brainstem 1.5;
+       - between sessions on one scanner: putamen 1.1, caudate 0.8, thalamus 1.4, pallidum 1.9, hippocampus 1.1, amygdala 2.5, lateral ventricle 1.6, brainstem 0.5.
+     - **Lateral ventricles, a line of their own: within the published error.** 0.79 [0.65, 0.91] of 2.35 %: an
+       error of 1.85 % between sessions months apart, against 3.02 % between visits and 0.80 % on the same
+       day in PPMI. By the sentence fixed in advance, the excess in PPMI (1.28) would then point to change in the
+       patients more than to the tool. The interval ends close to 1, where the calibration found this line
+       somewhat generous; against a young-adult figure from five people PIE stands at 1.25.
+     - **Gate 3, harmonisation: reduces.** ComBat fitted on nine participants and applied to the tenth leaves
+       0.87 [0.82, 0.94] of the spread a sham with shuffled scanner labels leaves. Against the unharmonised volumes it
+       leaves 0.94 at the median: less for hippocampus (0.76), pallidum (0.82), amygdala (0.91) and caudate
+       (0.94); more for thalamus (1.21), putamen (1.34) and lateral ventricles (2.20). The sham alone raises
+       the spread (1.17 at the median): a fit on 54 scans adds scatter of its own. The result does not
+       support fitting ComBat on a sample of this size and applying it to new people.
+     - **Also measured, not examined further:**
+       - eTIV varies 5.5 % across scanners against 0.9 % between sessions on one scanner (no reference figure);
+       - one GE scanner reads pallidum, hippocampus and amygdala 6 to 7 % below a participant's own mean; in
+         FreeSurfer's volumes it does the same (4 to 5 %);
+       - FIRST's thalamus is steadier than PIE's across scanners (PIE 1.33 [1.11, 1.58] of FIRST);
+       - for the hippocampus PIE is as scanner-dependent as FreeSurfer (0.96 [0.88, 1.07]);
+       - PIE's spread across scanners is 1.5 to 2.8 times its spread between sessions: between visits a
+         change of scanner outweighs session noise.
+     - **Limits, stated in advance:** healthy adults aged 19 to 50, so nothing on adults over 50 or on patients;
+       3 T only; nine participants for gate 1; on the Siemens scanners PIE read images without the gradient
+       distortion correction the authors applied before their FSL measurements (PIE's ratio to FreeSurfer there
+       is 0.54, among Philips and GE 0.68); FreeSurfer's version in phase B is not documented; harmonisation in
+       its easiest design (the same people on every scanner). Not to be run again.
+     - **How the design came about:** drafted 16 December, revised twice on 17 December before any scan was
+       processed (gate 1 became a head-to-head with FreeSurfer; the ventricles got a line of their own at the
+       user's decision), calibrated on synthetic data, then frozen;
   5. ADNI, once data access is in place.
 
 ## Pre-registrations
@@ -428,7 +451,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_covbat_ppmi.md](preregistration_covbat_ppmi.md) | CovBat on the same nine batches: does it reduce what the forest still finds after ComBat, without losing the age effects or inflating PD − HC differences | Frozen and run 14 Dec on the ARM64 machine: **no benefit shown; no harm.** Forest's excess over chance, all 1,123 participants: 0.093 after ComBat, 0.087 after CovBat; reduction 0.006 (p 0.20; needed above 0.03, p ≤ 0.05 and a third of the excess). Logistic: 0.020 and 0.018. Age effects within 3.6 %, largest d gap 0.030 (bars 0.10). PD-against-HC check (reported, not a gate): within-batch AUROC 0.545 → 0.541 (logistic), 0.502 → 0.487 (forest), inside the synthetic ranges. Four outcomes were fixed in advance; drafted 13 Dec, revised 14 Dec before the freeze |
 | [preregistration_bids_public.md](preregistration_bids_public.md) | T1 volumes outside PPMI: two open BIDS datasets (ds000245, ds005892) end to end; agreement with others' FreeSurfer; age effects | Frozen and run 13 Dec on the ARM64 machine: **passed** (100 of 100 complete; median CCC 0.875 vs 0.75, lowest r 0.774 vs 0.65, eTIV r 0.999 at −0.2 %; age effects −0.40, −0.59, +0.47 with CIs excluding 0) |
 | [preregistration_pooling_open.md](preregistration_pooling_open.md) | Pooling T1 volumes across cohorts on open data: PPMI's nine batches with IXI's three sites and the two OpenNeuro datasets (14 batches, four cohorts). After ComBat: batch and cohort classifiers against their measured chance level, controls' age effects, PD − HC differences | Frozen and run 14 Dec on the ARM64 machine: **validated on open data** (all four gates). 526 HC, 971 PD as planned; 274 of 274 IXI scans complete. Batch AUROC 0.409 / 0.544 (bar 0.60; chance 0.403 / 0.482; forest's excess 0.062, p 0.002, detected); cohort 0.509 / 0.548 (bar 0.65; chance 0.489 / 0.528); age effects within 1.2 %; largest d gap 0.042 (bar 0.10). No deviation |
-| [preregistration_travelling_onharmony.md](preregistration_travelling_onharmony.md) | T1 volumes in travelling subjects (ON-Harmony: 20 healthy adults, six 3 T scanners each, three vendors): session-to-session stability against FreeSurfer on the same sessions and against the published error; the lateral ventricles read on a line of their own; spread across scanners against FreeSurfer on the same sessions; ComBat on held-out participants against a sham | **Frozen 17 Dec**; not run. Images downloaded and verified, none processed; calibrated on synthetic data |
+| [preregistration_travelling_onharmony.md](preregistration_travelling_onharmony.md) | T1 volumes in travelling subjects (ON-Harmony: 20 healthy adults, six 3 T scanners each, three vendors): session-to-session stability against FreeSurfer on the same sessions and against the published error; the lateral ventricles read on a line of their own; spread across scanners against FreeSurfer on the same sessions; ComBat on held-out participants against a sham | Frozen and run 17 Dec on the ARM64 machine: **validated, in its scope** (healthy adults aged 19 to 50). 165 of 165 sessions usable. Between sessions: 0.55 [0.45, 0.61] of FreeSurfer's spread, 0.35 [0.27, 0.40] of the published error. Across scanners: 0.66 [0.61, 0.74]; 0.80 / 0.59 by phase (bars 1.25). Lateral ventricles within the published error (0.79 [0.65, 0.91]). ComBat against a sham 0.87 [0.82, 0.94] (reduces); against the unharmonised volumes 0.94 at the median, above 1 for three of seven structures. No deviation |
 | [preregistration_survival_positive_control.md](preregistration_survival_positive_control.md) | Survival layer: baseline DaT predicts phenoconversion | Run 24 Oct: **passed** (HR 2.41 [2.09, 2.78]) |
 | [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, 9 scans against the laptop's eTIV) run 13 Dec: **passed** (largest difference 6e-16; bar 0.1 %) |
 
@@ -440,6 +463,17 @@ script hashes, before its data are processed.
 Newest first.
 
 - **2026-12-17**
+  - **Travelling-subject test run once: validated, in its scope**
+    ([preregistration_travelling_onharmony.md](preregistration_travelling_onharmony.md)). Not to be run again.
+    - 165 of 165 sessions processed in one pass (1 h 43 min on the ARM64 machine) and usable. No deviation.
+    - **Gate 1 holds:** between sessions PIE's spread is 0.55 [0.45, 0.61] of FreeSurfer's on the same sessions;
+      error 0.35 [0.27, 0.40] of the published one over six grey structures, hippocampus 0.38 [0.31, 0.44].
+    - **Gate 2 holds:** across scanners 0.66 [0.61, 0.74] of FreeSurfer's; 0.80 and 0.59 in the two phases.
+    - **Lateral ventricles:** within the published error, 0.79 [0.65, 0.91].
+    - **Gate 3 reads "reduces":** 0.87 [0.82, 0.94] against a sham. Against the unharmonised volumes 0.94 at the
+      median, and above 1 for thalamus, putamen and lateral ventricles.
+    - **Measured on the way:** eTIV varies 5.5 % across scanners against 0.9 % between sessions.
+    - The scope is healthy adults aged 19 to 50. Nothing follows for adults over 50 or for patients.
   - **Travelling-subject test frozen** ([preregistration_travelling_onharmony.md](preregistration_travelling_onharmony.md));
     not run.
     - Last checks before the freeze, none on an ON-Harmony image: the real folder's shape from its metadata; PIE's
