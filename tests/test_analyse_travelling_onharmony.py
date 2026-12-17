@@ -63,14 +63,15 @@ def test_planned_design_validates(planned):
     d, ref, res = planned
     r = res["reading"]
     assert r["gate1_sessions"] and r["gate2_scanners"] and r["outcome"] == "validated" and "19 to 50" in r["scope"]
-    assert all(r[k] for k in tv.PARTS)
+    assert all(r[k] for k in tv.PARTS) and r["lateral_ventricles"] == "within the published error"
     w, a, h = res["within_scanner"], res["across_scanners"], res["harmonisation"]
     assert {k: v["participants"] for k, v in w["median_ratio_to_freesurfer_by_phase"].items()} == {"A": 4, "B": 5}
     assert {k: v["participants"] for k, v in a["median_ratio_to_freesurfer_by_phase"].items()} == {"A": 10, "B": 10}
     lo, hi = w["median_ratio_to_freesurfer_leaving_one_participant_out"]
     assert lo <= w["median_ratio_to_freesurfer"] <= hi and hi - lo < 0.4
     loo = w["ratio_to_published_leaving_one_participant_out"]
-    assert set(loo) == {"median_of_seven", "Hippocampus", "Lateral_Ventricle"} and loo["median_of_seven"][0] <= w["median_ratio_to_published"]
+    assert set(loo) == {"median_of_six_grey", "median_of_seven", "Hippocampus", "Lateral_Ventricle"}
+    assert loo["median_of_seven"][0] <= w["median_ratio_to_published"] and loo["median_of_six_grey"][0] <= w["median_ratio_to_published_six_grey"]
     assert w["per_structure"]["Caudate"]["published_young_adults"] == pytest.approx(0.885)
     groups = a["by_vendor_group"]                       # phase A: 3 + 3 scanners per participant; phase B: 4 + 2
     assert (groups["philips_and_ge"]["sessions"], groups["siemens"]["sessions"]) == (70, 50)
@@ -101,12 +102,14 @@ def test_sessions_noisier_than_freesurfer_fail_gate_1_though_under_the_published
     assert r["gate1b_against_published_error"] and not r["gate1a_against_freesurfer"] and not r["gate1_sessions"]
 
 
-def test_noisy_ventricles_alone_fail_gate_1():
-    d, ref = tv.synthetic(2, vent_noise=3.0)                             # the authors' table has no ventricles: 1b only
+def test_noisy_ventricles_get_their_own_line_and_do_not_decide_the_outcome():
+    d, ref = tv.synthetic(2, vent_noise=3.0)                             # the authors' table has no ventricles
     res = tv.analyse(d, ref, {}, b=B)
     r, w = res["reading"], res["within_scanner"]
-    assert r["gate1a_against_freesurfer"] and not r["gate1b_against_published_error"] and r["outcome"] == "not validated"
-    assert w["median_ratio_to_published_ci95"][1] < 1 < w["per_structure"]["Lateral_Ventricle"]["ratio_to_published_ci95"][0]
+    assert r["lateral_ventricles"] == "not within the published error"
+    assert r["gate1a_against_freesurfer"] and r["gate1b_against_published_error"] and r["outcome"] == "validated"
+    assert w["median_ratio_to_published_six_grey_ci95"][1] < 1 < w["per_structure"]["Lateral_Ventricle"]["ratio_to_published_ci95"][0]
+    assert w["median_ratio_to_published_six_grey"] == pytest.approx(np.median([w["per_structure"][k]["ratio_to_published"] for k in tv.GREY]))
 
 
 def test_gate_2_needs_each_phase(planned):

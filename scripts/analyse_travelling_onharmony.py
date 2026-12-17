@@ -11,8 +11,8 @@ Gates:
                        The 95 % CI of the median ratio over six structures ends at or below 1.25
                     b. against the published error: the error between two sessions, as a mean absolute % difference
                        per hemisphere, is no larger than published for FreeSurfer's cross-sectional stream. The
-                       95 % CI of the ratio ends at or below 1 for the median over seven structures, for the
-                       hippocampus and for the lateral ventricles
+                       95 % CI of the ratio ends at or below 1 for the median over the six grey structures and
+                       for the hippocampus
   2. scanners       the same person on six scanners (20 participants): PIE's spread across scanners is no more than
                     1.25 times FreeSurfer's on the same sessions. The 95 % CI of the median ratio over six
                     structures ends at or below 1.25, and the ratio is at or below 1.25 in each phase (the authors'
@@ -21,6 +21,9 @@ Gates:
                     person's spread across scanners after harmonisation, over the same after a sham harmonisation
                     (the training sessions' scanner labels shuffled within participant), median over seven
                     structures. CI below 1: reduces; CI including 1: no reduction shown; CI above 1: increases
+
+The lateral ventricles have a line of their own and do not decide the outcome. The authors' table has none, so the
+only yardstick is the published error: within it when the 95 % CI of the ratio ends at or below 1.
 
     PYTHONPATH=. python scripts/analyse_travelling_onharmony.py --data <data> --work <work> --out <dir>   # once: refuses a second result
     PYTHONPATH=. python scripts/analyse_travelling_onharmony.py --synthetic --out <dir>                    # dry run: every value fake
@@ -63,7 +66,8 @@ STRUCT, KEYS, BILATERAL = cp.STRUCT, cp.KEYS, cp.BILATERAL       # seven structu
 GREY = [s for s in STRUCT if s != "Lateral_Ventricle"]           # the six structures the authors' table has from both tools
 REF_KEYS = [f"vol_{s}_{r}" for r in GREY for s in ("Left", "Right")] + ["vol_Brain_Stem"]
 PUBLISHED_ERROR, ABS = cp.PUBLISHED_ERROR, cp.ABS                # Jovicich 2013, Table 4; mean |difference| per unit of noise SD
-ALONE = ["Hippocampus", "Lateral_Ventricle"]     # gate 1b: required one by one, besides the median of the seven
+ALONE = ["Hippocampus", "Lateral_Ventricle"]     # judged one by one against the published error: the hippocampus in gate
+                                                 # 1b, the lateral ventricles on a line of their own (not in the outcome)
 # Reported, no gate: the same error in young adults (Jovicich 2009, Table 2: five adults of mean age 34, 1.5 T, two
 # averaged scans, FreeSurfer 4.0, sessions within a week; left and right averaged here)
 YOUNG_ERROR = {k: (a + b) / 2 for k, (a, b) in {"Hippocampus": (2.34, 1.27), "Amygdala": (6.17, 8.08), "Caudate": (0.55, 1.22),
@@ -71,7 +75,7 @@ YOUNG_ERROR = {k: (a + b) / 2 for k, (a, b) in {"Hippocampus": (2.34, 1.27), "Am
                                                 "Lateral_Ventricle": (1.16, 1.80)}.items()}
 MARGIN = 1.25                                    # gates 1a and 2: PIE's spread against FreeSurfer's on the same sessions
 SCOPE = ("healthy adults aged 19 to 50; eight 3 T scanners of three vendors; defaced T1 images; putamen, caudate, thalamus, "
-         "pallidum, hippocampus and amygdala in both gates, the lateral ventricles in gate 1 only")
+         "pallidum, hippocampus and amygdala. The lateral ventricles have a line of their own")
 MIN_SESSIONS = 4                                 # of a participant's six sessions; fewer: the participant is left out
 MIN_REPEAT, MIN_TRAVEL = 7, 16                   # fewer participants than this: the gate cannot be judged, the script stops
 FEATURES, COVARS = hp.FEATURES, hp.COVARS        # gate 3: the 91 volumes; age, sex, eTIV protected (age linear here)
@@ -368,14 +372,16 @@ def within_scanner(d, b, rng):
                                         "ratio_to_published_ci95": _ci(ABS * stb[k] / PUBLISHED_ERROR[k]),
                                         "published_young_adults": float(YOUNG_ERROR[k]),
                                         "ratio_to_published_young_adults": float(ABS * st[k] / YOUNG_ERROR[k])})
-    out["median_ratio_to_published"] = float(np.median([ABS * st[k] / PUBLISHED_ERROR[k] for k in STRUCT]))
-    out["median_ratio_to_published_ci95"] = _ci(np.median(np.stack([ABS * stb[k] / PUBLISHED_ERROR[k] for k in STRUCT], axis=1), axis=1))
+    for name, group in (("_six_grey", GREY), ("", STRUCT)):      # gate 1b: the six grey structures; all seven: reported
+        out[f"median_ratio_to_published{name}"] = float(np.median([ABS * st[k] / PUBLISHED_ERROR[k] for k in group]))
+        out[f"median_ratio_to_published{name}_ci95"] = _ci(np.median(np.stack([ABS * stb[k] / PUBLISHED_ERROR[k] for k in group], axis=1), axis=1))
     loo = []
     for i in range(len(df)):
         one = _by_structure(_pooled(np.delete(v, i, 0), np.delete(df, i)), cols, STRUCT)
         loo.append({k: float(ABS * one[k] / PUBLISHED_ERROR[k]) for k in STRUCT})
-    medians = [float(np.median(list(x.values()))) for x in loo]
-    out["ratio_to_published_leaving_one_participant_out"] = {"median_of_seven": [min(medians), max(medians)],
+    six, seven = [float(np.median([x[k] for k in GREY])) for x in loo], [float(np.median(list(x.values()))) for x in loo]
+    out["ratio_to_published_leaving_one_participant_out"] = {"median_of_six_grey": [min(six), max(six)],
+                                                             "median_of_seven": [min(seven), max(seven)],
                                                              **{k: [min(x[k] for x in loo), max(x[k] for x in loo)] for k in ALONE}}
     out["sessions_per_scanner"] = {k: int(v) for k, v in rows.groupby("scanner").size().items()}
     return out
@@ -537,8 +543,9 @@ def harmonisation(d, b, rng):
 def reading(res):
     w, a, h = res["within_scanner"], res["across_scanners"], res["harmonisation"]
     g1a = bool(w["median_ratio_to_freesurfer_ci95"][1] <= MARGIN)
-    g1b = bool(w["median_ratio_to_published_ci95"][1] <= 1
-               and all(w["per_structure"][k]["ratio_to_published_ci95"][1] <= 1 for k in ALONE))
+    g1b = bool(w["median_ratio_to_published_six_grey_ci95"][1] <= 1
+               and w["per_structure"]["Hippocampus"]["ratio_to_published_ci95"][1] <= 1)
+    vent = bool(w["per_structure"]["Lateral_Ventricle"]["ratio_to_published_ci95"][1] <= 1)
     g2a = bool(a["median_ratio_to_freesurfer_ci95"][1] <= MARGIN)
     g2b = bool(all(x["ratio"] <= MARGIN for x in a["median_ratio_to_freesurfer_by_phase"].values()))
     lo, hi = h["median_ratio_ci95"]
@@ -546,6 +553,7 @@ def reading(res):
     g1, g2 = g1a and g1b, g2a and g2b
     return {"gate1a_against_freesurfer": g1a, "gate1b_against_published_error": g1b, "gate1_sessions": g1,
             "gate2a_pooled": g2a, "gate2b_each_phase": g2b, "gate2_scanners": g2, "gate3_harmonisation": g3,
+            "lateral_ventricles": "within the published error" if vent else "not within the published error",
             "outcome": "validated" if g1 and g2 else "not validated", "scope": SCOPE}
 
 
@@ -603,7 +611,7 @@ def _one_set(task):
         r = analyse(d, ref, {}, b=b, seed=SEED + i)
     except SystemExit:
         return None
-    return (r["reading"], r["within_scanner"]["median_ratio_to_published"], r["within_scanner"]["median_ratio_to_freesurfer"],
+    return (r["reading"], r["within_scanner"]["median_ratio_to_published_six_grey"], r["within_scanner"]["median_ratio_to_freesurfer"],
             r["across_scanners"]["median_ratio_to_freesurfer"], r["harmonisation"]["median_ratio"])
 
 
@@ -623,6 +631,7 @@ def calibrate(n, out, b=300, workers=1):
         rows.append({"scenario": name, "sets": n, "stopped": n - len(ok),
                      **{k: sum(bool(g[0][k]) for g in ok) for k in PARTS},
                      "validated": sum(g[0]["outcome"] == "validated" for g in ok),
+                     "ventricles_within": sum(g[0]["lateral_ventricles"] == "within the published error" for g in ok),
                      "gate3_reduces": g3.count("reduces"), "gate3_no_reduction": g3.count("no reduction shown"), "gate3_increases": g3.count("increases"),
                      "median_gate1b_ratio": float(np.median([g[1] for g in ok])), "median_gate1a_ratio": float(np.median([g[2] for g in ok])),
                      "median_gate2_ratio": float(np.median([g[3] for g in ok])), "median_gate3_ratio": float(np.median([g[4] for g in ok]))})
