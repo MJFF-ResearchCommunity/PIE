@@ -186,3 +186,99 @@ The run and comparison tables hold image IDs and stay in the work folder; only a
 | 2026-12-13 | **Frozen** | Rule as above; the 0.1 % bar and the fill procedure were set before the eTIV step was run on any PPMI scan on the ARM64 machine. sha256: `check_platform_etiv.py` `c3d4b43bcd79d16155b2293917c965b19a496da81dfc7eae78eb74fed63f05d7`; `pie/imaging/fastsurfer.py` `598580d366d517cb0360f36a6420f7d2bf6f66b28f6273976c5288a0bdbbf723` (unchanged). **Known at the freeze. (1) Counts** from the harmonisation loader on the laptop's table (cohort, batch and missing values only; no volume, slope, classifier or effect): 2,872 rows, 1,870 with an eTIV; 223 HC and 928 PD have a usable baseline scan; 0 HC and 183 PD lack eTIV, 180 of them in the Siemens PPMI 2.0 3 T batch. **(2) The reference,** from the laptop's files and table only: 9 of check 1's ten scans have a laptop eTIV. For all 9 the laptop's `talairach_afd` passed, the table's eTIV equals 1948106 / det of the laptop's transform (to rounding, 1e-16), and the transform was written 34 to 35 days after `orig_nu.mgz`. So **9 scans are compared**; the tenth is not run. **(3) The step on this machine,** open scans only: FreeSurfer's sample scan on 11 December, and this script on a CC0 scan and the MNI template on 13 December (33 s a scan, both accepted). **(4) Inputs:** the three input files of the 183 scans and the laptop's transforms of the 9 check scans were extracted from the archive, none missing. 9 synthetic tests pass |
 | 2026-12-13 | **Run once: PASS** | **Before the run:** clean clone at the freeze commit `3b00cb6`; both sha256 re-checked, as frozen. The first launch stopped before any program started (the unit could not execute the wrapper script: a file permission). Nothing had been processed and no transform existed, and the unit was started again through `bash`. **Run:** `run --workers 4` in a unit capped at 6 GB; 9 scans in 93 s (median 31 s a scan). All 9 finished and `talairach_afd` accepted all 9. **Gate:** largest \|eTIV − laptop eTIV\| / laptop eTIV **5.8e-16** (bar 0.1 %): **pass**. eTIV is identical in 6 of the 9 scans and differs in the last binary digit in 3; the median difference is 0. **Reported without a gate:** `talairach.xfm` byte-identical to the laptop's in 0 of 9; largest difference in any transform element 1.0e-14. **Description added after the run (not in the frozen list):** each file's comment line holds the folder path, which differs between the machines, so no pair could be byte-identical. Without the comment lines, 6 of the 9 files are identical and 3 differ in the last printed digits. **Consequence:** as frozen, eTIV is computed on the ARM64 machine for the 183 baseline PD scans; that run started at 17:08 UTC. The check is not repeated |
 | 2026-12-13 | **Fill** | As frozen, after the pass: `run --workers 4` in a unit capped at 6 GB, from the clean clone at `3b00cb6` (both sha256 as frozen). 183 scans in 1,453 s (median 31 s a scan, longest 47 s). **All 183 got an eTIV:** `talairach_afd` rejected none and no scan stopped on an error, so nothing was retried. `fill` wrote 183 cells into a copy of the laptop's table: 1,870 of its 2,872 rows had an eTIV before and 2,053 after; no cell that already held a value was touched. 183 lines of the copy differ from the laptop's table and every other line is identical; the other 25 tables of the folder are byte-identical copies. sha256: laptop's table `55afdb9222b23a60464376130dfc9524d7c2ac0ec434329e32e3be9eda8b395b`, filled copy `17851f6d852090cdaea2b0710fe80dda93a19a839747e4260baf919a92228459`. **Description (no rule depends on it):** 180 of the 183 scans are in the Siemens PPMI 2.0 3 T batch; the other 3 have no batch label and stay outside the harmonisation test. In that batch the filled scans' median eTIV is 1.626 L (quartiles 1.497 to 1.715) against 1.538 L (1.438 to 1.624) for the 123 scans that already had one (the 99 PD among them: 1.553 L). **Description added after the fill (not in the frozen list; eTIV, sex, scan year and scanner model only, no other volume and no outcome):** 69 % of the filled scans are men against 57 % of those 99, which explains part of the gap. Within sex the filled scans are still larger: men 1.671 L (n 125) against 1.596 L (n 56), women 1.481 L (n 55) against 1.462 L (n 43). The scanner models differ: 102 of the 180 filled scans are Prisma_fit (49 Skyra, 27 Prisma, 2 TrioTim); the 99 are spread over Skyra (27), Verio (25), Prisma (20), Prisma_fit (15) and others. Both groups were scanned 2020 to 2024. Check 2 rules out the machine as a cause: the laptop would have produced these values. A scanner-model effect on eTIV and a difference between the people scanned cannot be told apart here |
+
+## Check 3: PIE's FLAIR white-matter-hyperintensity path
+
+**Status: FROZEN 17 December 2026**, before the scans were drawn and before any PPMI FLAIR was processed on the ARM64
+machine. Runs once. Every number goes in the [run log](#run-log-check-3).
+
+### Why
+
+FLAIR WMH G1 ran on the ARM64 machine (12 December) and G2 and the cohort run on the x86-64 laptop. The G1 result
+carries the caveat that the ARM64 FLAIR path was never compared with the laptop's
+([preregistration_flair_wmh.md](preregistration_flair_wmh.md#run-log)). TrUE-Net WMH volume is Exploratory, but any
+later FLAIR test that runs here, or mixes values from both machines, needs this answered. Check 1 does not cover it:
+the FLAIR path adds DICOM conversion, SimpleITK N4 and registration, FSL's BET, FAST and FLIRT (ARM build) and
+TrUE-Net inference.
+
+### What is compared
+
+- **Reference:** the laptop's `flair_truenet_fs/flair_features.csv` (run of 11 November 2026: TrUE-Net 2.0.2, model
+  `mwsc`, FastSurfer preparation, FSL 6.0.7.23), as archived on 10 December.
+- **New:** `pie.imaging.flair.process_subject`, the function the laptop's run called, with the same arguments
+  (`method="truenet"`, `prep="fastsurfer"`), run here on the same inputs:
+  - the same PPMI FLAIR series: the index rows the laptop's job received (that participant's selected FLAIR rows on
+    the acquisition date the reference row records; their number must equal the row's `n_series`), read from the
+    same two PPMI zips. Only those series are copied out of the zips, under their own names;
+  - the laptop's own FastSurfer files for the T1 (`orig.mgz`, `mask.mgz`, `orig_nu.mgz`,
+    `aparc.DKTatlas+aseg.deep.mgz`), from the archive, so FastSurfer (check 1) is not part of this check.
+- What differs: the CPU architecture, the GPU, and the ARM builds of FSL 6.0.7.23 and of the Python stack
+  (`requirements-imaging-aarch64.lock`). The FSL and TrUE-Net versions are the laptop's. PIE's FLAIR code for PPMI
+  inputs is unchanged since the laptop's run (`flair.py` last changed 13 October; the one later change to
+  `batch.convert_series`, 13 December, touches only BIDS input).
+- No clinical, cohort or outcome variable is read.
+
+### Scans
+
+Twelve participants, drawn by `select` with seed 20261217 from the reference table: two in each of six cells,
+manufacturer (Siemens, GE, Philips) by FLAIR type (3D, 2D). Eligible: no error, and a reference WMH volume of at least
+100 mm³ (three in four of the table), so that a relative bar means something. Toshiba (14 participants) is left out.
+A third scan per cell, also drawn now, is a spare: it replaces a drawn scan only if that scan's inputs are not found
+in the archive or the zips. Each scan is processed twice on the ARM64 machine, as run a and run b; the gate uses
+run a.
+
+### Gate
+
+For each of the twelve scans:
+
+- **|WMH volume here − reference| ≤ the larger of 2 % of the reference and 5 voxels of that scan's FLAIR grid.**
+
+**Pass:** all twelve processed on the ARM64 machine in run a, and all twelve within the bar. A scan that fails to
+process here counts as a failure. If a cell has fewer than two scans with inputs (spare included), the check is
+reported as incomplete, not as a pass.
+
+Reported without a gate:
+
+- the relative WMH difference of every scan, by cell, and how many are identical;
+- white-matter volume (`wm_mm3`), lesion count, periventricular and deep WMH volumes, the FLAIR-to-T1
+  registration metric and the white-matter median intensity: identical counts and largest differences;
+- whether the same series was converted to the same grid (series description, shape, voxel size);
+- run b against run a: how many identical, largest relative difference (same machine, same inputs);
+- the GPU, the run time per scan.
+
+### Why this bar
+
+- Same-session rescans move automatic WMH volumes by a coefficient of variation of 2.7–3.0 % on 3D FLAIR and
+  5.2–5.7 % on 2D FLAIR (two automatic methods, six patients scanned twice on each of four scanners; Guo et al.,
+  Front Neurosci 2019;13:679, doi:10.3389/fnins.2019.00679, Table 2). For a pair of scans the 95 % limit of the difference is about 2.77 × CV: about 8 % (3D) and 15 %
+  (2D).
+- Check 1 kept the platform within about a fifth of the measure's own rescan limit. A fifth is 1.6 % for 3D and 3 %
+  for 2D. One bar of 2 % is used for both: a quarter of the 3D limit, under a seventh of the 2D one.
+- TrUE-Net thresholds a probability map at 0.5: a tiny numerical difference can flip a voxel near the threshold. On
+  small volumes 2 % is under one voxel, so a floor of 5 voxels applies (about 5 mm³ on a 1 mm 3D grid, about 20 mm³
+  on a 2D grid of 0.9 × 0.9 × 5 mm).
+
+### Consequences
+
+- **Pass:** the ARM64 machine may run PIE's FLAIR path (TrUE-Net, FastSurfer preparation) for pre-registered tests,
+  and the G1 caveat about the platform is answered for PPMI FLAIRs. Each such test logs the machine as a deviation and
+  cites this check.
+- **Fail:** FLAIR tests run on x86-64. G1 keeps its caveat, now with the measured difference.
+- Either way the result is reported in full, and the check is not repeated with other scans or other bars.
+
+### What check 3 does not cover
+
+The `fsl_anat` preparation (PIE's default for TrUE-Net, not used by the laptop's run); FLAIRs whose T1 was segmented on
+the ARM64 machine; Toshiba scans; lesion maps (the laptop kept none, so no Dice can be computed).
+
+### Script
+
+`scripts/check_platform_flair.py` (`select`, `run`, `compare`); synthetic tests in `tests/test_check_platform_flair.py`.
+The selection, series, run and comparison tables hold participant numbers and image IDs and stay in the work folder;
+only aggregates are reported.
+
+### Run log (check 3)
+
+| Date | Step | What happened (aggregates only) |
+|---|---|---|
+| 2026-12-17 | **Frozen** | Rule as above (WMH volume within the larger of 2 % and 5 voxels, every scan; twelve scans in six cells). sha256: `check_platform_flair.py` `5c5e4de108c3e0fdd416099c77e30ebe845fbc4d5b826de9f3ffccb9657b6c5d`, its test `d8546b9df9e15101cf55ed84f0c87a331ce44ce389957aeef4f8c6b2fefd5982`; `pie/imaging/flair.py` unchanged since G1 (`7ca4bc11…`). **Read before the freeze**, from the laptop's tables: column names and counts only (1,340 rows; 1,337 without error, all TrUE-Net 2.0.2 `mwsc` with the FastSurfer preparation and FSL 6.0.7.23; 510 Siemens, 475 GE, 338 Philips, 14 Toshiba; 852 3D, 485 2D), the quartiles of the WMH volume (to set the 100 mm³ eligibility floor: lower quartile 119 mm³) and the names of the two zips. The scans have not been drawn and no PPMI FLAIR has been processed on the ARM64 machine. **Synthetic dry run** (made-up tables through `select` and `compare`): it found that an empty error cell read back from CSV counted as an error; fixed before the freeze, with a test (7 tests pass). Pre-flight on the ARM64 machine: `truenet_env` passes; dcm2niix v1.0.20260724 (ARM build). The run waits for the GPU: it starts after the open-data processing run ends |

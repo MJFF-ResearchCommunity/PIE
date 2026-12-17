@@ -295,6 +295,11 @@ sha256 at the freeze: in the run log.
 
 Newest first.
 
+| Date | Step | What happened (aggregates only) |
+|---|---|---|
+| 2026-12-17 | **Processing started** | 19:39 UTC, unit `pie-open-older` (memory capped at 10 GB), from the clean clone at the freeze commit `3a0c37d` (no local change). **sha256 checked against the frozen list before the start, all nine as frozen:** `analyse_open_older.py` `24538174…`, its test `9a1e6530…`, `analyse_t1_change_pervisit.py` `2060d6ec…`, `pie/imaging/run.py` `dbcd4748…`, `index.py` `a17cbed5…`, `convert.py` `8887d21b…`, `fastsurfer.py` `598580d3…` (unchanged since the thickness freeze), `features.py` `8ba9089f…`, `manifest.py` `772c28b8…`. FastSurfer: the laptop's checkout (no git metadata here), one hash over its Python files `abcfa6a9d4df344d`, logged. Both test files: 28 passed in the clean clone. DLBS views: 807 run-1 and 10 run-2 links (as planned); PAN 234 T1w indexed. Order: PAN, DLBS run 2, DLBS run 1; segmentation with 2 workers, then eTIV with 4. No image had been processed before this row |
+| 2026-12-17 | **Frozen** | Commit `3a0c37d`, after the synthetic calibration above. Before the freeze, from the downloaded files, only what the Data section states was read: file and session counts, session dates and intervals, ages, software versions, session notes (counted, none printed) and the READMEs. No image was processed by PIE and no volume of these datasets was computed. A synthetic dry run found a bug in PIE (`manifest.t1_visits` on a dataset with no dated visit), fixed in `e8d6305` before the freeze |
+
 ## References
 
 - Fjell AM, Walhovd KB, Fennema-Notestine C, et al. One-year brain atrophy evident in healthy aging. *J Neurosci*

@@ -549,6 +549,12 @@ script hashes, before its data are processed.
 Newest first.
 
 - **2026-12-17**
+  - **Platform check 3 frozen: PIE's FLAIR WMH path on the ARM64 machine** ([preregistration_platform_arm64.md](preregistration_platform_arm64.md#check-3-pies-flair-white-matter-hyperintensity-path)).
+    Twelve PPMI FLAIRs (two per manufacturer and 2D/3D), processed here with the function and inputs of the
+    laptop's 11 November run (the laptop's FastSurfer files, the same zips), twice. Gate: TrUE-Net WMH volume
+    within the larger of 2 % and 5 voxels of the laptop's, every scan (a fifth to a quarter of the same-session
+    rescan limit, Guo et al. 2019). Answers the open G1 caveat about the platform. Runs once, after the open-data
+    run frees the GPU.
   - **Open-data test of adults over 50 frozen** ([preregistration_open_older.md](preregistration_open_older.md)):
     PAN (OpenNeuro ds007522) and DLBS (ds004856), both CC0, downloaded today. Three outcomes: dated multi-session
     BIDS input end to end (A; the two-year change, A3, apart: it spans a scanner software upgrade); repeat scans
