@@ -41,7 +41,7 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | Modality | Measure | Status | Key evidence | Next |
 |---|---|---|---|---|
 | T1 | Subcortical volumes (FastSurfer, pinned build) | **Validated**, in PPMI and on two open datasets outside it (13 Dec) | vs PPMI FreeSurfer 7: r 0.81–0.96, median CCC 0.87 (1,080 scans); same-day ICC 0.97–1.00 (29 pairs). Outside PPMI (ds000245, ds005892; pre-registered): 100 of 100 scans complete; vs FreeSurfer 6 volumes produced by others, median CCC 0.875 [0.815, 0.900], r 0.77–1.00 (45 scans); age effects reproduced (n 100) | Visual QC ratings of flagged scans |
-| T1 | eTIV (FreeSurfer 7.4.1) | **Validated** | r 0.992 vs PPMI FS7 eTIV, +0.3 % (40 scans; pre-registered gate r ≥ 0.95, < 5 %). Outside PPMI: r 0.999, −0.2 % vs others' FreeSurfer 6 eTIV (45 scans, same gate) | Gross registration failures that FreeSurfer's check passes: 4 of 165 open travelling-subject scans, all Philips, 23 to 31 % off (17 Dec, exploratory). No QC rule for eTIV; not counted in PPMI |
+| T1 | eTIV (FreeSurfer 7.4.1) | **Validated** | r 0.992 vs PPMI FS7 eTIV, +0.3 % (40 scans; pre-registered gate r ≥ 0.95, < 5 %). Outside PPMI: r 0.999, −0.2 % vs others' FreeSurfer 6 eTIV (45 scans, same gate) | Gross registration failures that FreeSurfer's check passes: 4 of 165 open travelling-subject scans, all Philips, 23 to 31 % off (17 Dec, exploratory). Counted in PPMI the same day (exploratory): 2 of 2,053 scans as far off, both Philips; 34 (1.7 %) over 11.5 % off brain mask volume, not confirmed as failures. No QC rule for eTIV |
 | T1 | Normative z-scores (age, sex, TIV) | **Validated** | Controls' out-of-fold z: mean within 0.013 of 0, SD 1.01–1.03 | — |
 | T1 | Basal forebrain, ScLimbic | In use; descriptive checks only | Age r −0.43 in controls; no PD–HC difference; same-day ICC 0.97 | None planned: Ch4 v2 dropped the convergence gate (ρ with Ch4 0.14, reported); 1,055 October scans still to run |
 | T1 | Nucleus basalis (Ch4), CAT12.9, `julich303-1mm` | **Validated** (24 Oct), probability-weighted grey matter (`vol_ch4_*_pgm`) | IXI ≥ 50: left/right 1.04 (bar 0.9–1.2), age r −0.39 [−0.49, −0.29] (bar ≤ −0.30); same-day ICC 0.87 [0.75, 0.97] (bar 0.75). ρ with ScLimbic 0.14 in 162 PD (reported, no gate). The 13 Oct configuration (v3.1 map) failed | Convergence against manual tracing; prognosis (Ray 2018) and SAA association |
@@ -89,6 +89,31 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
   - brainstem 0.98.
 - **Biology.** Age associations in 1,800 scans: thalamus r −0.42, hippocampus −0.36, ventricles +0.40.
 - **eTIV.** Pre-registered gate (r ≥ 0.95, mean difference < 5 %) against PPMI's FreeSurfer 7 eTIV on 40 scans: r 0.992, +0.3 %, none rejected. The registration-based TIV (r 0.81) is not used for adjustment. Across scanners eTIV is less steady than the volumes: see the travelling-subject test under Multi-cohort (SD 5.5 % across scanners, mostly from four failed registrations on Philips scanners; exploratory).
+  - **eTIV against brain mask volume, counted on PPMI (17 December; exploratory, not pre-registered, counts only).**
+    The check that picked out the four failed registrations in the travelling-subject scans (see Multi-cohort),
+    applied to the PPMI table on the ARM64 machine. No scan was processed.
+    - 2,053 of the 2,871 scans that pass QC carry an eTIV: one per participant for all but 14 people.
+    - **As far off as those four** (eTIV over 20 % smaller than brain mask volume predicts): 2 scans, both
+      Philips. Over 15 % smaller: 8. Over 15 % larger: 1.
+    - **Beyond 3 robust SDs (11.5 %):** 34 scans (1.7 %), 25 with eTIV too small and 9 too large. Philips
+      10 of 345, GE 7 of 482, Siemens 15 of 1,200, other vendors 2 of 26.
+    - **By scanner model** (comparisons chosen after seeing the table): Philips Achieva 7 of 107, against
+      27 of 1,946 for all other scans (odds ratio 5.0, p 0.0014). Siemens TrioTim and Verio 14 of 557,
+      the other Siemens models 1 of 643. None on Siemens Prisma (265 scans), Philips Achieva dStream
+      (87) or GE MR750 (45).
+    - The Achieva flags sit on older software: 5 of 29 on 2.6.3, 0 of 25 on 5.3.1. PPMI has no Achieva on 5.6,
+      the version that carried the failures in the travelling-subject scans, so that pattern is not tested here.
+    - **Not confirmed as failures.** A mismatch can come from the mask or from atrophy as well as from eTIV.
+      Where the table holds a second head-size estimate (CAT12, 249 scans), 4 scans are flagged and CAT12 agrees
+      on 2.
+    - **The check finds only gross errors.** Of the 14 people with two estimates, 8 changed scanner: their eTIV
+      differs by over 5 % in 4 and by over 10 % in 2, and none of those scans is flagged. The 6 scanned twice on
+      one scanner all agree within 5 %.
+    - Median eTIV ÷ brain mask volume differs by scanner model, from 1.06 to 1.13 among models with 40 or more
+      scans. The table does not tell whether that is eTIV, the mask or the people scanned.
+    - 818 scans that pass QC have no eTIV: 342 participants have none, and the rest are further visits of
+      the others. 1 of the 34 flagged participants has a second visit, so a participant's other visits cannot
+      confirm the flags.
 - **Normative z-scores** (`normative.crossfit_zscores`; 165 HC, 543 PD, 318 prodromal):
   - controls' out-of-fold z had mean within 0.013 of 0, SD 1.01–1.03, residual age r ≤ 0.016, and 5.0 % beyond ±2;
   - PD putamen mean z −0.08 to −0.10, beside the ENIGMA-PD d of −0.14.
@@ -432,8 +457,8 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
          person (the median over visits), so the exposure is between people on different scanners;
        - FreeSurfer's 3 T atlas is not a remedy: it brings the four within 1.8 % but adds offsets by vendor
          (+4.1 % Philips, −2.3 % Siemens Prisma), 4.3 % across scanners in all;
-       - a check of eTIV against brain mask volume flags exactly the four here. Untested where there is atrophy;
-         not a QC rule.
+       - a check of eTIV against brain mask volume flags exactly the four here. Counted on PPMI the same day
+         (eTIV under T1 above): 2 scans as far off, 34 beyond 3 robust SDs. Not a QC rule.
      - **Limits, stated in advance:** healthy adults aged 19 to 50, so nothing on adults over 50 or on patients;
        3 T only; nine participants for gate 1; on the Siemens scanners PIE read images without the gradient
        distortion correction the authors applied before their FSL measurements (PIE's ratio to FreeSurfer there
@@ -477,6 +502,17 @@ script hashes, before its data are processed.
 Newest first.
 
 - **2026-12-17**
+  - **eTIV mismatches counted on PPMI (exploratory, not pre-registered, counts only)**, from the table on the
+    ARM64 machine; no scan processed. Detail under eTIV in the T1 section.
+    - 2 of 2,053 scans have an eTIV over 20 % smaller than brain mask volume predicts, as the four failed
+      travelling-subject scans did. Both are Philips.
+    - 34 (1.7 %) are beyond 3 robust SDs (11.5 %): Philips Achieva 7 of 107, Siemens TrioTim and Verio 14 of 557,
+      none of 265 on Siemens Prisma.
+    - Not confirmed as failures: PPMI's table holds one eTIV per participant for all but 14 people. CAT12's head
+      size agrees on 2 of the 4 flags it can check.
+    - The check misses moderate errors: 2 of 8 people who changed scanner have eTIVs over 10 % apart, unflagged.
+    - Open: eTIV for the 818 scans that have none, which would show how steady eTIV is within a person. Not
+      started.
   - **eTIV across scanners looked into (exploratory, not pre-registered)**, on the travelling-subject scans
     ([preregistration_travelling_onharmony.md](preregistration_travelling_onharmony.md), end of the run entry).
     - The spread of 5.5 % is not in the images: brain mask volume varies 1.2 % across scanners.
@@ -484,7 +520,7 @@ Newest first.
       them. Without them eTIV varies 2.3 %.
     - The eTIV step repeated with FreeSurfer's 3 T atlas on copies: the four are cured, offsets by vendor appear,
       4.3 % in all. The default atlas stays.
-    - Open: a QC rule for eTIV, and how many PPMI scans are affected. Neither started.
+    - Open: a QC rule for eTIV. PPMI was counted the same day (entry above).
   - **Travelling-subject test run once: validated, in its scope**
     ([preregistration_travelling_onharmony.md](preregistration_travelling_onharmony.md)). Not to be run again.
     - 165 of 165 sessions processed in one pass (1 h 43 min on the ARM64 machine) and usable. No deviation.
