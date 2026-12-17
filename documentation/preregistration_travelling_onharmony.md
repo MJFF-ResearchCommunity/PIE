@@ -9,6 +9,8 @@ grey structures).
 - ComBat on held-out people leaves 0.87 [0.82, 0.94] of the spread a sham leaves, and 0.94 of the unharmonised
   spread at the median.
 - Every number is in the [run log](#run-log). Not to be run again.
+- Looked into afterwards (exploratory): eTIV's spread across scanners (5.5 %) comes mostly from four scans on the
+  two Philips scanners whose registration is 23 to 31 % off and passes FreeSurfer's check.
 
 Drafted 16 December, revised twice on 17 December, then frozen. At the freeze no image of the dataset had been
 processed, no volume computed, and no measurement of the authors' table read. What has been seen is listed under [Disclosure](#disclosure-what-has-already-been-seen). The revision made the gates
@@ -736,7 +738,7 @@ These come from the numbers listed under [Reported regardless](#reported-regardl
   - So the result does not support fitting ComBat on a sample of this size and applying it to new people.
 - **eTIV depends on the scanner.** Its SD across scanners is 5.51 % (MDC95 15.3 %), against 0.93 % between
   sessions on one scanner. The authors' table has no eTIV to compare with. It matters wherever volumes are divided by eTIV or
-  adjusted for it across scanners. Not examined further.
+  adjusted for it across scanners. Looked into afterwards: see the exploratory section below.
 - **One scanner stands apart.** On NOT3GEM (phase A only) PIE's mean offsets are +5.0 % for the caudate,
   −7.4 % pallidum, −6.3 % hippocampus and −7.4 % amygdala. FreeSurfer's go the same way (+8.5, −5.4, −4.3,
   −5.1 %). On the other seven scanners PIE's offsets stay within 3.0 %.
@@ -753,6 +755,89 @@ These come from the numbers listed under [Reported regardless](#reported-regardl
   Which images FreeSurfer read is not stated by the authors.
 - **Young-adult figures.** PIE's error is below the young-adult published error for five of seven structures and
   above it for the caudate (1.06) and the lateral ventricles (1.25).
+
+#### After the result (exploratory): where eTIV's spread across scanners comes from
+
+**Not pre-registered.** Looked at on 17 December after the result, at the user's request, on the scans already
+processed. Thresholds were chosen after seeing the numbers. Nothing here changes the reading above.
+
+**The scans agree on head size; eTIV does not.** SD of one session, % (first sessions across a participant's six
+scanners; repeat sessions within a scanner; SD between the 20 participants; ICC across the six scanners of a
+phase):
+
+| Measure | Across scanners | Within a scanner | Between people | ICC across scanners |
+|---|---|---|---|---|
+| eTIV (PIE: FreeSurfer's talairach registration, default atlas) | 5.51 | 0.93 | 10.5 | 0.79 |
+| Head size in the authors' table (1 ÷ SIENAX scaling) | 1.91 | 0.52 | 11.0 | 0.96 |
+| Brain mask volume (PIE, `MaskVol`) | 1.18 | 0.24 | 10.9 | 0.99 |
+| Brain volume (PIE, `BrainSegVol`) | 1.28 | 0.46 | 10.5 | 0.98 |
+| Brain volume in the authors' table (SIENAX, not normalised) | 1.24 | 0.50 | 10.1 | 0.99 |
+
+A session's deviation in eTIV does not go with its deviation in brain mask volume (r 0.10) or in the authors'
+head size (r 0.07). So the differences are not differences in the images' scale.
+
+**Four scans carry most of it.** Deviation of a session's eTIV from the participant's own median over six
+scanners, 120 first sessions:
+
+- The median is 0.86 %. 25 sessions are over 3 %, 10 over 5 % and 4 over 10 %. Those four are off by 23 to 31 %.
+- Three of the four are on NOT1ACH and one on NOT2ING, the two Philips scanners.
+- FreeSurfer's failure check (`talairach_afd`) passed all four. Its p is 0.73 at the median in the ten
+  sessions over 5 % and 0.74 in the others.
+- Without the four the SD across scanners is 2.35 %; without the ten over 5 %, 1.96 %.
+- Between the scanners of one vendor: Siemens 0.52 % (three scanners), GE 1.06 % (two, phase B), Philips
+  7.28 % (two).
+- On NOT1ACH the four sessions over 5 % are all among the 14 scanned with software 5.6.1; none is among the 6
+  scanned with 5.3.0. An association in 20 sessions, not a cause.
+- NOT3GEM differs in another way: 8 of its 10 sessions are over 3 %, none over 10 %. That is an offset, not a
+  failure.
+- It is not a fixed offset per scanner overall: a factor per scanner learned from the other participants of the
+  phase leaves the SD at 5.73 % (5.51 % before).
+
+| Scanner | Vendor, model | First sessions | Median absolute deviation, % | Over 5 % | Over 10 % | Mean deviation, % | 3 T atlas: mean deviation, % | 3 T atlas: over 5 % |
+|---|---|---|---|---|---|---|---|---|
+| NOT1ACH | Philips, Achieva | 20 | 2.00 | 4 | 3 | −2.4 | +4.1 | 5 |
+| NOT2ING | Philips, Ingenia | 20 | 0.52 | 2 | 1 | −1.0 | +3.6 | 6 |
+| NOT3GEM | GE, DISCOVERY MR750 | 10 | 3.70 | 1 | 0 | −3.8 | −3.7 | 1 |
+| NOT4GEP | GE, SIGNA Premier | 10 | 0.25 | 0 | 0 | +0.4 | −0.6 | 0 |
+| OXF1PRI | Siemens, Prisma | 20 | 0.45 | 1 | 0 | −0.8 | −2.3 | 3 |
+| OXF2PRI | Siemens, Prisma | 20 | 0.66 | 2 | 0 | −1.0 | −2.3 | 3 |
+| OXF3TRI | Siemens, TrioTim | 10 | 0.26 | 0 | 0 | +0.2 | −0.2 | 0 |
+| OXF4GEP | GE, SIGNA Premier | 10 | 1.93 | 0 | 0 | +1.7 | +1.1 | 0 |
+
+**FreeSurfer's 3 T atlas is not a remedy.** PIE registers to FreeSurfer's default atlas, as `recon-all` does
+without `-3T`. The eTIV step was repeated with `--3T` on copies of three files per scan; the frozen output was
+not written to. 165 of 165 registered and passed FreeSurfer's check.
+
+- The four scans come to within 0.4 to 1.8 % of their participant's median.
+- Offsets by vendor appear instead: +4.1 and +3.6 % on the Philips scanners, −2.3 % on both Siemens Prisma,
+  −3.7 % on NOT3GEM. 18 sessions are over 5 % and 7 over 10 %, none over 20 %.
+- SD across scanners 4.30 %, ICC 0.83. Within a scanner 0.24 %, against 0.93 % with the default atlas.
+- eTIV is 3.3 % smaller at the median with that atlas. PIE's eTIV was validated against FreeSurfer 7 with the
+  default atlas.
+
+**What it does to volumes divided by head size.** Median over the seven structures of the SD of one session, %:
+
+| Volume | Across scanners, all 120 first sessions | Across scanners, without the four | Within a scanner |
+|---|---|---|---|
+| Volume as it is | 2.66 | 2.71 | 1.19 |
+| ÷ eTIV | 6.94 | 3.21 | 1.53 |
+| ÷ eTIV from the 3 T atlas | 5.01 | 5.09 | 1.20 |
+| ÷ brain mask volume | 2.50 | 2.52 | 1.11 |
+
+- With the four scans in, dividing by eTIV makes volumes 2.6 times as scanner-dependent as leaving them alone.
+- With the four set aside it costs little (2.71 to 3.21 %).
+- For change within a participant, PIE's longitudinal table gives one head size per person (`tiv_subject_mm3`,
+  the median eTIV over their visits), which a single failure among three or more visits does not move. The
+  exposure is between people on different scanners: eTIV as a covariate, and as a protected covariate in ComBat.
+
+**A check PIE could run with what it holds.** The log of eTIV over brain mask volume, over the 165 sessions, as
+a robust z-score. Beyond 2.5, 3 or 4 robust SDs it flags four first sessions, the same four each time. That is in
+healthy young adults. With atrophy the ratio varies more between people, and brain mask volume cannot stand in
+for head size in patients. Not tried on PPMI; not a QC rule.
+
+**Limits.** 20 healthy young adults, defaced images, 3 T. Four scans are few: how often this happens elsewhere
+is not known, nor why the default atlas fails on them. Scripts and result files of this look are kept with the
+run's work files, outside the repository.
 
 ### 2026-12-17: frozen
 

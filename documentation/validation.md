@@ -41,7 +41,7 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | Modality | Measure | Status | Key evidence | Next |
 |---|---|---|---|---|
 | T1 | Subcortical volumes (FastSurfer, pinned build) | **Validated**, in PPMI and on two open datasets outside it (13 Dec) | vs PPMI FreeSurfer 7: r 0.81–0.96, median CCC 0.87 (1,080 scans); same-day ICC 0.97–1.00 (29 pairs). Outside PPMI (ds000245, ds005892; pre-registered): 100 of 100 scans complete; vs FreeSurfer 6 volumes produced by others, median CCC 0.875 [0.815, 0.900], r 0.77–1.00 (45 scans); age effects reproduced (n 100) | Visual QC ratings of flagged scans |
-| T1 | eTIV (FreeSurfer 7.4.1) | **Validated** | r 0.992 vs PPMI FS7 eTIV, +0.3 % (40 scans; pre-registered gate r ≥ 0.95, < 5 %). Outside PPMI: r 0.999, −0.2 % vs others' FreeSurfer 6 eTIV (45 scans, same gate) | — |
+| T1 | eTIV (FreeSurfer 7.4.1) | **Validated** | r 0.992 vs PPMI FS7 eTIV, +0.3 % (40 scans; pre-registered gate r ≥ 0.95, < 5 %). Outside PPMI: r 0.999, −0.2 % vs others' FreeSurfer 6 eTIV (45 scans, same gate) | Gross registration failures that FreeSurfer's check passes: 4 of 165 open travelling-subject scans, all Philips, 23 to 31 % off (17 Dec, exploratory). No QC rule for eTIV; not counted in PPMI |
 | T1 | Normative z-scores (age, sex, TIV) | **Validated** | Controls' out-of-fold z: mean within 0.013 of 0, SD 1.01–1.03 | — |
 | T1 | Basal forebrain, ScLimbic | In use; descriptive checks only | Age r −0.43 in controls; no PD–HC difference; same-day ICC 0.97 | None planned: Ch4 v2 dropped the convergence gate (ρ with Ch4 0.14, reported); 1,055 October scans still to run |
 | T1 | Nucleus basalis (Ch4), CAT12.9, `julich303-1mm` | **Validated** (24 Oct), probability-weighted grey matter (`vol_ch4_*_pgm`) | IXI ≥ 50: left/right 1.04 (bar 0.9–1.2), age r −0.39 [−0.49, −0.29] (bar ≤ −0.30); same-day ICC 0.87 [0.75, 0.97] (bar 0.75). ρ with ScLimbic 0.14 in 162 PD (reported, no gate). The 13 Oct configuration (v3.1 map) failed | Convergence against manual tracing; prognosis (Ray 2018) and SAA association |
@@ -65,7 +65,7 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | Multi-cohort | CovBat (covariance harmonisation after ComBat; an option) | **Evaluated on PPMI: no benefit shown** (14 Dec, pre-registered; no harm) | The same 9 batches, all 1,123 participants, each method against its own permutation reference (500 permutations). The forest tells batch 0.093 above chance after ComBat and 0.087 after CovBat: reduction 0.006, p 0.20 (needed: above 0.03, p ≤ 0.05, a third of the excess). Controls' age effects kept within 3.6 % and PD − HC d moved by at most 0.030 (bars 0.10). ComBat stays the default. Run on the ARM64 machine | None planned; what the forest's residual signal is stays open |
 | Multi-cohort | T1 input from a BIDS folder | **Validated** (13 Dec, all three pre-registered gates) | Two open Parkinson's datasets (ds000245, ds005892), PIE's own commands, no manual step: 100 of 100 participants end with volumes, QC pass and eTIV; scanner fields and cohort-neutral keys read as intended. Both are Siemens 3 T without session dates. Run on the ARM64 machine | Other modalities from BIDS; a dated, multi-session dataset |
 | Multi-cohort | Pooling T1 volumes across cohorts (ComBat) | **Validated on open data** (14 Dec, all four pre-registered gates) | PPMI's 9 batches with IXI's three London sites (healthy adults, two sites at 1.5 T) and the two OpenNeuro datasets: 526 HC, 971 PD in 14 batches, 4 cohorts. In controls, batch AUROC 0.87 / 0.85 before, 0.41 (logistic) / 0.54 (forest) after (bar 0.60; measured chance 0.40 / 0.48). PPMI against outside: 0.80 / 0.86 before, 0.51 / 0.55 after (bar 0.65; chance 0.49 / 0.53). Controls' age effects kept within 1.2 %. PD − HC d moved by at most 0.042 with diagnosis protected (bar 0.10); 0.121 without protecting it. The forest still detects batch (0.062 above chance, p 0.002), about as inside PPMI. Cohort is confounded with population and with the machine that computed the volumes; IXI has controls only; outside PPMI ages 50 and over. Run on the ARM64 machine | ADNI |
-| Multi-cohort | Scanner effect measured in travelling subjects (the same people on six scanners) | **Validated, in its scope** (17 Dec, pre-registered; gates 1 and 2) | ON-Harmony (OpenNeuro ds004712, CC0): 20 healthy adults aged 19 to 50, eight 3 T scanners of three vendors; 165 of 165 sessions processed and usable. **Between sessions on one scanner** (nine participants, months apart): PIE's spread is 0.55 [0.45, 0.61] of FreeSurfer's on the same sessions and its error 0.35 [0.27, 0.40] of the published one (six grey structures). **Across scanners** (20 participants): 0.66 [0.61, 0.74] of FreeSurfer's; 0.80 and 0.59 in the two phases (bars 1.25). SD across scanners 1.5 to 3.9 % per structure. **Lateral ventricles** (a line of their own): within the published error, 0.79 [0.65, 0.91]. **ComBat** on held-out people: 0.87 [0.82, 0.94] of the spread after a sham (reduces), but 0.94 of the unharmonised spread at the median and above it for thalamus, putamen and lateral ventricles. eTIV: 5.5 % across scanners against 0.9 % between sessions. Run on the ARM64 machine | Adults over 50 and patients; eTIV across scanners; ComBat fitted on few people |
+| Multi-cohort | Scanner effect measured in travelling subjects (the same people on six scanners) | **Validated, in its scope** (17 Dec, pre-registered; gates 1 and 2) | ON-Harmony (OpenNeuro ds004712, CC0): 20 healthy adults aged 19 to 50, eight 3 T scanners of three vendors; 165 of 165 sessions processed and usable. **Between sessions on one scanner** (nine participants, months apart): PIE's spread is 0.55 [0.45, 0.61] of FreeSurfer's on the same sessions and its error 0.35 [0.27, 0.40] of the published one (six grey structures). **Across scanners** (20 participants): 0.66 [0.61, 0.74] of FreeSurfer's; 0.80 and 0.59 in the two phases (bars 1.25). SD across scanners 1.5 to 3.9 % per structure. **Lateral ventricles** (a line of their own): within the published error, 0.79 [0.65, 0.91]. **ComBat** on held-out people: 0.87 [0.82, 0.94] of the spread after a sham (reduces), but 0.94 of the unharmonised spread at the median and above it for thalamus, putamen and lateral ventricles. eTIV: 5.5 % across scanners against 0.9 % between sessions; looked into afterwards (exploratory): four Philips scans 23 to 31 % off that FreeSurfer's check passes, 2.3 % without them. Run on the ARM64 machine | Adults over 50 and patients; a QC rule for eTIV and a count of such failures in PPMI; ComBat fitted on few people |
 | Multi-cohort | ADNI input | Synthetic tests only | — | ADNI, once data access is in place |
 | Statistics | Survival layer (interval-censored illness-death, competing risks) | **Validated** (24 Oct, positive control) | Baseline DaT predicts PD/DLB in 1,992 prodromal participants: HR 2.41 [2.09, 2.78] per SD lower (218 conversions); Cox, Fine–Gray and AFT agree (2.34–2.41) | The 2012 prodromal cohort; the MRI SAA consortium |
 
@@ -88,7 +88,7 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
   - lateral ventricles 1.00;
   - brainstem 0.98.
 - **Biology.** Age associations in 1,800 scans: thalamus r −0.42, hippocampus −0.36, ventricles +0.40.
-- **eTIV.** Pre-registered gate (r ≥ 0.95, mean difference < 5 %) against PPMI's FreeSurfer 7 eTIV on 40 scans: r 0.992, +0.3 %, none rejected. The registration-based TIV (r 0.81) is not used for adjustment.
+- **eTIV.** Pre-registered gate (r ≥ 0.95, mean difference < 5 %) against PPMI's FreeSurfer 7 eTIV on 40 scans: r 0.992, +0.3 %, none rejected. The registration-based TIV (r 0.81) is not used for adjustment. Across scanners eTIV is less steady than the volumes: see the travelling-subject test under Multi-cohort (SD 5.5 % across scanners, mostly from four failed registrations on Philips scanners; exploratory).
 - **Normative z-scores** (`normative.crossfit_zscores`; 165 HC, 543 PD, 318 prodromal):
   - controls' out-of-fold z had mean within 0.013 of 0, SD 1.01–1.03, residual age r ≤ 0.016, and 5.0 % beyond ±2;
   - PD putamen mean z −0.08 to −0.10, beside the ENIGMA-PD d of −0.14.
@@ -413,13 +413,27 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
        the spread (1.17 at the median): a fit on 54 scans adds scatter of its own. The result does not
        support fitting ComBat on a sample of this size and applying it to new people.
      - **Also measured, not examined further:**
-       - eTIV varies 5.5 % across scanners against 0.9 % between sessions on one scanner (no reference figure);
+       - eTIV varies 5.5 % across scanners against 0.9 % between sessions on one scanner (looked into below);
        - one GE scanner reads pallidum, hippocampus and amygdala 6 to 7 % below a participant's own mean; in
          FreeSurfer's volumes it does the same (4 to 5 %);
        - FIRST's thalamus is steadier than PIE's across scanners (PIE 1.33 [1.11, 1.58] of FIRST);
        - for the hippocampus PIE is as scanner-dependent as FreeSurfer (0.96 [0.88, 1.07]);
        - PIE's spread across scanners is 1.5 to 2.8 times its spread between sessions: between visits a
          change of scanner outweighs session noise.
+     - **eTIV across scanners, looked into afterwards (exploratory, 17 December; not pre-registered):**
+       - the scans agree on head size: brain mask volume varies 1.2 % across scanners and the authors' own
+         head-size measure 1.9 %, against 5.5 % for eTIV;
+       - four of the 120 first sessions have an eTIV 23 to 31 % off the participant's own median, three on the
+         Philips Achieva and one on the Philips Ingenia. FreeSurfer's failure check passed all four;
+       - without the four, eTIV varies 2.3 % across scanners. Between Siemens scanners it varies 0.5 %, between the
+         two GE scanners of phase B 1.1 %, between the two Philips scanners 7.3 %;
+       - dividing volumes by eTIV raises their spread across scanners from 2.7 to 6.9 % (median of seven
+         structures); with the four set aside, from 2.7 to 3.2 %. PIE's longitudinal table gives one head size per
+         person (the median over visits), so the exposure is between people on different scanners;
+       - FreeSurfer's 3 T atlas is not a remedy: it brings the four within 1.8 % but adds offsets by vendor
+         (+4.1 % Philips, −2.3 % Siemens Prisma), 4.3 % across scanners in all;
+       - a check of eTIV against brain mask volume flags exactly the four here. Untested where there is atrophy;
+         not a QC rule.
      - **Limits, stated in advance:** healthy adults aged 19 to 50, so nothing on adults over 50 or on patients;
        3 T only; nine participants for gate 1; on the Siemens scanners PIE read images without the gradient
        distortion correction the authors applied before their FSL measurements (PIE's ratio to FreeSurfer there
@@ -463,6 +477,14 @@ script hashes, before its data are processed.
 Newest first.
 
 - **2026-12-17**
+  - **eTIV across scanners looked into (exploratory, not pre-registered)**, on the travelling-subject scans
+    ([preregistration_travelling_onharmony.md](preregistration_travelling_onharmony.md), end of the run entry).
+    - The spread of 5.5 % is not in the images: brain mask volume varies 1.2 % across scanners.
+    - Four first sessions on the two Philips scanners have an eTIV 23 to 31 % off; FreeSurfer's check passed
+      them. Without them eTIV varies 2.3 %.
+    - The eTIV step repeated with FreeSurfer's 3 T atlas on copies: the four are cured, offsets by vendor appear,
+      4.3 % in all. The default atlas stays.
+    - Open: a QC rule for eTIV, and how many PPMI scans are affected. Neither started.
   - **Travelling-subject test run once: validated, in its scope**
     ([preregistration_travelling_onharmony.md](preregistration_travelling_onharmony.md)). Not to be run again.
     - 165 of 165 sessions processed in one pass (1 h 43 min on the ARM64 machine) and usable. No deviation.
