@@ -1,8 +1,9 @@
 # Pre-registration: PIE's T1 volumes in travelling subjects (ON-Harmony: 20 adults on six 3 T scanners each)
 
-**Status: DRAFT 2026-12-16. Not frozen. Not run.** The images are downloaded and checked. No image of the dataset
-has been processed, no volume computed, and no measurement of the authors' table read. What has been seen is listed
-under [Disclosure](#disclosure-what-has-already-been-seen).
+**Status: DRAFT 2026-12-16, revised 2026-12-17. Not frozen. Not run.** The images are downloaded and checked. No
+image of the dataset has been processed, no volume computed, and no measurement of the authors' table read. What
+has been seen is listed under [Disclosure](#disclosure-what-has-already-been-seen). The revision made the gates
+stricter: see [What the revision changed](#what-the-revision-of-17-december-changed).
 
 ## Why
 
@@ -20,7 +21,8 @@ under [Disclosure](#disclosure-what-has-already-been-seen).
 
 Three questions, one gate each:
 
-1. Is PIE as stable from session to session as published for FreeSurfer?
+1. Is PIE as stable from session to session as FreeSurfer on the same sessions, and within the error published for
+   FreeSurfer?
 2. Are PIE's volumes no more scanner-dependent than FreeSurfer's, on the same scans?
 3. Does PIE's harmonisation (ComBat) bring a person's scans from different scanners closer together?
 
@@ -41,10 +43,13 @@ Three questions, one gate each:
   participants have five more sessions on one of their scanners (45 repeats).
 - **Timing.** The shared files carry no dates. By the authors' table of delays, first sessions lie 0 to 671 days
   after the participant's first (median 72), and repeats 25 to 449 days (median 201).
-- **Images:** 3D T1w at 1 mm isotropic, defaced by the authors with the UK Biobank procedure. By the paper: MPRAGE
-  everywhere but the MR750 (BRAVO); gradient distortion correction done on the scanner for Philips and GE and off
-  for Siemens; the vendors' pre-scan normalisation on everywhere. The two Philips scanners changed software
-  version during the study (sidecars).
+- **Images:** 3D T1w at 1 mm isotropic, defaced by the authors with the UK Biobank procedure. By the papers: MPRAGE
+  everywhere but the MR750 (BRAVO); the vendors' pre-scan normalisation on everywhere. The two Philips scanners
+  changed software version during the study (`software_versions.csv`, sidecars).
+- **Gradient distortion.** Philips and GE corrected it on the scanner. On the Siemens scanners the correction was
+  off (Warrington 2023); the Prisma sidecars that carry the flag say so (`ND`, 30 of 60 sessions; the other 30 and
+  the Trio's 15 carry no flag). The authors corrected the Siemens images offline before their FSL measurements
+  (their pipeline code). The shared images, which PIE reads, are not corrected.
 
 | Code | Scanner | Vendor | Phase | Participants | Of them with repeats |
 |---|---|---|---|---|---|
@@ -62,10 +67,21 @@ Three questions, one gate each:
 - FreeSurfer volumes of six grey structures on both sides (putamen, caudate, thalamus, pallidum, hippocampus,
   amygdala) and the brainstem; the same from FSL FIRST (its brainstem includes the fourth ventricle). No cell is
   empty.
-- No lateral ventricles and no intracranial volume.
-- The thalamus is under one FreeSurfer name in phase A and another in phase B, which suggests two FreeSurfer
-  versions. Every comparison below is within a participant, so within a phase.
-- The paper does not give FreeSurfer's version, nor whether the measurements were made before or after defacing.
+- No lateral ventricle volume and no intracranial volume from FreeSurfer. (FSL's head-size scaling and total CSF are
+  there; neither is used.)
+
+**How the authors measured** (read on 17 December):
+
+- **FSL 6.0.3** (Warrington 2023). FIRST read the T1 after gradient distortion correction on the Siemens scanners,
+  cropping, defacing, brain extraction and bias correction (their pipeline code, branch `ONHarmony`).
+- **FreeSurfer 7.1.0 in phase A** (Warrington 2023). The 2025 paper says phase B was processed as phase A.
+- **The table suggests another FreeSurfer in phase B.** Of its 961 FreeSurfer columns, 749 are filled in both
+  phases, 106 in phase A only and 106 in phase B only. The thalamus is `Left-Thalamus` in A, the name since
+  FreeSurfer 7.0, and `Left-Thalamus-Proper` in B, the name up to FreeSurfer 6. The other names inspected are
+  cortical labels spelt with `_and_` in A and `&` in B.
+- **Not stated anywhere read:** which T1 FreeSurfer was given (defaced or not, corrected for gradient distortion or
+  not), and FreeSurfer's version in phase B. The pipeline repository holds no FreeSurfer step.
+- Every comparison below is within a participant, so within a phase.
 
 ## Disclosure: what has already been seen
 
@@ -76,8 +92,17 @@ Three questions, one gate each:
 - **Not seen:** any voxel analysed; any volume from PIE; any measurement value of `all_idps.csv`.
 - **PIE's own listing of the folder** (file names and sidecars only): 165 sessions, 165 distinct images, 20
   participants, all undated. The earlier BIDS test had no session level, so this layout is new to PIE's input path.
-- **From the paper** (read through a summary and its text): the design; that T1 measures vary less across
+- **From the 2025 paper** (read through a summary and its text): the design; that T1 measures vary less across
   scanners than diffusion or functional ones. Its numbers for T1 are in figures only and were not read.
+- **Read on 17 December, for the revision:**
+  - Warrington 2023, the paper on phase A: the tool versions, and four figures for subcortical volumes on phase A.
+    FreeSurfer's coefficient of variation is 3.5 % between scanners and 2.1 % within a scanner; FIRST's is 3.3 % and
+    1.8 % (mean or median not stated). They describe the reference tools on ten of the 20 participants and say
+    nothing of PIE. They were used once: two scenarios of that size were added to the calibration;
+  - the structural part of the authors' pipeline code;
+  - `ImageType` in the T1 sidecars, per scanner, and `software_versions.csv` (scanner software);
+  - which FreeSurfer columns of the authors' table are filled in which phase (names and counts, no values);
+  - Jovicich 2009, Table 2, through a fetch agent's report of the open manuscript.
 - **What is known of PIE:**
   - same-day repeats in PPMI: ICC 0.97 or more for putamen, caudate, thalamus, hippocampus, amygdala, lateral
     ventricles and brainstem;
@@ -85,7 +110,12 @@ Three questions, one gate each:
     0.38 for the hippocampus, 1.28 for the lateral ventricles;
   - FastSurfer's authors report test-retest reliability on a par with or better than FreeSurfer's (Henschel 2020;
     from memory of the paper, not re-read for this draft).
-- **So the expectation is** that gates 1 and 2 hold. That expectation was formed before any ON-Harmony result.
+- **So the expectation is:**
+  - gate 1b holds easily for the grey structures, and is open for the lateral ventricles;
+  - gates 1a and 2 hold, with less confidence. Nobody here has measured PIE against FreeSurfer 7 on the same
+    scans, and on the Siemens scanners PIE reads images the authors corrected before measuring.
+
+  That expectation was formed before any ON-Harmony result.
 
 ## Processing (fixed)
 
@@ -122,7 +152,8 @@ one session in % of the volume. Left and right are averaged per structure.
 **Intervals:** 95 % percentile bootstrap, 2,000 draws of participants within phase, seed 20261216.
 
 **Reference tools.** The same statistic from the authors' FreeSurfer and FIRST volumes on the same sessions
-(complete pairs), for the six grey structures. PIE's figure is divided by the reference's.
+(complete pairs), for the six grey structures. PIE's figure is divided by the reference's. Each ratio is also
+computed in each phase, and with each participant left out in turn.
 
 **Harmonisation.** As PIE ships it: `harmonize.combat` with scanner as batch, the 91 FastSurfer volumes of the
 earlier tests, and age, sex and eTIV protected. Age enters linearly here, not as a spline: nine people cannot
@@ -138,24 +169,45 @@ support one.
 
 ### Gate 1: stable from session to session
 
-Nine participants, six sessions each on one scanner, months apart.
+Nine participants, six sessions each on one scanner, months apart. Both parts must hold.
+
+**1a. Against FreeSurfer on the same sessions.**
+
+- **Measure:** PIE's spread within a scanner divided by FreeSurfer's on the same sessions, median over the six grey
+  structures.
+- **Holds when** the 95 % interval ends at or below 1.25.
+- This is the part that can fail: the same people, the same scans, a current FreeSurfer.
+- Reported by phase, not required by phase: four participants have repeats in phase A and five in phase B. If 1a
+  holds while the ratio in phase A, where FreeSurfer's version is known, is above 1.25, the result says so in its
+  first line.
+
+**1b. Against the published error.**
 
 - **Measure:** the mean absolute difference between two sessions (SD of one session × 2/√π), per hemisphere, as a
   ratio to the published error of FreeSurfer's cross-sectional stream (Jovicich 2013, Table 4: hippocampus 3.26 %,
   amygdala 7.03 %, caudate 2.57 %, putamen 4.61 %, pallidum 7.44 %, thalamus 4.97 %, lateral ventricle 2.35 %).
 - **Holds when** the 95 % interval of the ratio ends at or below 1 for:
   - the median over the seven structures;
-  - the hippocampus.
-- **The lateral ventricles are reported, not required.** The benchmark comes from adults of mean age 63. These
-  participants are young, their ventricles small, and a percentage of a small volume is not comparable.
+  - the hippocampus;
+  - the lateral ventricles.
+- **The lateral ventricles are required,** as in the test of 16 December, where they failed (1.28). The authors'
+  table has no ventricles, so 1b is their only gate.
+- **For the grey structures 1b is a floor, not a test.** The benchmark comes from adults aged 50 to 80 and
+  FreeSurfer 5.1, and PIE stood at 0.36 of it in PPMI. It stays as the link to the earlier test.
+- **Reported beside it, no gate:** the same error in young adults (Jovicich 2009, Table 2, left and right averaged:
+  hippocampus 1.81 %, amygdala 7.13 %, caudate 0.89 %, putamen 1.95 %, pallidum 2.52 %, thalamus 1.87 %, lateral
+  ventricle 1.48 %). Five adults of mean age 34 at 1.5 T, two averaged scans per session, FreeSurfer 4.0, sessions
+  within a week: too few people, and too unlike these scans, to gate on.
 
 ### Gate 2: no more scanner-dependent than FreeSurfer
 
-All 20 participants, six scanners each.
+All 20 participants, six scanners each. Both parts must hold.
 
 - **Measure:** PIE's spread across scanners divided by FreeSurfer's on the same sessions, median over the six grey
   structures.
-- **Holds when** the 95 % interval ends at or below 1.25.
+- **2a.** The 95 % interval ends at or below 1.25.
+- **2b.** The ratio is at or below 1.25 in each phase taken alone. FreeSurfer's version is documented for phase A
+  only; a noisier FreeSurfer in one phase would make the pooled comparison easier to pass.
 
 ### Gate 3: harmonisation
 
@@ -172,9 +224,12 @@ All 20 participants, each harmonised by a model that never saw them.
 
 | Gates 1 and 2 | Outcome |
 |---|---|
-| Both hold | **Validated:** in travelling healthy adults at 3 T, PIE's T1 volumes are as stable from session to session as published for FreeSurfer, and no more scanner-dependent than FreeSurfer on the same scans |
-| Gate 1 fails | **Not validated** for session-to-session stability |
-| Gate 2 fails | **Not validated** for stability across scanners |
+| Both hold | **Validated, in this scope:** in healthy adults aged 19 to 50 on eight 3 T scanners, PIE's T1 volumes are as stable from session to session as FreeSurfer's on the same sessions and within the published error, lateral ventricles included, and no more scanner-dependent than FreeSurfer on the same scans |
+| Gate 1 fails | **Not validated** for session-to-session stability. The result names the part (1a, 1b) and, for 1b, the structure |
+| Gate 2 fails | **Not validated** for stability across scanners. The result names the part (2a, 2b) |
+
+The outcome carries its scope. It says nothing of adults over 50 or of patients. For those PIE has its PPMI
+results: same-day repeats, and the change-over-time test of 16 December (not validated, on the ventricles).
 
 Gate 3 adds one sentence, whatever the outcome above:
 
@@ -190,9 +245,16 @@ structure, and the test is not run again.
 - The flow: images, indexed, segmented, QC pass, eTIV, usable, per scanner.
 - Per structure, within a scanner and across scanners: PIE's SD of one session, the 95 % minimal detectable
   change, the ratio to FreeSurfer and to FIRST, each with its interval. eTIV likewise.
-- **Within a scanner, PIE against FreeSurfer** (median ratio over six structures). Not a gate: nine participants.
+- **Every gate ratio in each phase, and with each participant left out in turn** (lowest and highest).
+- **PIE against FIRST,** within a scanner and across scanners. Not a gate: FastSurfer is trained to reproduce
+  FreeSurfer's labels, and FIRST draws the structures differently. FIRST is the tool whose processing is known
+  from code. If a gate holds against FreeSurfer while the interval of the ratio to FIRST lies wholly above 1.25,
+  the result says so.
+- **Across scanners by vendor group:** PIE against FreeSurfer among the Philips and GE scanners alone, and among
+  the Siemens scanners alone (see gradient distortion under [Data](#data)).
+- **Across scanners by age:** PIE's spread in the participants under 30 and in those of 30 or more.
 - **Lateral ventricles within a scanner,** next to the PPMI figures of 16 December (between visits 3.02 %, same day
-  0.80 %).
+  0.80 %) and the young-adult figure above.
 - Across scanners over within a scanner, per structure, for PIE and FreeSurfer.
 - ICC across the six scanners of a phase (absolute agreement, single scan), PIE and FreeSurfer.
 - Each scanner's mean offset from a participant's own mean, per structure.
@@ -202,17 +264,37 @@ structure, and the test is not run again.
 ## What this test does not show
 
 - **Older adults and patients.** The participants are healthy and aged 19 to 50. PIE's users scan people of 50 to
-  85 with atrophy and larger ventricles.
+  85 with atrophy and larger ventricles. No design choice changes that; the outcome is worded for the ages tested.
+- **A fitting benchmark for young ventricles.** The published error for the lateral ventricles comes from adults
+  of mean age 63, whose ventricles are larger. The young-adult figure beside it rests on five people.
+- **More than nine people for gate 1.** Nine participants have repeats and nothing in this dataset adds to them.
+  The interval is over participants, so nine people make the gate harder to pass, not easier. A second dataset
+  of repeat scans would be a separate test.
 - **Other field strengths and countries.** Eight scanners, all 3 T, all in two English cities.
-- **The effect of defacing.** PIE reads defaced images. The authors' tools may have read the originals.
-- **A fair fight in every respect.** The authors' pipeline has its own pre-processing, and two FreeSurfer versions
-  by the look of the table. Gate 2 compares PIE as shipped with their results as published.
+- **The same input for both tools.**
+  - On the Siemens scanners PIE reads images without gradient distortion correction; the authors' FSL pipeline
+    corrected them first. That counts against PIE if anything. The comparison by vendor group shows how much.
+  - PIE reads defaced images. So did FIRST. For FreeSurfer it is not stated.
+  - FreeSurfer's version in phase B is not documented. Gate 2 must hold in each phase for that reason. Gate 1a
+    cannot be split that way (four and five participants) and is reported by phase.
 - **Harmonisation as users meet it.** Here ComBat learns from nine people who were each on every scanner: the
   easiest case, and a small one. Estimating scanner effects from cohorts of different people was the pooling test.
 - **Longitudinal ComBat** (`harmonize.long_combat`), surfaces, thickness, and any modality but T1.
 - **Whether a difference is scanner or time.** Sessions on different scanners are up to 22 months apart. In adults
   of this age real change over that time is small next to the differences measured.
-- **Much about one person.** 20 participants, nine for gate 1.
+
+## What the revision of 17 December changed
+
+The first draft's weak points, and what was done about each. No ON-Harmony result of PIE existed at any point.
+
+| Weak point of the first draft | Change | What remains |
+|---|---|---|
+| Gate 1 was lenient: a benchmark from adults of 50 to 80 and FreeSurfer 5.1, which PIE beat by a wide margin in PPMI | New part 1a: PIE against FreeSurfer on the same sessions, margin 1.25 | 1b stays as a floor |
+| The lateral ventricles, where the test of 16 December failed, were not required | Required in 1b | No reference tool has them; the benchmark is from older adults |
+| Gate 1 rests on nine participants | 1a is a paired comparison, which nine people support (calibration); every ratio is also given with each participant left out | Still nine people |
+| The authors' processing was partly unknown | Read from the 2023 paper and the pipeline code: FSL 6.0.3, FIRST on defaced images, FreeSurfer 7.1.0 in phase A. Gate 2 must hold in each phase (2b) | FreeSurfer's version in phase B, and the image FreeSurfer was given |
+| Found during the revision: on Siemens scanners PIE and the authors' FSL tools do not read the same image | Reported by vendor group | Only uncorrected images are shared |
+| Healthy adults aged 19 to 50 | The outcome is worded for that scope; the spread is reported for under 30 and for 30 or more | No older adult or patient in the dataset |
 
 ## Synthetic calibration (before the freeze)
 
@@ -227,6 +309,9 @@ participant-by-scanner term + session noise).
 - PIE: its session noise and its scanner offsets are a chosen multiple of the reference's. Both tools see the same
   offsets, as they read the same images.
 - These sizes are assumptions. The gates are ratios, so they depend on the multiples, not on the sizes.
+- Two scenarios use the sizes published for phase A instead (2.1 % within a scanner, 3.5 % across).
+- Three scenarios test the revision: PIE's ventricles alone noisy; FreeSurfer 1.5 times noisier in phase B with
+  PIE equal to phase A's FreeSurfer; the same with PIE 35 % worse than phase A's FreeSurfer.
 
 ### What the dry runs changed
 
@@ -242,53 +327,67 @@ participant-by-scanner term + session noise).
   effect or not. The gate now compares with a sham that has the same squeeze and no knowledge of the scanners.
   This is a property of small samples, on synthetic data; PIE's earlier tests fitted hundreds of scans per batch.
 
-### The final design on 200 synthetic sets per scenario
+### The revised design on 200 synthetic sets per scenario
 
-Counts out of 200 sets; bootstrap of 300 draws per set.
+Counts out of 200 sets; bootstrap of 300 draws per set. The first draft's calibration (16 scenarios, 16 December)
+is in the repository history at `c9e9210`.
 
-| Scenario (PIE against the reference tools) | Gate 1 holds | Gate 2 holds | Validated | Gate 3: reduces / no reduction / increases | Median ratio: gate 1, gate 2, gate 3 | Within a scanner against FreeSurfer, at or below 1.25 (reported) |
-|---|---|---|---|---|---|---|
-| as expected (PIE 0.8 of the reference) | 200 | 200 | 200 | 200 / 0 / 0 | 0.48, 0.81, 0.94 | 200 |
-| equal to the reference | 200 | 200 | 200 | 200 / 0 / 0 | 0.60, 1.00, 0.93 | 198 |
-| PIE better (0.6) | 200 | 200 | 200 | 199 / 1 / 0 | 0.36, 0.62, 0.96 | 200 |
-| session noise x 1.25 | 200 | 86 | 86 | 199 / 1 / 0 | 0.74, 1.18, 0.95 | 8 |
-| session noise x 1.67 (at the published error) | 3 | 0 | 0 | 177 / 23 / 0 | 0.99, 1.51, 0.97 | 0 |
-| session noise x 2 | 0 | 0 | 0 | 150 / 50 / 0 | 1.19, 1.78, 0.97 | 0 |
-| scanner offsets x 1.25 | 200 | 199 | 199 | 200 / 0 / 0 | 0.60, 1.07, 0.88 | 198 |
-| scanner offsets x 1.5 | 200 | 142 | 142 | 200 / 0 / 0 | 0.60, 1.15, 0.82 | 198 |
-| scanner offsets x 2 | 200 | 0 | 0 | 200 / 0 / 0 | 0.60, 1.31, 0.71 | 198 |
-| noise and offsets x 1.25 | 199 | 7 | 7 | 200 / 0 / 0 | 0.75, 1.25, 0.91 | 8 |
-| noise and offsets x 1.5 | 95 | 0 | 0 | 200 / 0 / 0 | 0.90, 1.49, 0.90 | 0 |
-| no scanner offsets | 200 | 200 | 200 | 1 / 192 / 7 | 0.48, 0.81, 1.00 | 200 |
-| small scanner offsets (0.5 %) | 200 | 200 | 200 | 23 / 177 / 0 | 0.48, 0.81, 1.00 | 200 |
-| large scanner offsets (3 %) | 200 | 200 | 200 | 200 / 0 / 0 | 0.48, 0.80, 0.75 | 200 |
-| offsets differ by person (no common offset) | 200 | 200 | 200 | 4 / 190 / 6 | 0.48, 0.89, 1.00 | 200 |
-| eight sessions lost | 200 | 200 | 200 | 197 / 3 / 0 | 0.48, 0.81, 0.95 | 200 |
+| Scenario (PIE against the reference tools) | 1a | 1b | Gate 1 | 2a | 2b | Gate 2 | Validated | Gate 3: reduces / no reduction / increases | Median ratio: 1a, 1b, 2, 3 |
+|---|---|---|---|---|---|---|---|---|---|
+| as expected (PIE 0.8 of the reference) | 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200 / 0 / 0 | 0.80, 0.48, 0.81, 0.94 |
+| equal to the reference | 198 | 200 | 198 | 200 | 200 | 200 | 198 | 200 / 0 / 0 | 1.00, 0.60, 1.00, 0.93 |
+| PIE better (0.6) | 200 | 200 | 200 | 200 | 200 | 200 | 200 | 199 / 1 / 0 | 0.60, 0.36, 0.62, 0.96 |
+| session noise x 1.25 | 8 | 198 | 8 | 87 | 160 | 82 | 5 | 199 / 1 / 0 | 1.25, 0.74, 1.18, 0.95 |
+| session noise x 1.67 (at the published error) | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 180 / 20 / 0 | 1.67, 0.99, 1.51, 0.97 |
+| session noise x 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 144 / 56 / 0 | 2.00, 1.19, 1.78, 0.98 |
+| scanner offsets x 1.25 | 198 | 200 | 198 | 199 | 200 | 199 | 197 | 200 / 0 / 0 | 1.00, 0.60, 1.07, 0.88 |
+| scanner offsets x 1.5 | 198 | 200 | 198 | 136 | 183 | 135 | 133 | 200 / 0 / 0 | 1.00, 0.60, 1.15, 0.82 |
+| scanner offsets x 2 | 198 | 200 | 198 | 0 | 13 | 0 | 0 | 200 / 0 / 0 | 1.00, 0.60, 1.31, 0.71 |
+| noise and offsets x 1.25 | 8 | 197 | 8 | 6 | 61 | 6 | 0 | 200 / 0 / 0 | 1.25, 0.75, 1.25, 0.91 |
+| noise and offsets x 1.5 | 0 | 52 | 0 | 0 | 0 | 0 | 0 | 200 / 0 / 0 | 1.50, 0.90, 1.49, 0.90 |
+| no scanner offsets | 200 | 200 | 200 | 200 | 200 | 200 | 200 | 3 / 187 / 10 | 0.80, 0.48, 0.81, 1.00 |
+| small scanner offsets (0.5 %) | 200 | 200 | 200 | 200 | 200 | 200 | 200 | 22 / 177 / 1 | 0.80, 0.48, 0.81, 1.00 |
+| large scanner offsets (3 %) | 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200 / 0 / 0 | 0.80, 0.48, 0.80, 0.75 |
+| offsets differ by person (no common offset) | 200 | 200 | 200 | 200 | 200 | 200 | 200 | 4 / 190 / 6 | 0.80, 0.48, 0.89, 1.00 |
+| eight sessions lost | 200 | 200 | 200 | 200 | 200 | 200 | 200 | 197 / 3 / 0 | 0.80, 0.48, 0.81, 0.95 |
+| lateral ventricles alone noisy (PIE 1.2 of the published error there) | 200 | 0 | 0 | 200 | 200 | 200 | 0 | 200 / 0 / 0 | 0.80, 0.48, 0.81, 0.95 |
+| phase B's FreeSurfer 1.5 x noisier; PIE equal to phase A's | 200 | 200 | 200 | 200 | 200 | 200 | 200 | 200 / 0 / 0 | 0.77, 0.60, 0.79, 0.93 |
+| phase B's FreeSurfer 1.5 x noisier; PIE 1.35 x phase A's | 188 | 175 | 164 | 200 | 8 | 8 | 6 | 200 / 0 / 0 | 1.04, 0.81, 1.06, 0.91 |
+| sizes as published for phase A (2.1 % within, 3.5 % across); PIE equal | 199 | 200 | 199 | 200 | 200 | 200 | 199 | 200 / 0 / 0 | 1.00, 0.48, 1.00, 0.69 |
+| sizes as published for phase A; PIE 25 % worse | 8 | 200 | 8 | 8 | 64 | 8 | 0 | 200 / 0 / 0 | 1.25, 0.60, 1.24, 0.66 |
 
 What it shows:
 
-- **Nothing wrong.** PIE at 0.6, 0.8 or 1.0 of the reference in both noise and scanner offsets: validated in 200
-  of 200 sets each.
-- **Gate 2's margin means what it says.** PIE 25 % worse than the reference in both: validated in 7 of 200 (3.5 %;
-  2.5 % is nominal). 50 % worse: 0.
-- **Worse in one respect only.** Session noise 25 % worse: gate 2 holds in 86 of 200 (the spread across scanners
-  is then 18 % worse). Scanner offsets 50 % worse: 142 of 200 (15 % worse). Twice the offsets: 0.
-- **Gate 1 at the benchmark.** PIE's error equal to the published one: holds in 3 of 200 (1.5 %). Gate 1 is the
-  more lenient gate: in this synthetic world the reference tools sit at 0.6 of the published error.
-- **Gate 3 says "reduces" when there is something to remove.** PIE's scanner offsets at 1.2 % or more: 199 or 200
-  of 200. At 0.4 %: 23 of 200. With none, or with offsets that differ from person to person: "reduces" in 1 and 4
-  of 200 and "increases" in 7 and 6, the chance rate of a 95 % interval.
+- **Nothing wrong.** PIE at 0.6 or 0.8 of the reference: validated in 200 of 200 sets. Equal to the reference: 198
+  of 200 (199 at the published sizes).
+- **25 % worse than the reference in both noise and scanner offsets:** validated in 0 of 200, at either set of
+  sizes. The first draft validated 7 of 200.
+- **Noisier sessions alone.** 25 % noisier than FreeSurfer: validated in 5 of 200. In the first draft gate 1 held in
+  all 200 and 86 were validated.
+- **Noisy ventricles alone,** at 1.2 times the published error: validated in 0 of 200. The first draft did not
+  require them.
+- **More scanner-dependent alone.** Offsets 25 % larger: validated in 197 of 200. 50 % larger (the spread across
+  scanners is then 15 % larger): 133. Twice: 0. A margin of 1.25 does not see an excess of 15 %.
+- **Another FreeSurfer in phase B.** With phase B's FreeSurfer 1.5 times noisier and PIE 35 % worse than phase A's,
+  the pooled comparisons are fooled: 2a holds in 200 of 200 and 1a in 188. Part 2b catches it (holds in 8), and 6
+  of 200 are validated. With PIE equal to phase A's FreeSurfer: validated in 200.
+- **1b at the benchmark.** PIE's error equal to the published one: holds in 2 of 200.
+- **Gate 3** reads "reduces" in 197 to 200 of 200 when PIE's scanner offsets are 0.9 % or more and its sessions no
+  more than 25 % noisier than the reference's; in 180 and 144 with sessions 1.67 and 2 times noisier; in 22 at
+  offsets of 0.4 %. With no common offset it reads "reduces" in 3 and 4 of 200 and "increases" in 10 and 6. That
+  is up to 5 % of sets where 2.5 % is nominal: a lone "increases" is weak evidence.
 - **Lost sessions.** Eight of 165 unusable: no change.
-- **The comparison with FreeSurfer within a scanner** (reported) would work as a gate: at or below 1.25 in 198 of
-  200 sets when PIE equals the reference, in 8 of 200 when it is 25 % noisier. It stays reported for two reasons.
-  Gate 2 already makes one head-to-head comparison with a pipeline whose pre-processing is not known in full. And
-  it rests on nine participants.
+
+What the revision costs: with PIE exactly equal to the reference, 1 or 2 sets in 200 now fail, on 1a. What it
+leaves open: 1a alone can still be fooled by a noisier FreeSurfer in phase B (188 of 200 above).
 
 ### What the calibration does not show
 
 - It assumes the two tools see the same scanner offsets up to a multiple. Real tools can differ scanner by scanner.
 - It assumes noise of the same size on every scanner.
 - It says nothing about defacing or pre-processing differences between PIE and the authors' pipeline.
+- In the fake data the tools err independently from session to session. On real scans they share part of the error
+  (the same motion, the same positioning), which should make the ratios steadier than here. Not tested.
 
 ## Where it runs
 
@@ -308,7 +407,7 @@ a result has been seen is marked as such and the affected result is reported as 
   - `--data <data> --work <work> --out <dir>`: the analysis, once;
   - `--synthetic --out <dir>`: a dry run of the whole script, loaders included, on generated files;
   - `--calibrate N --out <dir>`: the synthetic scenarios.
-- `tests/test_analyse_travelling_onharmony.py`: 12 tests on generated tables.
+- `tests/test_analyse_travelling_onharmony.py`: 15 tests on generated tables.
 - It imports, unchanged, the frozen `analyse_t1_change_pervisit.py` (structures, published error) and
   `analyse_harmonisation_ppmi.py` (the 91 volumes, the covariates), and `pie/imaging/harmonize.py`.
 
@@ -317,6 +416,18 @@ sha256 at the freeze: in the run log.
 ## Run log
 
 Newest first.
+
+### 2026-12-17: revised before the freeze
+
+- The user asked for the first draft's weak points to be corrected before a freeze.
+- Read for it: Warrington 2023, the authors' pipeline code, the sidecars' `ImageType`, the dataset's
+  `software_versions.csv`, the names of the FreeSurfer columns filled per phase, and Jovicich 2009 (Table 2). All
+  listed under [Disclosure](#disclosure-what-has-already-been-seen).
+- Changed: gate 1 gained part 1a and the lateral ventricles; gate 2 gained part 2b; four reported items were added
+  (by phase, each participant left out, by vendor group, by age); the outcome carries its scope. See
+  [What the revision changed](#what-the-revision-of-17-december-changed).
+- 15 tests pass. Calibration re-run on the revised script: 200 sets for each of 21 scenarios.
+- Not frozen. No image processed.
 
 ### 2026-12-16: drafted
 
@@ -335,8 +446,14 @@ Newest first.
   pipeline. *NeuroImage* 2020;219:117012. doi:10.1016/j.neuroimage.2020.117012.
 - Johnson WE, Li C, Rabinovic A. Adjusting batch effects in microarray expression data using empirical Bayes
   methods. *Biostatistics* 2007;8:118–127. doi:10.1093/biostatistics/kxj037.
+- Jovicich J, Czanner S, Han X, et al. MRI-derived measurements of human subcortical, ventricular and intracranial
+  brain volumes: reliability effects of scan sessions, acquisition sequences, data analyses, scanner upgrade,
+  scanner vendors and field strengths. *NeuroImage* 2009;46:177–192. doi:10.1016/j.neuroimage.2009.02.010 (Table 2).
 - Jovicich J, Marizzoni M, Sala-Llonch R, et al. Brain morphometry reproducibility in multi-center 3 T MRI studies:
   a comparison of cross-sectional and longitudinal segmentations. *NeuroImage* 2013;83:472–484.
   doi:10.1016/j.neuroimage.2013.05.007 (Table 4).
+- Warrington S, et al. A resource for development and comparison of multimodal brain 3 T MRI harmonisation
+  approaches. *Imaging Neuroscience* 2023. doi:10.1162/imag_a_00042. Pipeline code:
+  github.com/SPMIC-UoN/ON-Harmony_UKBB_pipeline, branch `ONHarmony`.
 - Warrington S, Torchi A, Mougin O, et al. A multi-site, multi-modal travelling-heads resource for brain MRI
   harmonisation. *Scientific Data* 2025. doi:10.1038/s41597-025-04822-2. Data: OpenNeuro ds004712.

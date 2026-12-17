@@ -42,9 +42,10 @@ def test_session_label():
 
 def test_pooled_spread_is_the_root_mean_square_cv():
     rows = pd.DataFrame({"sub": ["a"] * 4 + ["b"] * 4, "phase": "A", "x": [98.0, 100, 100, 102, 195, 200, 200, 205]})
-    v, df, phase = tv._spread(rows, ["x"])
+    v, df, phase, subs = tv._spread(rows, ["x"])
     want = 100 * np.sqrt((np.var([98, 100, 100, 102], ddof=1) / 100 ** 2 + np.var([195, 200, 200, 205], ddof=1) / 200 ** 2) / 2)
-    assert tv._pooled(v, df)[0] == pytest.approx(want) and list(df) == [3, 3]
+    assert tv._pooled(v, df)[0] == pytest.approx(want) and list(df) == [3, 3] and list(subs) == ["a", "b"]
+    assert len(tv._spread(rows.groupby("sub").head(2), ["x"])[1]) == 0 and len(tv._spread(rows.groupby("sub").head(2), ["x"], 2)[1]) == 2
     idx = tv._boot(phase, 50, np.random.default_rng(0))
     assert tv._pooled(v, df, idx).shape == (50, 1)
     few = rows[rows["sub"] == "a"].head(3)                           # under MIN_SESSIONS: left out
@@ -61,8 +62,19 @@ def test_icc_of_perfect_and_of_offset_scanners():
 def test_planned_design_validates(planned):
     d, ref, res = planned
     r = res["reading"]
-    assert r["gate1_sessions"] and r["gate2_scanners"] and r["outcome"] == "validated"
+    assert r["gate1_sessions"] and r["gate2_scanners"] and r["outcome"] == "validated" and "19 to 50" in r["scope"]
+    assert all(r[k] for k in tv.PARTS)
     w, a, h = res["within_scanner"], res["across_scanners"], res["harmonisation"]
+    assert {k: v["participants"] for k, v in w["median_ratio_to_freesurfer_by_phase"].items()} == {"A": 4, "B": 5}
+    assert {k: v["participants"] for k, v in a["median_ratio_to_freesurfer_by_phase"].items()} == {"A": 10, "B": 10}
+    lo, hi = w["median_ratio_to_freesurfer_leaving_one_participant_out"]
+    assert lo <= w["median_ratio_to_freesurfer"] <= hi and hi - lo < 0.4
+    loo = w["ratio_to_published_leaving_one_participant_out"]
+    assert set(loo) == {"median_of_seven", "Hippocampus", "Lateral_Ventricle"} and loo["median_of_seven"][0] <= w["median_ratio_to_published"]
+    assert w["per_structure"]["Caudate"]["published_young_adults"] == pytest.approx(0.885)
+    groups = a["by_vendor_group"]                       # phase A: 3 + 3 scanners per participant; phase B: 4 + 2
+    assert (groups["philips_and_ge"]["sessions"], groups["siemens"]["sessions"]) == (70, 50)
+    assert sum(g["participants"] for g in a["by_age"].values()) == 20
     assert (w["participants"], w["sessions"], w["degrees_of_freedom"]) == (9, 54, 45)
     assert (a["participants"], a["sessions"], a["degrees_of_freedom"]) == (20, 120, 100)
     assert (h["participants"], h["sessions"], h["fits"], h["sham_fits"], h["features"]) == (20, 120, 20, 20 * tv.SHAMS, 91)
@@ -81,6 +93,31 @@ def test_noisy_sessions_fail_gate_1():
     d, ref = tv.synthetic(2, noise_ratio=3.0, scanner_ratio=1.0)
     r = tv.analyse(d, ref, {}, b=B)["reading"]
     assert not r["gate1_sessions"] and r["outcome"] == "not validated"
+
+
+def test_sessions_noisier_than_freesurfer_fail_gate_1_though_under_the_published_error():
+    d, ref = tv.synthetic(2, noise_ratio=1.45, scanner_ratio=1.0, noise_scale=0.4)       # 1.45 x 0.4 = 0.58 of the published error
+    r = tv.analyse(d, ref, {}, b=B)["reading"]
+    assert r["gate1b_against_published_error"] and not r["gate1a_against_freesurfer"] and not r["gate1_sessions"]
+
+
+def test_noisy_ventricles_alone_fail_gate_1():
+    d, ref = tv.synthetic(2, vent_noise=3.0)                             # the authors' table has no ventricles: 1b only
+    res = tv.analyse(d, ref, {}, b=B)
+    r, w = res["reading"], res["within_scanner"]
+    assert r["gate1a_against_freesurfer"] and not r["gate1b_against_published_error"] and r["outcome"] == "not validated"
+    assert w["median_ratio_to_published_ci95"][1] < 1 < w["per_structure"]["Lateral_Ventricle"]["ratio_to_published_ci95"][0]
+
+
+def test_gate_2_needs_each_phase(planned):
+    res = json.loads(json.dumps(planned[2]))
+    assert tv.reading(res)["gate2_scanners"]
+    res["across_scanners"]["median_ratio_to_freesurfer_by_phase"]["A"]["ratio"] = 1.3      # pooled interval still under the margin
+    r = tv.reading(res)
+    assert r["gate2a_pooled"] and not r["gate2b_each_phase"] and not r["gate2_scanners"] and r["outcome"] == "not validated"
+    d, ref = tv.synthetic(8, noise_ratio=1.4, scanner_ratio=1.4, fs_b=1.6)                 # another FreeSurfer in phase B hides it
+    a = tv.analyse(d, ref, {}, b=B)["across_scanners"]["median_ratio_to_freesurfer_by_phase"]
+    assert a["A"]["ratio"] > 1.25 > a["B"]["ratio"]
 
 
 def test_scanner_dependent_volumes_fail_gate_2():

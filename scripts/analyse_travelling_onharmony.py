@@ -6,13 +6,17 @@ Reads the table PIE writes for the dataset and the authors' own table of measure
 the same sessions); processes no image.
 
 Gates:
-  1. sessions       the same person on the same scanner, months apart (nine participants, six sessions each): the
-                    error between two sessions, as a mean absolute % difference per hemisphere, is no larger than
-                    the published across-session error of FreeSurfer's cross-sectional stream. The 95 % CI of the
-                    ratio ends at or below 1 for the median over seven structures and for the hippocampus
+  1. sessions       the same person on the same scanner, months apart (nine participants, six sessions each). Both:
+                    a. against FreeSurfer on the same sessions: PIE's spread is no more than 1.25 times FreeSurfer's.
+                       The 95 % CI of the median ratio over six structures ends at or below 1.25
+                    b. against the published error: the error between two sessions, as a mean absolute % difference
+                       per hemisphere, is no larger than published for FreeSurfer's cross-sectional stream. The
+                       95 % CI of the ratio ends at or below 1 for the median over seven structures, for the
+                       hippocampus and for the lateral ventricles
   2. scanners       the same person on six scanners (20 participants): PIE's spread across scanners is no more than
                     1.25 times FreeSurfer's on the same sessions. The 95 % CI of the median ratio over six
-                    structures ends at or below 1.25
+                    structures ends at or below 1.25, and the ratio is at or below 1.25 in each phase (the authors'
+                    FreeSurfer version is documented for phase A only)
   3. harmonisation  ComBat fitted on the other participants of a phase and applied to the one left out: that
                     person's spread across scanners after harmonisation, over the same after a sham harmonisation
                     (the training sessions' scanner labels shuffled within participant), median over seven
@@ -59,7 +63,15 @@ STRUCT, KEYS, BILATERAL = cp.STRUCT, cp.KEYS, cp.BILATERAL       # seven structu
 GREY = [s for s in STRUCT if s != "Lateral_Ventricle"]           # the six structures the authors' table has from both tools
 REF_KEYS = [f"vol_{s}_{r}" for r in GREY for s in ("Left", "Right")] + ["vol_Brain_Stem"]
 PUBLISHED_ERROR, ABS = cp.PUBLISHED_ERROR, cp.ABS                # Jovicich 2013, Table 4; mean |difference| per unit of noise SD
-MARGIN = 1.25                                    # gate 2: PIE's spread across scanners against FreeSurfer's
+ALONE = ["Hippocampus", "Lateral_Ventricle"]     # gate 1b: required one by one, besides the median of the seven
+# Reported, no gate: the same error in young adults (Jovicich 2009, Table 2: five adults of mean age 34, 1.5 T, two
+# averaged scans, FreeSurfer 4.0, sessions within a week; left and right averaged here)
+YOUNG_ERROR = {k: (a + b) / 2 for k, (a, b) in {"Hippocampus": (2.34, 1.27), "Amygdala": (6.17, 8.08), "Caudate": (0.55, 1.22),
+                                                "Putamen": (1.93, 1.97), "Pallidum": (3.31, 1.72), "Thalamus": (1.69, 2.04),
+                                                "Lateral_Ventricle": (1.16, 1.80)}.items()}
+MARGIN = 1.25                                    # gates 1a and 2: PIE's spread against FreeSurfer's on the same sessions
+SCOPE = ("healthy adults aged 19 to 50; eight 3 T scanners of three vendors; defaced T1 images; putamen, caudate, thalamus, "
+         "pallidum, hippocampus and amygdala in both gates, the lateral ventricles in gate 1 only")
 MIN_SESSIONS = 4                                 # of a participant's six sessions; fewer: the participant is left out
 MIN_REPEAT, MIN_TRAVEL = 7, 16                   # fewer participants than this: the gate cannot be judged, the script stops
 FEATURES, COVARS = hp.FEATURES, hp.COVARS        # gate 3: the 91 volumes; age, sex, eTIV protected (age linear here)
@@ -143,7 +155,7 @@ def load_reference(data):
             fs, first = ["freesurfer_aseg_Volume_mm3_Brain-Stem"], ["T1_FIRST_brain_stem+4th_ventricle"]
         else:
             _, side, st = k.split("_", 2)
-            fs = [f"freesurfer_aseg_Volume_mm3_{side}-{st}", f"freesurfer_aseg_Volume_mm3_{side}-{st}-Proper"]     # FreeSurfer 6: Thalamus-Proper
+            fs = [f"freesurfer_aseg_Volume_mm3_{side}-{st}", f"freesurfer_aseg_Volume_mm3_{side}-{st}-Proper"]     # Thalamus-Proper: the name before FreeSurfer 7
             first = [f"T1_FIRST_{side.lower()}_{st.lower()}"]
         out[f"fs_{k}"], out[f"first_{k}"] = first_of(fs), first_of(first)
     return out.dropna(subset=["sub", "label"]).drop_duplicates(["sub", "label"]).reset_index(drop=True)
@@ -163,23 +175,26 @@ def _design():
     return rows
 
 
-def synthetic(seed=1, noise_ratio=0.8, scanner_ratio=0.8, scanner_sd=1.5, inter_sd=0.5, lost=0):
+def synthetic(seed=1, noise_ratio=0.8, scanner_ratio=0.8, scanner_sd=1.5, inter_sd=0.5, lost=0, noise_scale=0.6, fs_b=1.0,
+              vent_noise=1.0):
     """Fake tables in the form ``load`` and ``load_reference`` return; every value is generated.
 
     Each tool measures a participant's true volume times (1 + scanner offset + participant-by-scanner term + session
-    noise). The reference tools' session noise is 0.6 of the published across-session error (other volumes: 2 %, the
-    brainstem 1 %); their scanner offsets have SD ``scanner_sd`` %. PIE's session noise is ``noise_ratio`` times the
-    reference's and its scanner offsets ``scanner_ratio`` times the reference's (the same offsets: both tools read
-    the same images). The participant-by-scanner term (SD ``inter_sd`` %) is each tool's own. ``lost`` sessions are
-    made unusable."""
+    noise). The reference tools' session noise is ``noise_scale`` of the published across-session error (other
+    volumes: 2 %, the brainstem 1 %); their scanner offsets have SD ``scanner_sd`` %. PIE's session noise is
+    ``noise_ratio`` times the reference's and its scanner offsets ``scanner_ratio`` times the reference's (the same
+    offsets: both tools read the same images). The participant-by-scanner term (SD ``inter_sd`` %) is each tool's
+    own. ``lost`` sessions are made unusable. ``fs_b`` multiplies FreeSurfer's noise and offsets in phase B (another
+    FreeSurfer version there); ``vent_noise`` multiplies PIE's session noise of the lateral ventricles alone."""
     rng = np.random.default_rng(seed)
     design = _design()
     subs = sorted({r[0] for r in design})
     feats = list(dict.fromkeys([*KEYS, *FEATURES]))
     sd = {f: 2.0 for f in feats}
-    sd.update({f"vol_{s}_{st}": 0.6 * PUBLISHED_ERROR[st] / ABS for st in STRUCT for s in ("Left", "Right")})
+    sd.update({f"vol_{s}_{st}": noise_scale * PUBLISHED_ERROR[st] / ABS for st in STRUCT for s in ("Left", "Right")})
     sd["vol_Brain_Stem"] = 1.0
     noise = np.array([sd[f] for f in feats])
+    vent = np.array([vent_noise if f in ("vol_Left_Lateral_Ventricle", "vol_Right_Lateral_Ventricle") else 1.0 for f in feats])
     between = np.array([0.35 if "Ventricle" in f or "Inf_Lat_Vent" in f else 0.09 for f in feats])
     base = rng.uniform(1500, 9000, len(feats))
     true = {s: base * np.exp(rng.normal(0, between)) for s in subs}
@@ -190,10 +205,11 @@ def synthetic(seed=1, noise_ratio=0.8, scanner_ratio=0.8, scanner_sd=1.5, inter_
     offset = {s: rng.normal(0, scanner_sd, len(feats)) for s in scanners}
     tiv_offset = {s: rng.normal(0, 0.5) for s in scanners}
     inter = {tool: {(p, s): rng.normal(0, inter_sd, len(feats)) for p in subs for s in scanners} for tool in ("pie", "fs", "first")}
-    scale = {"pie": (scanner_ratio, noise_ratio), "fs": (1.0, 1.0), "first": (1.0, 1.2)}
     rows, ref = [], []
     at = {f: i for i, f in enumerate(feats)}
     for sub, ph, s, rep in design:
+        k_fs = fs_b if ph == "B" else 1.0
+        scale = {"pie": (scanner_ratio, noise_ratio * vent), "fs": (k_fs, k_fs), "first": (1.0, 1.2)}
         v = {tool: true[sub] * (1 + (k_scan * offset[s] + inter[tool][(sub, s)] + k_noise * rng.normal(0, noise)) / 100)
              for tool, (k_scan, k_noise) in scale.items()}
         label = f"{s}{rep:03d}"
@@ -254,14 +270,14 @@ def _ci(x):
     return [float(v) for v in np.percentile(x, [2.5, 97.5])]
 
 
-def _spread(rows, cols):
-    """Per participant with at least MIN_SESSIONS rows: the variance of each column over the rows as a fraction of the
-    squared mean, the degrees of freedom (rows - 1) and the phase."""
+def _spread(rows, cols, minimum=None):
+    """Per participant with at least ``minimum`` rows (MIN_SESSIONS unless given): the variance of each column over the
+    rows as a fraction of the squared mean, the degrees of freedom (rows - 1), the phase and the participant."""
     g = rows.groupby("sub", sort=True)
     n = g.size()
-    keep = n.index[n >= MIN_SESSIONS]
+    keep = n.index[n >= (MIN_SESSIONS if minimum is None else minimum)]
     v = (g[cols].var(ddof=1) / g[cols].mean() ** 2).loc[keep].to_numpy(float)
-    return v, (n.loc[keep] - 1).to_numpy(float), g["phase"].first().loc[keep].to_numpy()
+    return v, (n.loc[keep] - 1).to_numpy(float), g["phase"].first().loc[keep].to_numpy(), keep.to_numpy()
 
 
 def _pooled(v, df, idx=None):
@@ -288,11 +304,27 @@ def _by_structure(s, cols, structures):
             for st in structures}
 
 
+def _paired(rows, tool, minimum=None):
+    """PIE's and a reference tool's spreads on the sessions where the tool has all 13 volumes."""
+    tcols = [f"{tool}_{k}" for k in REF_KEYS]
+    pr = rows[(rows[tcols] > 0).all(axis=1)]
+    vp, df, phase, _ = _spread(pr, REF_KEYS, minimum)
+    return vp, _spread(pr, tcols, minimum)[0], df, phase, len(pr)
+
+
+def _median_ratio(vp, vt, df, idx=None):
+    """The median over the six grey structures of PIE's pooled spread over a reference tool's (one value per
+    bootstrap draw with ``idx``)."""
+    p, t = _by_structure(_pooled(vp, df, idx), REF_KEYS, GREY), _by_structure(_pooled(vt, df, idx), REF_KEYS, GREY)
+    return np.median(np.stack([p[k] / t[k] for k in GREY], axis=-1), axis=-1)
+
+
 def stability(rows, b, rng, minimum, what):
     """PIE's spread within participants over ``rows`` (sessions on one scanner, or first sessions on six scanners),
-    per structure, and the same for the authors' two tools on the sessions both have (complete pairs)."""
+    per structure, and the same for the authors' two tools on the sessions both have (complete pairs): pooled, in
+    each phase, and with each participant left out in turn."""
     cols = KEYS + ["eTIV"]
-    v, df, phase = _spread(rows, cols)
+    v, df, phase, _ = _spread(rows, cols)
     if len(df) < minimum:
         raise SystemExit(f"{what}: {len(df)} participants with {MIN_SESSIONS} or more usable sessions, fewer than {minimum}: "
                          "the gate cannot be judged. Nothing was computed.")
@@ -302,10 +334,7 @@ def stability(rows, b, rng, minimum, what):
            "per_structure": {k: {"sd_pct": float(st[k]), "sd_ci95": _ci(stb[k])} for k in BILATERAL},
            "per_measure": {c: {"sd_one_session_pct": float(s[i]), "mdc95_pct": float(1.96 * np.sqrt(2) * s[i])} for i, c in enumerate(cols)}}
     for tool, name in (("fs", "freesurfer"), ("first", "first")):
-        tcols = [f"{tool}_{k}" for k in REF_KEYS]
-        pr = rows[(rows[tcols] > 0).all(axis=1)]
-        vp, dfp, php = _spread(pr, REF_KEYS)
-        vt = _spread(pr, tcols)[0]
+        vp, vt, dfp, php, n_rows = _paired(rows, tool)
         idx = _boot(php, b, rng)
         both = GREY + ["Brain_Stem"]
         p, pb = _by_structure(_pooled(vp, dfp), REF_KEYS, both), _by_structure(_pooled(vp, dfp, idx), REF_KEYS, both)
@@ -313,31 +342,83 @@ def stability(rows, b, rng, minimum, what):
         for k in both:
             out["per_structure"][k].update({f"pie_sd_pct_on_{name}_sessions": float(p[k]), f"{name}_sd_pct": float(t[k]),
                                             f"ratio_to_{name}": float(p[k] / t[k]), f"ratio_to_{name}_ci95": _ci(pb[k] / tb[k])})
-        out[f"median_ratio_to_{name}"] = float(np.median([p[k] / t[k] for k in GREY]))
-        out[f"median_ratio_to_{name}_ci95"] = _ci(np.median(np.stack([pb[k] / tb[k] for k in GREY], axis=1), axis=1))
-        out[f"paired_with_{name}"] = {"participants": int(len(dfp)), "sessions": int(len(pr))}
-    return out, st, stb
+        out[f"median_ratio_to_{name}"] = float(_median_ratio(vp, vt, dfp))
+        out[f"median_ratio_to_{name}_ci95"] = _ci(_median_ratio(vp, vt, dfp, idx))
+        out[f"paired_with_{name}"] = {"participants": int(len(dfp)), "sessions": int(n_rows)}
+        phases = {}
+        for ph in np.unique(php):
+            m = np.flatnonzero(php == ph)
+            draws = rng.choice(len(m), size=(b, len(m)))
+            phases[str(ph)] = {"participants": int(len(m)), "ratio": float(_median_ratio(vp[m], vt[m], dfp[m])),
+                               "ci95": _ci(_median_ratio(vp[m], vt[m], dfp[m], draws)) if len(m) > 1 else None}
+        out[f"median_ratio_to_{name}_by_phase"] = phases
+        loo = [float(_median_ratio(np.delete(vp, i, 0), np.delete(vt, i, 0), np.delete(dfp, i))) for i in range(len(dfp))]
+        out[f"median_ratio_to_{name}_leaving_one_participant_out"] = [min(loo), max(loo)]
+    return out, st, stb, (v, df, cols)
 
 
 def within_scanner(d, b, rng):
     """Gate 1: the participants with repeats, their sessions on the scanner of the repeats."""
     home = d[d["rep"] > 1].groupby("sub")["scanner"].agg(lambda x: x.mode().iloc[0])
     rows = d[d["usable"] & (d["sub"].map(home) == d["scanner"])]
-    out, st, stb = stability(rows, b, rng, MIN_REPEAT, "Gate 1 (sessions)")
+    out, st, stb, (v, df, cols) = stability(rows, b, rng, MIN_REPEAT, "Gate 1 (sessions)")
     for k in STRUCT:
         out["per_structure"][k].update({"error_abs_pct": float(ABS * st[k]), "error_abs_ci95": _ci(ABS * stb[k]),
                                         "published": PUBLISHED_ERROR[k], "ratio_to_published": float(ABS * st[k] / PUBLISHED_ERROR[k]),
-                                        "ratio_to_published_ci95": _ci(ABS * stb[k] / PUBLISHED_ERROR[k])})
+                                        "ratio_to_published_ci95": _ci(ABS * stb[k] / PUBLISHED_ERROR[k]),
+                                        "published_young_adults": float(YOUNG_ERROR[k]),
+                                        "ratio_to_published_young_adults": float(ABS * st[k] / YOUNG_ERROR[k])})
     out["median_ratio_to_published"] = float(np.median([ABS * st[k] / PUBLISHED_ERROR[k] for k in STRUCT]))
     out["median_ratio_to_published_ci95"] = _ci(np.median(np.stack([ABS * stb[k] / PUBLISHED_ERROR[k] for k in STRUCT], axis=1), axis=1))
+    loo = []
+    for i in range(len(df)):
+        one = _by_structure(_pooled(np.delete(v, i, 0), np.delete(df, i)), cols, STRUCT)
+        loo.append({k: float(ABS * one[k] / PUBLISHED_ERROR[k]) for k in STRUCT})
+    medians = [float(np.median(list(x.values()))) for x in loo]
+    out["ratio_to_published_leaving_one_participant_out"] = {"median_of_seven": [min(medians), max(medians)],
+                                                             **{k: [min(x[k] for x in loo), max(x[k] for x in loo)] for k in ALONE}}
     out["sessions_per_scanner"] = {k: int(v) for k, v in rows.groupby("scanner").size().items()}
+    return out
+
+
+def vendor_groups(rows, b, rng):
+    """Reported: PIE against FreeSurfer across the scanners of one group only. Philips and GE corrected gradient
+    distortion on the scanner. The shared Siemens images are not corrected; the authors corrected them offline before
+    their own measurements, so on those scanners the two tools did not read the same image."""
+    out = {}
+    for name, siemens in (("philips_and_ge", False), ("siemens", True)):
+        part = rows[(rows["scanner"].map(VENDOR) == "Siemens") == siemens]
+        vp, vt, df, phase, _ = _paired(part, "fs", minimum=2)
+        if len(df) < 2:
+            continue
+        p, t = _by_structure(_pooled(vp, df), REF_KEYS, GREY), _by_structure(_pooled(vt, df), REF_KEYS, GREY)
+        out[name] = {"participants": int(len(df)), "sessions": int(df.sum() + len(df)),
+                     "pie_median_sd_pct": float(np.median([p[k] for k in GREY])),
+                     "freesurfer_median_sd_pct": float(np.median([t[k] for k in GREY])),
+                     "median_ratio_to_freesurfer": float(_median_ratio(vp, vt, df)),
+                     "median_ratio_to_freesurfer_ci95": _ci(_median_ratio(vp, vt, df, _boot(phase, b, rng)))}
+    return out
+
+
+def age_groups(rows):
+    """Reported: PIE's spread across scanners in the participants under 30 and in those of 30 or more."""
+    v, df, _, subs = _spread(rows, KEYS)
+    age = rows.groupby("sub")["age"].first().reindex(subs).to_numpy(float)
+    out = {}
+    for name, m in (("under_30", age < 30), ("30_or_over", age >= 30)):
+        if m.sum() >= 2:
+            s = _by_structure(_pooled(v[m], df[m]), KEYS, BILATERAL)
+            out[name] = {"participants": int(m.sum()), "median_of_seven_sd_pct": float(np.median([s[k] for k in STRUCT])),
+                         **{k: float(s[k]) for k in BILATERAL}}
     return out
 
 
 def across_scanners(d, b, rng):
     """Gate 2: every participant's first sessions, one per scanner."""
     rows = d[d["usable"] & (d["rep"] == 1)]
-    out, _, _ = stability(rows, b, rng, MIN_TRAVEL, "Gate 2 (scanners)")
+    out = stability(rows, b, rng, MIN_TRAVEL, "Gate 2 (scanners)")[0]
+    out["by_vendor_group"] = vendor_groups(rows, b, rng)
+    out["by_age"] = age_groups(rows)
     return out
 
 
@@ -432,7 +513,7 @@ def harmonisation(d, b, rng):
                 sham[j].append(_fit_apply(train.assign(scanner=shuffled), test, feats)[0])
     after = pd.concat(done).sort_index()
     before = first.loc[after.index]
-    va, df, phase = _spread(after, KEYS)
+    va, df, phase, _ = _spread(after, KEYS)
     vb = _spread(before, KEYS)[0]
     vs = np.mean([_spread(pd.concat(rows).sort_index(), KEYS)[0] for rows in sham], axis=0)
     idx = _boot(phase, b, rng)
@@ -455,12 +536,17 @@ def harmonisation(d, b, rng):
 
 def reading(res):
     w, a, h = res["within_scanner"], res["across_scanners"], res["harmonisation"]
-    g1 = bool(w["median_ratio_to_published_ci95"][1] <= 1 and w["per_structure"]["Hippocampus"]["ratio_to_published_ci95"][1] <= 1)
-    g2 = bool(a["median_ratio_to_freesurfer_ci95"][1] <= MARGIN)
+    g1a = bool(w["median_ratio_to_freesurfer_ci95"][1] <= MARGIN)
+    g1b = bool(w["median_ratio_to_published_ci95"][1] <= 1
+               and all(w["per_structure"][k]["ratio_to_published_ci95"][1] <= 1 for k in ALONE))
+    g2a = bool(a["median_ratio_to_freesurfer_ci95"][1] <= MARGIN)
+    g2b = bool(all(x["ratio"] <= MARGIN for x in a["median_ratio_to_freesurfer_by_phase"].values()))
     lo, hi = h["median_ratio_ci95"]
     g3 = "reduces" if hi < 1 else "increases" if lo > 1 else "no reduction shown"
-    return {"gate1_sessions": g1, "gate2_scanners": g2, "gate3_harmonisation": g3,
-            "outcome": "validated" if g1 and g2 else "not validated"}
+    g1, g2 = g1a and g1b, g2a and g2b
+    return {"gate1a_against_freesurfer": g1a, "gate1b_against_published_error": g1b, "gate1_sessions": g1,
+            "gate2a_pooled": g2a, "gate2b_each_phase": g2b, "gate2_scanners": g2, "gate3_harmonisation": g3,
+            "outcome": "validated" if g1 and g2 else "not validated", "scope": SCOPE}
 
 
 def analyse(d, ref, flow, b=B, seed=SEED):
@@ -498,7 +584,16 @@ SCENARIOS = {
     "large scanner offsets (3 %)": {"scanner_sd": 3.0},
     "offsets differ by person (no common offset)": {"scanner_sd": 0.0, "inter_sd": 2.0},
     "eight sessions lost": {"lost": 8},
+    "lateral ventricles alone noisy (PIE 1.2 of the published error there)": {"vent_noise": 2.5},
+    "phase B's FreeSurfer 1.5 x noisier; PIE equal to phase A's": {"noise_ratio": 1.0, "scanner_ratio": 1.0, "fs_b": 1.5},
+    "phase B's FreeSurfer 1.5 x noisier; PIE 1.35 x phase A's": {"noise_ratio": 1.35, "scanner_ratio": 1.35, "fs_b": 1.5},
+    "sizes as published for phase A (2.1 % within, 3.5 % across); PIE equal": {"noise_ratio": 1.0, "scanner_ratio": 1.0,
+                                                                              "noise_scale": 0.48, "scanner_sd": 2.75},
+    "sizes as published for phase A; PIE 25 % worse": {"noise_ratio": 1.25, "scanner_ratio": 1.25, "noise_scale": 0.48,
+                                                       "scanner_sd": 2.75},
 }
+PARTS = ["gate1a_against_freesurfer", "gate1b_against_published_error", "gate1_sessions", "gate2a_pooled", "gate2b_each_phase",
+         "gate2_scanners"]
 
 
 def _one_set(task):
@@ -509,8 +604,7 @@ def _one_set(task):
     except SystemExit:
         return None
     return (r["reading"], r["within_scanner"]["median_ratio_to_published"], r["within_scanner"]["median_ratio_to_freesurfer"],
-            r["across_scanners"]["median_ratio_to_freesurfer"], r["harmonisation"]["median_ratio"],
-            r["within_scanner"]["median_ratio_to_freesurfer_ci95"][1] <= MARGIN)
+            r["across_scanners"]["median_ratio_to_freesurfer"], r["harmonisation"]["median_ratio"])
 
 
 def calibrate(n, out, b=300, workers=1):
@@ -527,11 +621,10 @@ def calibrate(n, out, b=300, workers=1):
         ok = [g for g in got if g is not None]
         g3 = [g[0]["gate3_harmonisation"] for g in ok]
         rows.append({"scenario": name, "sets": n, "stopped": n - len(ok),
-                     "gate1_holds": sum(g[0]["gate1_sessions"] for g in ok), "gate2_holds": sum(g[0]["gate2_scanners"] for g in ok),
+                     **{k: sum(bool(g[0][k]) for g in ok) for k in PARTS},
                      "validated": sum(g[0]["outcome"] == "validated" for g in ok),
                      "gate3_reduces": g3.count("reduces"), "gate3_no_reduction": g3.count("no reduction shown"), "gate3_increases": g3.count("increases"),
-                     "reported_within_vs_freesurfer_at_or_below_margin": sum(bool(g[5]) for g in ok),
-                     "median_gate1_ratio": float(np.median([g[1] for g in ok])), "median_within_vs_freesurfer": float(np.median([g[2] for g in ok])),
+                     "median_gate1b_ratio": float(np.median([g[1] for g in ok])), "median_gate1a_ratio": float(np.median([g[2] for g in ok])),
                      "median_gate2_ratio": float(np.median([g[3] for g in ok])), "median_gate3_ratio": float(np.median([g[4] for g in ok]))})
         print(json.dumps(rows[-1]), flush=True)
     Path(out).mkdir(parents=True, exist_ok=True)
