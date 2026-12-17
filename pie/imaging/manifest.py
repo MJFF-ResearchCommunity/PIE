@@ -44,10 +44,16 @@ def _nm_slab_coverage_ok(d):
 
 # QC rules per modality (the same thresholds the study used); keep in one place
 T1_KEY_VOLUMES = ["vol_Left_Putamen", "vol_Right_Putamen", "vol_Left_Caudate", "vol_Right_Caudate", "vol_Left_Thalamus", "vol_Right_Thalamus"]
+# Every volume of the reliability analysis (validation.md, T1): left and right putamen, caudate, thalamus, pallidum,
+# hippocampus, amygdala and lateral ventricle, and the brainstem. Any of them empty (0 mm3) is a failed segmentation of
+# that structure. Until 17 Dec 2026 only the six key volumes were checked, and one PPMI scan with an empty pallidum passed.
+T1_NONEMPTY_VOLUMES = [f"vol_{side}_{s}" for s in ("Putamen", "Caudate", "Thalamus", "Pallidum", "Hippocampus", "Amygdala",
+                                                    "Lateral_Ventricle") for side in ("Left", "Right")] + ["vol_Brain_Stem"]
 QC = {
-    # a failed FastSurfer run leaves empty labels (0 mm3); FastSurfer's own check fails a segmented brain under 0.7 L; a
-    # visual "fail" (t1_visual_qc.csv, see t1_visual_ratings) fails. Robust-z outliers are flagged for review, not failed.
-    "t1": lambda d: ((d[[c for c in T1_KEY_VOLUMES if c in d]] > 0).all(axis=1) & ~(_col(d, "BrainSegVol") < 7e5)
+    # a failed FastSurfer run leaves empty labels (0 mm3): every T1_NONEMPTY_VOLUMES column present must be above 0;
+    # FastSurfer's own check fails a segmented brain under 0.7 L; a visual "fail" (t1_visual_qc.csv, see
+    # t1_visual_ratings) fails. Robust-z outliers are flagged for review, not failed.
+    "t1": lambda d: ((d[[c for c in T1_NONEMPTY_VOLUMES if c in d]] > 0).all(axis=1) & ~(_col(d, "BrainSegVol") < 7e5)
                      & ~d.get("t1_visual_qc", pd.Series("", index=d.index)).astype(str).str.lower().eq("fail")),
     # correlation metric: -1 is a perfect fit; a failed registration (inf) or an anti-correlated one must not pass. The bar is
     # 0.2 for the brain-only metric of October 2026 (2nd percentile 0.23 on 240 tuning scans outside the validation set,

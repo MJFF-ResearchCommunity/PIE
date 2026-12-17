@@ -373,8 +373,11 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
       individual change; one scanner per participant; almost all Siemens 3 T.
     - **QC gap found on the way (16 December):** one scan with an empty pallidum label (0 mm³, both sides) passes
       `QC["t1"]`, which checks six key volumes (putamen, caudate, thalamus). This test left out any scan with an
-      empty label among its 15 volumes. The QC rule itself is not changed here, because it selects the samples of
-      tests that are frozen and not yet run.
+      empty label among its 15 volumes. The QC rule itself was not changed here, because it selects the samples of
+      tests that are frozen and not yet run. **Fixed 17 December, at the user's decision:** `QC["t1"]` now fails
+      an empty label in any of those 15 volumes. On PPMI it fails that one scan and no other (2,871 → 2,870 that
+      pass). Logged in the run log of the frozen longitudinal pilot, the one frozen, not-yet-run test whose script
+      reads the rule.
   - **Planned pilot** (longitudinal stream; [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md), frozen 15 October):
     100 participants with two or more visits.
     - **Zero-change control:** same-day pairs.
@@ -546,6 +549,14 @@ script hashes, before its data are processed.
 Newest first.
 
 - **2026-12-17**
+  - **T1 QC now fails an empty label in any of the 15 reliability volumes** (`manifest.T1_NONEMPTY_VOLUMES`), not
+    only in the six key volumes; at the user's decision. On PPMI it fails one scan (the empty pallidum found on
+    16 December) and no other. Logged in the frozen longitudinal pilot's run log before it runs.
+    - **Disclosure, checked today:** that scan is a patient's first visit and was in the PPMI sample of the
+      completed harmonisation tests, which share one loader: the harmonisation test (13 Dec), its permutation
+      baseline, the CovBat evaluation and the PPMI part of the pooling test. There its pallidum (0 mm³ on both
+      sides) was 2 of the 91 harmonised volumes for 1 of about 1,100 participants. Those tests ran once and are not
+      re-run, so their results stand as recorded. The change-over-time test (16 Dec) had already left it out.
   - **eTIV across each person's visits in PPMI (exploratory, not pre-registered)**: rule and script hash fixed
     before the values existed. Detail under eTIV in the T1 section.
     - eTIV computed for the 818 scans that pass QC and had none (ARM64 machine, PIE's eTIV step, 100

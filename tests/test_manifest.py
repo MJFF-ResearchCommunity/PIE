@@ -137,6 +137,16 @@ def test_t1_outliers_are_flagged_small_brains_and_visual_fails_fail_qc(tmp_path)
     assert f.loc[3, "t1_outlier"] and np.isnan(f.loc[5, "vol_Left_Putamen"]) and f.loc[5, "t1_visual_qc"] == "fail"
 
 
+def test_t1_qc_fails_an_empty_label_outside_the_six_key_volumes():
+    from pie.imaging.manifest import QC, T1_NONEMPTY_VOLUMES
+    assert len(T1_NONEMPTY_VOLUMES) == 15 and "vol_Left_Pallidum" in T1_NONEMPTY_VOLUMES
+    d = pd.DataFrame({c: [4000.0, 4000.0, 4000.0] for c in T1_NONEMPTY_VOLUMES} | {"BrainSegVol": [1.1e6] * 3})
+    d.loc[1, ["vol_Left_Pallidum", "vol_Right_Pallidum"]] = 0.0          # a failed pallidum, as found in PPMI
+    d.loc[2, "vol_Brain_Stem"] = np.nan                                  # a volume present in the table but missing
+    assert QC["t1"](d).tolist() == [True, False, False]
+    assert QC["t1"](d.drop(columns=["vol_Left_Amygdala", "vol_Right_Amygdala"])).tolist() == [True, False, False]   # absent columns are skipped
+
+
 def test_t1_visits_keep_every_visit_with_time_scanner_change_and_one_tiv(tmp_path):
     from pie.imaging.manifest import t1_visits
     v = pd.DataFrame({"PATNO": [1, 1, 1, 2], "IMAGEID": ["A", "B", "C", "D"], "EVENT_ID": ["BL", "V04", "V06", "BL"],

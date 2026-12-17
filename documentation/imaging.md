@@ -670,7 +670,10 @@ that T1.
 
 `assemble_features(derived_dir, modality_dirs=None, single_shell_fw=False)` adds the IDPs. All of them are blanked,
 with `t1_qc_pass=False`, when `QC["t1"]` fails:
-- a key subcortical label is empty (FastSurfer failed);
+- one of the 15 volumes of the reliability analysis is empty (0 mm³, or missing in a table that has the column):
+  left and right putamen, caudate, thalamus, pallidum, hippocampus, amygdala and lateral ventricle, and the
+  brainstem (`manifest.T1_NONEMPTY_VOLUMES`; FastSurfer failed on that structure). Until 17 December 2026 only the six
+  putamen, caudate and thalamus volumes were checked, and one PPMI scan with an empty pallidum passed;
 - `BrainSegVol` is under 0.7 L, FastSurfer's own segmentation-volume check;
 - the scan is rated `fail` in `<derived>/t1_visual_qc.csv` (`IMAGEID, rating` with pass, borderline or fail; column
   `t1_visual_qc`).
@@ -864,8 +867,9 @@ participants on one scanner, no controls). What it measured:
   (above the published error of cross-sectional FreeSurfer), and a step at the first visit could not be ruled out
   to within 1.5 %. Whether that is measurement or non-linear biology is open.
 - **The hippocampus met every criterion**, but the test required both structures.
-- A scan can pass `QC["t1"]` with an empty label in a structure outside the six key volumes (one such scan in
-  PPMI: pallidum, 0 mm³). Drop volumes of 0 before computing change.
+- Until 17 December 2026 a scan could pass `QC["t1"]` with an empty label outside the six key volumes (one such
+  scan in PPMI: pallidum, 0 mm³). `QC["t1"]` now fails an empty label in any of the 15 volumes of the reliability
+  analysis; that scan is the only PPMI scan the change fails.
 
 **Every modality, every visit.** The DWI and FLAIR CLIs take `--per-visit`, in a separate `--work-dir`:
 - `batch.visit_jobs` runs one modality session per finished T1 session.

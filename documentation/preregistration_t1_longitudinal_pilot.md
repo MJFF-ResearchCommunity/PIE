@@ -171,6 +171,13 @@ sha256 at the freeze: in the run log.
 
 ## Run log
 
+- 2026-12-17: **PIE's T1 QC rule changed; nothing run here.** At the user's decision `QC["t1"]` now fails a scan
+  with an empty label (0 mm³) in any of the 15 volumes of the reliability analysis, not only the six key volumes
+  (`manifest.T1_NONEMPTY_VOLUMES`). This pilot's selection reads the rule through `manifest.t1_visits`, so from
+  today it uses the new rule. On PPMI's table the change fails one scan, the one with the empty pallidum noted
+  below, and passes no new one. Its frozen script is unchanged (sha256 above). The pilot is still blocked: PIE holds
+  no control with a follow-up T1.
+
 - 2026-12-16: **disclosure; nothing run here, nothing changed.** A separate pre-registered test of the per-visit
   (cross-sectional) volumes was run once ([preregistration_t1_change_pervisit.md](preregistration_t1_change_pervisit.md);
   not validated).
