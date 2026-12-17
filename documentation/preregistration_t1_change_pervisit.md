@@ -50,7 +50,18 @@ been seen.
 - **Counts**, from dates, QC flags, cohort labels and scanner fields: everything under [Sample](#sample).
 - **Not seen:** any volume of a follow-up visit set against another visit of the same participant on another day.
   The October pilot's disclosure said the same on 15 October; nothing has been computed since.
-- **Published numbers** read on 15 December to set the bars: under [Gates](#gates) and [References](#references).
+- **Published numbers** read on 15 and 16 December to set the bars: under [Gates](#gates) and
+  [References](#references).
+- **Checks on the real table before the freeze (16 December), counts only:**
+  - The selection was run with the analysis script and counted ([Sample](#sample)).
+  - The whole analysis was run once on the real visit structure (participants, dates, cohort, scanner) with
+    **every volume replaced by generated values** and generated same-day pairs. Printed: that it completed, the
+    counts per gate, and that every number in the result is finite. No gate value was printed or saved.
+  - One usable scan has an **empty pallidum label** (0 mm³, both sides) and passes PIE's QC, which checks six key
+    volumes. It is the first of a patient's two visits. It could not have touched a gate (the pallidum is not gated
+    in gate 3, and the participant has two visits), but it would have distorted the reported pallidum figures. A
+    rule was added before the freeze: all 15 volumes above 0 ([Sample](#sample)). PIE's QC rule is not changed
+    here; the gap is noted in [validation.md](validation.md).
 
 ## Sample
 
@@ -67,7 +78,8 @@ The sha256 of both tables is recorded at the freeze.
 **Selection** (fixed; every step is counted in the result):
 
 1. Rows that pass PIE's T1 QC (`QC["t1"]`) and have a real date: 2,867.
-2. All 15 volumes present; one row per participant and day: 2,867.
+2. All 15 volumes present: 2,867. All 15 above 0: 2,866. An empty label (0 mm³) is a failed segmentation of that
+   structure, as PIE's QC already holds for its six key volumes. One row per participant and day: 2,866.
 3. Cohort Parkinson's disease or prodromal. Controls have no second visit; other cohorts are left out.
 4. Visits on the scanner of the participant's first visit (`scanner_id`: the device serial number, else the station
    name, else vendor and model). Visits on another scanner are reported apart.
@@ -77,20 +89,21 @@ The sha256 of both tables is recorded at the freeze.
 
 | | PD | Prodromal | Total |
 |---|---|---|---|
-| Two or more usable visits | 161 | 194 | 355 |
-| Two or more visits on the first visit's scanner | 146 | 175 | 321 |
-| of those, spanning 0.75 years or more (**gate 3**) | 143 | 174 | **317** |
+| Two or more usable visits | 160 | 194 | 354 |
+| Two or more visits on the first visit's scanner | 145 | 175 | 320 |
+| of those, spanning 0.75 years or more (**gate 3**) | 142 | 174 | **316** |
 | Three or more visits on the first visit's scanner (**gates 1 and 2**) | 66 | 40 | **106** |
 | A visit on another scanner (reported apart) | | | 57 |
 | Controls with two or more visits | | | **0** |
 
-- **Span** of the 317: median 1.19 years, quartiles 1.04 to 2.01, longest 4.27. By span: 178 under 1.25 years, 116
+- **Span** of the 316: median 1.19 years, quartiles 1.04 to 2.01, longest 4.27. By span: 177 under 1.25 years, 116
   from 1.25 to 2.25, 23 longer.
-- **Visits** on one scanner: 215 participants with two, 105 with three, 1 with four. The noise estimate has 107
+- **Visits** on one scanner: 214 participants with two, 105 with three, 1 with four. The noise estimate has 107
   degrees of freedom.
-- **Age at the first scan** (all 355): PD 63.6 ± 9.6 years, prodromal 67.7 ± 6.1.
-- **Scanners** (first scans of the 355): Siemens 343, Philips 5, GE 1, other 6; 3 T 343, 1.5 T 6. First scans date
-  mostly from 2021 to 2023.
+- **Age at the first scan** (counted on 15 December on the 355 with two or more usable visits, before the
+  empty-label rule): PD 63.6 ± 9.6 years, prodromal 67.7 ± 6.1.
+- **Scanners** (first scans of the same 355): Siemens 343, Philips 5, GE 1, other 6; 3 T 343, 1.5 T 6. First scans
+  date mostly from 2021 to 2023.
 - **Same-day pairs:** 29 (27 prodromal, 2 PD).
 
 **Stopping rule.** If the selection gives fewer than 40 participants for gates 1 and 2, or fewer than 100 for gate
@@ -156,7 +169,7 @@ For each participant whose visits on one scanner span 0.75 years or more: the sl
 all their visits, in % of their own mean volume per year. The group value is the median, with a bootstrap 95 % CI
 (2,000 resamples).
 
-The 0.75-year minimum keeps annual visits that fall a few weeks short of a year (52 of the 321 participants span
+The 0.75-year minimum keeps annual visits that fall a few weeks short of a year (52 of the 320 participants span
 0.75 to 1.0 years; 4 span less and are left out).
 
 ## Gates
@@ -176,8 +189,19 @@ reported.
 - Fraser et al. 2015, meta-analysis of healthy ageing: 0.98 %/yr loss (95 % CI 0.27 to 1.70) in studies of mean age
   55 to under 70; 1.12 %/yr (0.86 to 1.38) at 70 and over.
 - Fjell et al. 2009: 0.84 % in one year in healthy adults of mean age 76.
-- The slow end, −0.27, is Fraser's lower bound, as in the October pilot. The fast end, −2.0, is about twice the
-  healthy rate: an allowance for disease, set by judgement. No published hippocampal rate in Parkinson's was used.
+- In Parkinson's (read 16 December, before the freeze; both FreeSurfer, 3 T, two scans about 18 months apart):
+  - Mak et al. 2015, Table 2, change over 18 months, left and right: −1.5 % and −1.7 % with normal cognition
+    (66 patients, mean age 63); −3.2 % and −5.3 % with mild cognitive impairment (39, mean age 69); −0.8 % and
+    −1.7 % in 37 controls. Per year (my division by the scan interval): about −1.0 and −1.1 %; −2.1 and −3.5 %;
+    −0.5 and −1.0 %.
+  - Foo et al. 2017, Table 2, change over a mean 1.3 years, left and right: −1.87 % and −1.45 % in 42 patients who
+    stayed cognitively normal; −2.63 % and −1.70 % in 12 who developed mild cognitive impairment. Per year (my
+    division): about −1.4 and −1.1 %; −2.0 and −1.3 %.
+- The slow end, −0.27, is Fraser's lower bound, as in the October pilot.
+- The fast end, −2.0, was first set by judgement at about twice the healthy rate. The two Parkinson's studies
+  support it: patients without cognitive impairment lose about 1.0 to 1.4 % a year, and 2 % a year and more is
+  what patients with mild cognitive impairment lose. A median beyond −2.0 in this sample, most of which is early
+  or prodromal, would not be plausible. The window was not changed.
 
 **Ventricle window.**
 
@@ -250,7 +274,7 @@ No gate on any of these.
 Every value and label generated; nothing from a participant. The synthetic sets have the planned shape: 161 and 194
 participants in two groups, two to four visits about one to two years apart, a scanner change in about one in six,
 29 same-day pairs. The set of the dry run gives 103 participants for gates 1 and 2 and 309 for gate 3 (planned: 106
-and 317). Known truth: hippocampus about −1.0 %/yr, lateral ventricles about +2.7 %/yr (skewed), noise at the same-day
+and 316). Known truth: hippocampus about −1.0 %/yr, lateral ventricles about +2.7 %/yr (skewed), noise at the same-day
 level, change in a straight line.
 
 ### What it changed in the design
@@ -261,9 +285,14 @@ level, change in a straight line.
   Lowered to 0.75 years.
 - **Gates 1 and 2 on the CI**, not on the point estimate, so that an imprecise estimate cannot pass by luck.
 
+Added on 16 December from the checks on the real table, not from the calibration: the **empty-label rule** (all 15
+volumes above 0; see [Disclosure](#disclosure-what-has-already-been-seen)). The synthetic data have no empty label,
+so the calibration below gives the same numbers with and without the rule (checked: identical output).
+
 ### The final design on synthetic sets
 
-200 sets per row (bootstrap 300 resamples per set; the real run uses 2,000). Script sha256 `28323335…`.
+200 sets per row (bootstrap 300 resamples per set; the real run uses 2,000). Script sha256 `2060d6ec…` (the
+version with the empty-label rule; run 16 December).
 
 | Synthetic truth | Gate 1 holds | Gate 2 holds | Gate 3 holds | Validated | Validated, noisier | Not validated |
 |---|---|---|---|---|---|---|
@@ -327,8 +356,8 @@ a result has been seen is marked as such and the affected result is reported as 
   write a second real result.
 - `tests/test_analyse_t1_change_pervisit.py`: 10 tests on synthetic data (known change recovered; noise in the
   published unit; fourfold noise, a first-visit offset and no change each fail their gate; scanner-change visits
-  stay out of the gates; exact lines give zero noise and zero step; exclusions counted; too few participants stops
-  the run; a second real result is refused).
+  stay out of the gates; exact lines give zero noise and zero step; exclusions counted, an empty label among them;
+  too few participants stops the run; a second real result is refused).
 
 ```
 PYTHONPATH=. python scripts/analyse_t1_change_pervisit.py --derived <derived> --ppmi <study_data> --out <dir>
@@ -344,10 +373,14 @@ Not frozen. Not run.
 
 - Fjell AM, Walhovd KB, Fennema-Notestine C, et al. One-year brain atrophy evident in healthy aging. *J Neurosci*
   2009;29:15223–15231. doi:10.1523/JNEUROSCI.3252-09.2009 (Table 2).
+- Foo H, Mak E, Chander RJ, et al. Associations of hippocampal subfields in the progression of cognitive decline
+  related to Parkinson's disease. *NeuroImage Clin* 2017;14:37–42. doi:10.1016/j.nicl.2016.12.008 (Table 2).
 - Fraser MA, Shaw ME, Cherbuin N. A systematic review and meta-analysis of longitudinal hippocampal atrophy in
   healthy human ageing. *NeuroImage* 2015;112:364–374.
 - Jovicich J, Marizzoni M, Sala-Llonch R, et al. Brain morphometry reproducibility in multi-center 3 T MRI studies:
   a comparison of cross-sectional and longitudinal segmentations. *NeuroImage* 2013;83:472–484.
   doi:10.1016/j.neuroimage.2013.05.007 (Table 4).
+- Mak E, Su L, Williams GB, et al. Baseline and longitudinal grey matter changes in newly diagnosed Parkinson's
+  disease: ICICLE-PD study. *Brain* 2015;138:2974–2986. doi:10.1093/brain/awv211 (Table 2).
 - Mak E, Su L, Williams GB, et al. Longitudinal whole-brain atrophy and ventricular enlargement in nondemented
   Parkinson's disease. *Neurobiol Aging* 2017;55:78–90.

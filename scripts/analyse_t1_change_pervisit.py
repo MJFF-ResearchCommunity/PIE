@@ -61,6 +61,8 @@ def frame(v, cov):
     flow["usable_dated_rows"] = int(len(u))
     u = u[u[KEYS].notna().all(axis=1)]
     flow["with_all_15_volumes"] = int(len(u))
+    u = u[(u[KEYS] > 0).all(axis=1)]          # an empty label (0 mm3) is a failed segmentation of that structure
+    flow["with_all_15_volumes_above_0"] = int(len(u))
     u = u.sort_values(["PATNO", "SCAN_DATE", "IMAGEID"]).drop_duplicates(["PATNO", "SCAN_DATE"])
     flow["one_row_per_visit_day"] = int(len(u))
     u = u.merge(cov[["PATNO", "COHORT"]].drop_duplicates("PATNO"), on="PATNO", how="left")
@@ -82,7 +84,7 @@ def same_day_pairs(derived):
     t = t[QC["t1"](t).to_numpy()]
     day = pd.to_datetime(t["SCAN_DATE"], errors="coerce").dt.strftime("%Y-%m-%d")
     t = t.assign(day=day)[day.notna() & ~day.fillna("").str.startswith("9999")]
-    t = t[t[KEYS].notna().all(axis=1)].sort_values(["PATNO", "day", "IMAGEID"])
+    t = t[t[KEYS].notna().all(axis=1) & (t[KEYS] > 0).all(axis=1)].sort_values(["PATNO", "day", "IMAGEID"])
     g = t.groupby(["PATNO", "day"])
     t = t[g["IMAGEID"].transform("size") >= 2]
     t = t.groupby(["PATNO", "day"]).head(2)

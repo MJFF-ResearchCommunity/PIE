@@ -94,14 +94,16 @@ def test_exact_lines_have_no_noise_and_no_step():
 
 
 def test_frame_counts_exclusions_and_keeps_one_row_per_visit_day():
-    v = pd.DataFrame({"PATNO": ["a", "a", "a", "b", "b", "c"], "IMAGEID": list("123456"),
-                      "SCAN_DATE": pd.to_datetime(["2001-01-01", "2002-01-01", "2002-01-01", "2001-01-01", None, "2001-01-01"]),
-                      "t1_qc_pass": [True, True, True, True, True, False], "scanner_id": ["x", "y", "y", "x", "x", "x"]})
+    v = pd.DataFrame({"PATNO": ["a", "a", "a", "b", "b", "c", "d"], "IMAGEID": list("1234567"),
+                      "SCAN_DATE": pd.to_datetime(["2001-01-01", "2002-01-01", "2002-01-01", "2001-01-01", None, "2001-01-01", "2001-01-01"]),
+                      "t1_qc_pass": [True, True, True, True, True, False, True], "scanner_id": ["x", "y", "y", "x", "x", "x", "x"]})
     for k in ch.KEYS:
         v[k] = 1000.0
-    cov = pd.DataFrame({"PATNO": ["a", "b", "c"], "COHORT": ["Parkinson's Disease", "Healthy Control", "Prodromal"]})
+    v.loc[6, "vol_Left_Pallidum"] = 0.0                               # an empty label that passes QC
+    cov = pd.DataFrame({"PATNO": ["a", "b", "c", "d"], "COHORT": ["Parkinson's Disease", "Healthy Control", "Prodromal", "Prodromal"]})
     s, flow = ch.frame(v, cov)
-    assert flow == {"rows": 6, "participants": 3, "usable_dated_rows": 4, "with_all_15_volumes": 4, "one_row_per_visit_day": 3}
+    assert flow == {"rows": 7, "participants": 4, "usable_dated_rows": 5, "with_all_15_volumes": 5, "with_all_15_volumes_above_0": 4,
+                    "one_row_per_visit_day": 3}
     assert s["cohort"].tolist() == ["PD", "PD", "HC"] and s["same_scanner"].tolist() == [True, False, True]
     assert s["years"].tolist() == pytest.approx([0.0, 365 / 365.25, 0.0])
 
