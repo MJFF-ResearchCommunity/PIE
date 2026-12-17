@@ -1,7 +1,7 @@
 # Pre-registration: PIE's T1 volumes in travelling subjects (ON-Harmony: 20 adults on six 3 T scanners each)
 
-**Status: DRAFT 2026-12-16, revised 2026-12-17. Not frozen. Not run.** The images are downloaded and checked. No
-image of the dataset has been processed, no volume computed, and no measurement of the authors' table read. What
+**Status: FROZEN 2026-12-17. Not run.** Drafted 16 December, revised twice on 17 December, then frozen. At the
+freeze no image of the dataset had been processed, no volume computed, and no measurement of the authors' table read. What
 has been seen is listed under [Disclosure](#disclosure-what-has-already-been-seen). The revision made the gates
 stricter: see [What the revision changed](#what-the-revision-of-17-december-changed).
 
@@ -453,6 +453,45 @@ sha256 at the freeze: in the run log.
 ## Run log
 
 Newest first.
+
+### 2026-12-17: frozen
+
+The user's instruction: "Freeze and run". From here on any change is a deviation, written here before it is acted on.
+
+**Last checks before the freeze.** None touched an ON-Harmony image or measurement.
+
+- **The real folder's shape, from its metadata:** 20 participants, ten per phase, 13 men and 7 women, all ages
+  numeric. 165 session labels, all read. Every participant's six first sessions are on their phase's six scanners.
+  Nine participants have repeats, each on one scanner with repeats 2 to 6: four in phase A, five in phase B.
+- **PIE's two commands on a made-up folder:** four open scans of another dataset (OpenNeuro ds000245) laid out as
+  two participants with two sessions each, under made-up labels. Both commands ended with return code 0 in 225
+  seconds. The script's loader read the output: 4 images, 4 indexed, 4 segmented, 4 usable, labels and repeats as
+  laid out, all 15 volumes, eTIV and all 91 harmonised volumes present. Multi-session folders work.
+- The real data folder: 343 files, none writable. No work folder and no result folder existed.
+
+**sha256 at the freeze** (LF, in the clean clone at `4f79bb9`; the freeze commit changes documentation only):
+
+| File | sha256 |
+|---|---|
+| `scripts/analyse_travelling_onharmony.py` | `b6e7ce6b10ffe430dc1cce6279edea22869e2ee4e71d70c243d35002d5576f21` |
+| `tests/test_analyse_travelling_onharmony.py` | `3d70d92221bdb25332bb85875a1e888c8c7b6410516557d8a10608dd772938c9` |
+| `scripts/analyse_t1_change_pervisit.py` (imported, frozen 16 Dec) | `2060d6ec91a61f34b3fb4e90b4dff2032226348f215ac015cd1a04565f5ed232` |
+| `scripts/analyse_harmonisation_ppmi.py` (imported, frozen 13 Dec) | `e8ecc147a7c1fe52c76be6cbb32b10150224e5a91c814b00bbf1726db447b592` |
+| `pie/imaging/harmonize.py` | `b67d0bb66da724fdf4b5fffe633b306a15a290c18e4cac8eb0bfeff8bf4f6245` |
+| `pie/imaging/manifest.py` | `2fbe5f0485253a983a4ff14d41b82b2f3ef35ab544b93deef7bf79962a09c3cf` |
+| `pie/imaging/run.py` | `dbcd47482a576db506e5f2ad7f45e09159f6846bec0d2cd9426b7564423d132b` |
+| `pie/imaging/index.py` | `a17cbed50304af986df8f67ccb57747e6362263f96c9aba41e9b8d01373ce18a` |
+| `pie/imaging/convert.py` | `8887d21b12d7e7d7028b620658681bbd4366ebf013eb8854761354efd3b99438` |
+| `pie/imaging/fastsurfer.py` | `598580d366d517cb0360f36a6420f7d2bf6f66b28f6273976c5288a0bdbbf723` |
+| `pie/imaging/features.py` | `8ba9089f997ff72c35c308678b01185833305a1fb0145d5f8e34c9ffd31ed839` |
+
+**How it will run.**
+
+- Processing: the two commands of [Processing](#processing-fixed), from the clean clone, as one capped user unit
+  (10 GB), with the environment of the run of 13 December. One pass.
+- Analysis: `scripts/analyse_travelling_onharmony.py --data <data> --work <work> --out <result>`, once, after the
+  hashes above are checked again in the clean clone.
+- Data, work and result folders: `~/pie_validation/20261216_onharmony/{data,work,result}` on the ARM64 machine.
 
 ### 2026-12-17: revised before the freeze
 
