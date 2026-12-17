@@ -834,7 +834,9 @@ not written to. 165 of 165 registered and passed FreeSurfer's check.
 a robust z-score. Beyond 2.5, 3 or 4 robust SDs it flags four first sessions, the same four each time. That is in
 healthy young adults. With atrophy the ratio varies more between people, and brain mask volume cannot stand in
 for head size in patients. Counted on PPMI the same day, exploratory ([validation.md](validation.md), eTIV under
-T1): 2 of 2,053 scans as far off as the four here, 34 beyond 3 robust SDs, not confirmed as failures. Not a QC rule.
+T1): 2 of 2,053 scans as far off as the four here, 34 beyond 3 robust SDs, not confirmed as failures. Filled for
+every PPMI scan that passes QC, eTIV varies 2.4 % across scanners within a person, close to the 2.35 % here
+without the four. Not a QC rule.
 
 **Limits.** 20 healthy young adults, defaced images, 3 T. Four scans are few: how often this happens elsewhere
 is not known, nor why the default atlas fails on them. Scripts and result files of this look are kept with the
