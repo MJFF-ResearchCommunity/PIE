@@ -1,7 +1,16 @@
 # Pre-registration: PIE's T1 path on open data of adults over 50 (PAN and DLBS)
 
-**Status: FROZEN 17 December 2026**, before any image of these datasets was processed by PIE. Runs once on the
-ARM64 machine. The sha256 of the frozen files are in the [run log](#run-log).
+**Status: FROZEN 17 December 2026**, before any image of these datasets was processed by PIE. **Run once on the
+ARM64 machine, analysed 18 December 2026; not to be re-run.** The sha256 of the frozen files are in the
+[run log](#run-log).
+
+**Outcomes** ([result](#result-18-december-2026)):
+
+- **A: not validated.** A1 held; A2 failed on one of its four checks, through a fault in this test's own date
+  comparison, not in PIE.
+- **A3: as expected.**
+- **B: within the published error.**
+- **C: does not support the check.** PIE does not adopt it.
 
 Three questions, each with its own outcome, answered from one processing run of two open datasets:
 
@@ -291,12 +300,188 @@ a result has been seen is marked as such and the affected result is reported as 
 
 sha256 at the freeze: in the run log.
 
+## Result (18 December 2026)
+
+From `analyse` run once on the ARM64 machine, from the clean clone at `898b7c0`, all nine frozen hashes matched.
+The result file's sha256 is `f283d990…` (the run log has it whole). Every number the result holds is given
+here. Everything marked exploratory was computed after the result was seen.
+
+### Flow
+
+All 1,051 T1w images ended usable: indexed, segmented, passing QC and carrying an eTIV.
+
+| Folder | Images | Usable |
+|---|---|---|
+| PAN | 234 | 234 |
+| DLBS run 1 | 807 | 807 |
+| DLBS run 2 | 10 | 10 |
+
+No step failed, no re-attempt was made and there was no machine event. The run took 11 h 27 min.
+
+### A. Dated sessions (PAN): not validated
+
+- **A1 held:** 234 of 234 sessions usable (bar 95 %):
+
+  | Session | Usable |
+  |---|---|
+  | `ses-01` | 114 of 114 |
+  | `ses-02` | 14 of 14 |
+  | `ses-follow01` | 94 of 94 |
+  | `ses-follow02` | 12 of 12 |
+
+- **A2 failed, on one of its four checks:**
+
+  | Check | Held for |
+  |---|---|
+  | Scan date equals the session's `scans.tsv` | 234 of 234 rows |
+  | Visit order as the dates give it | 234 of 234 |
+  | Years from baseline within a day | 234 of 234 rows with a baseline |
+  | Each participant's first session date equals `baseline_scan_datetime` in `participants.tsv` | **0 of 114** |
+
+- **Why the fourth check failed (exploratory).** Every `baseline_scan_datetime` carries a UTC offset (`-0700`,
+  Arizona time); the dates in `scans.tsv`, and so PIE's dates, carry none. The analysis read the baseline with its
+  offset and compared it with PIE's date. pandas never counts a date with an offset as equal to one without, so
+  every participant failed.
+  - Neither the dry run nor the tests could show it: their generated files had no offset.
+  - The count in the Data section, made before the freeze, compared the dates as written.
+  - With the offset dropped and the local date kept, PIE's first session date equals the dataset's baseline
+    date for **114 of 114** (the frozen script's loaders, unchanged; script in the work area).
+- **What it means.** The outcome stays **not validated**, because the frozen rule gives it and the fault was found
+  after the result was seen. The fault is in this test, not in PIE:
+  - PIE's date equals the date in the dataset's own session tables in every row.
+  - PIE reads each `acq_time` on its own and keeps the local date and time as written
+    (`index.bids_sessions`), so a dataset with offsets in `scans.tsv` is dated the same way.
+  - Claiming A would take a new pre-registration.
+
+### A3. Change over two years (PAN): as expected
+
+- 105 participants, a median 2.21 years apart. Every pair crossed the software upgrade (E11 to XA30), and no
+  participant had a follow-up only on another scanner.
+
+| Structure | Change per year | 95 % interval | Window |
+|---|---|---|---|
+| Hippocampus | −0.43 % | −0.64 to −0.35 | −2.0 to −0.27 |
+| Lateral ventricles | +4.24 % | +3.74 to +4.54 | +0.5 to +6.0 |
+
+- Both hold. The hippocampus sits at the slow end of its window: the meta-analysis behind it gives −0.98 %/yr.
+- Reported: putamen −0.62, thalamus −0.58, amygdala −0.31, caudate −0.25, pallidum +0.07 %/yr.
+- **Read with the upgrade:** PIE's change is plausible despite it. The upgrade's own step cannot be separated from
+  ageing in these pairs.
+
+### B. Repeat scans over 50 (PAN): within the published error
+
+- 14 pairs.
+
+| Structure | Error | Published | Ratio |
+|---|---|---|---|
+| Putamen | 2.18 % | 4.61 % | 0.47 |
+| Caudate | 1.67 % | 2.57 % | 0.65 |
+| Thalamus | 1.94 % | 4.97 % | 0.39 |
+| Pallidum | 2.16 % | 7.44 % | 0.29 |
+| Hippocampus | 1.75 % | 3.26 % | 0.54 |
+| Amygdala | 3.79 % | 7.03 % | 0.54 |
+| Lateral ventricles (own line) | 2.44 % | 2.35 % | 1.04 |
+
+- **Gated, both hold:**
+  - six grey structures: median ratio 0.50 [0.36, 0.64];
+  - hippocampus: 0.54 [0.36, 0.76].
+- **Lateral ventricles,** own line: 1.04 [0.66, 1.45], not shown within the published error.
+- **Reported:**
+  - With each pair left out in turn, the median ratio runs 0.43 to 0.53.
+  - Median over pairs: putamen 1.69, caudate 1.13, thalamus 1.54, pallidum 1.94, hippocampus 1.49,
+    amygdala 3.94, lateral ventricles 1.83 %.
+  - Largest pair: putamen 6.1, caudate 4.8, thalamus 4.9, pallidum 5.1, hippocampus 5.7, amygdala 7.4,
+    lateral ventricles 7.7 %.
+  - eTIV between the repeats: a mean 0.87 % apart, at most 4.45 %.
+- **Against the calibration and PPMI:** the hippocampus ratio, 0.54, is where the calibration put B at 100 %
+  (scan noise 1.5 %). In PPMI's same-day repeats PIE stood at 0.36. These scans are weeks apart, in older adults,
+  after a session that needed correcting.
+
+**DLBS's ten second runs** (no gate): the first run, which the dataset says had motion, against its repeat.
+
+| Structure | Error | Ratio |
+|---|---|---|
+| Putamen | 8.47 % | 1.84 |
+| Caudate | 9.28 % | 3.61 |
+| Thalamus | 5.59 % | 1.13 |
+| Pallidum | 11.87 % | 1.60 |
+| Hippocampus | 5.73 % | 1.76 |
+| Amygdala | 7.03 % | 1.00 |
+| Lateral ventricles | 2.12 % | 0.90 |
+
+- The median over the six grey structures is 1.68. eTIV moved 0.85 %.
+- **PIE flagged none of the motion scans.** Its QC failed 0 of the 10 first runs, and its outlier flag
+  (`t1_outlier`) marked none of them. Its QC failed 0 of the 10 second runs.
+- In these ten cases, motion that moved the volumes by about 1.7 times the published error got through PIE's QC
+  unmarked.
+
+### C. An eTIV check (PAN and DLBS): does not support the check
+
+| | Result | 95 % interval | Bar | |
+|---|---|---|---|---|
+| **C1:** failures caught | 13 of 24 (54 %) | 35 to 72 % | at least 80 % | **fails** |
+| **C2:** consistent scans flagged | 12 of 834 (1.4 %) | 0.8 to 2.5 % | at most 2 % | holds |
+
+| | PAN | DLBS (run 1) |
+|---|---|---|
+| Usable scans (people) | 234 (114) | 807 (314) |
+| Robust SD of the check, with age line / without | 2.9 / 3.1 % | 4.7 / 5.4 % |
+| Flagged, with / without | 3 / 3 | 40 / 37 |
+| Truth: consistent | 231 | 603 |
+| Truth: grey | 2 | 106 |
+| Truth: unknown | 1 | 84 |
+| Truth: failed scans | 0 | 14 |
+| Failure units (failed scans + failed pairs) | 0 | 24 (14 + 10) |
+| Units caught, with / without | — | 13 / 12 |
+| False flags, with / without | 0 / 0 | 12 / 11 |
+| Flags whose truth is unknown or grey | 3 | 22 |
+
+- **Without the age line:** 12 caught (50 %) and 11 false flags (1.3 %).
+- PIE does not adopt the check.
+
+**What the failures are (exploratory, DLBS).**
+
+- **They are eTIV failures.** A failed scan's eTIV is 10.2 to 36.5 % from the person's other scans (median 16.1 %,
+  quartiles 12.5 to 21.9). Its brain mask volume barely moves: a median −0.2 % in the caught units and −0.6 % in
+  the missed ones.
+- **Why the check misses them.** Its yardstick is the spread between people: 4.7 % in DLBS, against the 2.5 %
+  the calibration assumed (the pre-registration warned of this). Within a person the same quantity spreads
+  0.7 %. A failure of 10 to 15 % is two to three of the check's SDs.
+
+  | Failure size | Caught |
+  |---|---|
+  | 10 to 15 % | 3 of 9 |
+  | 15 to 20 % | 4 of 6 |
+  | 20 to 30 % | 4 of 7 |
+  | Over 30 % | 2 of 2 |
+
+- **No wave-wide shift.** The blind spot named above did not occur.
+  - In the same people, eTIV moved +0.23 % from wave 1 to wave 2 and +0.45 % from wave 1 to wave 3 (medians).
+  - Brain mask volume moved −0.81 % and −2.01 %, as ageing predicts.
+  - Failed scans by wave: 4, 4 and 6. Failed pairs: 9 in waves 1 and 2, 1 in waves 1 and 3.
+- **How common.** Over 10 % apart: 18 of 300 people between waves 1 and 2, and 12 of 193 between waves 1
+  and 3, about 6 % each. In PPMI, 4 of 236 people with two scans. DLBS is Philips throughout. The
+  travelling-subject failures were Philips too.
+- **Protocol** (sidecars, counted):
+  - wave 1: `MPRAGE2100SENSE` 219 and `WIPMPRAGE2100SENSE` 95;
+  - waves 2 and 3: `WIPMPRAGE2100SENSE` in all but one.
+- **A within-person check** (a visit's eTIV against the same person's other visits) has a far smaller yardstick,
+  but:
+  - it is the rule this test used as its truth, so this test cannot validate it;
+  - it applies only to people with several visits.
+
+**Work area:** the exploratory scripts and their output are in
+`~/pie_validation/20261217_open/explore` on the ARM64 machine (open data only).
+
 ## Run log
 
 Newest first.
 
 | Date | Step | What happened (aggregates only) |
 |---|---|---|
+| 2026-12-18 | **Explored after the result** | Not pre-registered, marked exploratory in the result. (1) The A2 baseline check: the value shapes of `baseline_scan_datetime` and `acq_time` counted (a UTC offset in every baseline value, none in `acq_time`); the check repeated with the offset dropped: 114 of 114. (2) What the DLBS eTIV failures are: size, brain mask volume, wave, protocol. The pre-registration says C counts failures by wave; the frozen script does not, so that count is here. No frozen file changed; the frozen result is unchanged |
+| 2026-12-18 | **Analysed, once** | 07:10 UTC, from the clean clone at `898b7c0` (commits after the freeze touch no frozen file); all nine hashes matched; exit 0, nothing on stderr (run with Python warnings off). Result file sha256 `f283d990631f57791715a5bbce1433fe2615c0c5d7f6ab9038dbe1962bc36d7c`, made read-only. Outcomes: A not validated (A1 234 of 234; A2 failed, 0 of 114 on the baseline date check), A3 as expected, B within the published error, C does not support the check. [Result](#result-18-december-2026) |
+| 2026-12-18 | **Processing ended** | 07:05 UTC, 11 h 27 min after the start. Every step exited 0: PAN segmentation and eTIV, then DLBS run 2, then DLBS run 1. Stats files and eTIV rows: PAN 234 and 234, run 2 10 and 10, run 1 807 and 807; no failure line in the logs. No machine event, no re-attempt |
 | 2026-12-17 | **Processing started** | 19:39 UTC, unit `pie-open-older` (memory capped at 10 GB), from the clean clone at the freeze commit `3a0c37d` (no local change). **sha256 checked against the frozen list before the start, all nine as frozen:** `analyse_open_older.py` `24538174…`, its test `9a1e6530…`, `analyse_t1_change_pervisit.py` `2060d6ec…`, `pie/imaging/run.py` `dbcd4748…`, `index.py` `a17cbed5…`, `convert.py` `8887d21b…`, `fastsurfer.py` `598580d3…` (unchanged since the thickness freeze), `features.py` `8ba9089f…`, `manifest.py` `772c28b8…`. FastSurfer: the laptop's checkout (no git metadata here), one hash over its Python files `abcfa6a9d4df344d`, logged. Both test files: 28 passed in the clean clone. DLBS views: 807 run-1 and 10 run-2 links (as planned); PAN 234 T1w indexed. Order: PAN, DLBS run 2, DLBS run 1; segmentation with 2 workers, then eTIV with 4. No image had been processed before this row |
 | 2026-12-17 | **Frozen** | Commit `3a0c37d`, after the synthetic calibration above. Before the freeze, from the downloaded files, only what the Data section states was read: file and session counts, session dates and intervals, ages, software versions, session notes (counted, none printed) and the READMEs. No image was processed by PIE and no volume of these datasets was computed. A synthetic dry run found a bug in PIE (`manifest.t1_visits` on a dataset with no dated visit), fixed in `e8d6305` before the freeze |
 

@@ -1,7 +1,7 @@
 # Imaging validation: status, evidence and log
 
 What PIE's imaging measures have been validated against, how, with what result, and what is still being validated.
-Updated **14 December 2026**. Detailed methods and tables live in the module pages
+Updated **18 December 2026**. Detailed methods and tables live in the module pages
 ([imaging.md](imaging.md), [imaging_nm_datscan.md](imaging_nm_datscan.md), [imaging_dwi.md](imaging_dwi.md),
 [fmriprep.md](fmriprep.md)) and in the pre-registrations linked below. This page is the summary and the running log.
 It is updated whenever a validation result or a pre-registration changes.
@@ -40,8 +40,8 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 
 | Modality | Measure | Status | Key evidence | Next |
 |---|---|---|---|---|
-| T1 | Subcortical volumes (FastSurfer, pinned build) | **Validated**, in PPMI and on two open datasets outside it (13 Dec) | vs PPMI FreeSurfer 7: r 0.81–0.96, median CCC 0.87 (1,080 scans); same-day ICC 0.97–1.00 (29 pairs). Outside PPMI (ds000245, ds005892; pre-registered): 100 of 100 scans complete; vs FreeSurfer 6 volumes produced by others, median CCC 0.875 [0.815, 0.900], r 0.77–1.00 (45 scans); age effects reproduced (n 100) | Visual QC ratings of flagged scans |
-| T1 | eTIV (FreeSurfer 7.4.1) | **Validated** | r 0.992 vs PPMI FS7 eTIV, +0.3 % (40 scans; pre-registered gate r ≥ 0.95, < 5 %). Outside PPMI: r 0.999, −0.2 % vs others' FreeSurfer 6 eTIV (45 scans, same gate) | Gross registration failures that FreeSurfer's check passes: 4 of 165 open travelling-subject scans, all Philips, 23 to 31 % off (17 Dec, exploratory). Counted in PPMI the same day (exploratory): 2 of 2,053 scans as far off, both Philips; 34 (1.7 %) over 11.5 % off brain mask volume, not confirmed as failures. All 2,871 filled the same day in a separate copy of the table (exploratory): within a person eTIV varies 1.4 % on one scanner and 2.4 % across scanners; 4 of 236 people with two scans have them over 10 % apart. No QC rule for eTIV |
+| T1 | Subcortical volumes (FastSurfer, pinned build) | **Validated**, in PPMI and on two open datasets outside it (13 Dec); repeatable in adults over 50 on open data (18 Dec) | vs PPMI FreeSurfer 7: r 0.81–0.96, median CCC 0.87 (1,080 scans); same-day ICC 0.97–1.00 (29 pairs). Outside PPMI (ds000245, ds005892; pre-registered): 100 of 100 scans complete; vs FreeSurfer 6 volumes produced by others, median CCC 0.875 [0.815, 0.900], r 0.77–1.00 (45 scans); age effects reproduced (n 100). Adults aged 50 to 79 scanned twice 7 to 51 days apart (PAN, 14 pairs; pre-registered, 18 Dec): six grey structures at 0.50 [0.36, 0.64] of the published FreeSurfer error, hippocampus 0.54 [0.36, 0.76]; lateral ventricles 1.04 [0.66, 1.45] (own line). 1,051 of 1,051 open scans of adults aged 21 to 97 usable (PAN, DLBS) | Visual QC ratings of flagged scans. Motion: PIE's QC and outlier flag passed all 10 DLBS scans the dataset repeated for motion, whose volumes moved 1.7 times the published error (18 Dec) |
+| T1 | eTIV (FreeSurfer 7.4.1) | **Validated** | r 0.992 vs PPMI FS7 eTIV, +0.3 % (40 scans; pre-registered gate r ≥ 0.95, < 5 %). Outside PPMI: r 0.999, −0.2 % vs others' FreeSurfer 6 eTIV (45 scans, same gate) | Gross registration failures that FreeSurfer's check passes: 4 of 165 open travelling-subject scans, all Philips, 23 to 31 % off (17 Dec, exploratory). Counted in PPMI the same day (exploratory): 2 of 2,053 scans as far off, both Philips; 34 (1.7 %) over 11.5 % off brain mask volume, not confirmed as failures. All 2,871 filled the same day in a separate copy of the table (exploratory): within a person eTIV varies 1.4 % on one scanner and 2.4 % across scanners; 4 of 236 people with two scans have them over 10 % apart. A check of eTIV against brain mask volume, pre-registered on open data (18 Dec): **not supported**, it caught 13 of 24 eTIV failures (bar 80 %) with 1.4 % false flags; in DLBS (Philips) 6 % of people have eTIV over 10 % apart between waves. No QC rule for eTIV |
 | T1 | Normative z-scores (age, sex, TIV) | **Validated** | Controls' out-of-fold z: mean within 0.013 of 0, SD 1.01–1.03 | — |
 | T1 | Basal forebrain, ScLimbic | In use; descriptive checks only | Age r −0.43 in controls; no PD–HC difference; same-day ICC 0.97 | None planned: Ch4 v2 dropped the convergence gate (ρ with Ch4 0.14, reported); 1,055 October scans still to run |
 | T1 | Nucleus basalis (Ch4), CAT12.9, `julich303-1mm` | **Validated** (24 Oct), probability-weighted grey matter (`vol_ch4_*_pgm`) | IXI ≥ 50: left/right 1.04 (bar 0.9–1.2), age r −0.39 [−0.49, −0.29] (bar ≤ −0.30); same-day ICC 0.87 [0.75, 0.97] (bar 0.75). ρ with ScLimbic 0.14 in 162 PD (reported, no gate). The 13 Oct configuration (v3.1 map) failed | Convergence against manual tracing; prognosis (Ray 2018) and SAA association |
@@ -59,11 +59,11 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | PET | AV-133 striatal SBR | **Validated, with limits** | vs all three PPMI pipelines: posterior putamen r 0.92–0.97; caudate r 0.79–0.95 with a fixed offset; no partial-volume correction | Remaining scans |
 | PET | SV2A, tau (PI-2620) | Not validated (planned: Not offered) | Too few scans in PPMI (18 SV2A, 23 tau) to validate a pipeline. PPMI's own SUVRs are read by `labels.suvr_labels` | Revisit if PPMI publishes its method |
 | — | CT, α-synuclein PET, DPA-714, iron (QSM/SWI) | **Not offered** | PPMI's CT is 121 low-dose attenuation-correction series (58 participants, 2014–2020) from its AV-133 PET/CT and DaT SPECT/CT sessions; no diagnostic or post-DBS CT. PPMI does not acquire QSM/SWI | CT as a PET/SPECT companion under review |
-| Longitudinal | Change over time from the per-visit T1 volumes | **Not validated** (16 Dec, pre-registered; one of three gates held) | 320 patients and prodromal participants with repeat scans on one scanner; no controls, because PIE holds none with a follow-up T1. **Change holds:** hippocampus −1.00 %/yr [−1.20, −0.82], lateral ventricles +3.35 %/yr [+3.00, +3.75], inside the published windows; all eight structures change in the expected direction. **Noise between visits and first-visit step:** the hippocampus meets both (noise 0.38 of the published FreeSurfer error; step −0.07 % [−0.58, +0.43], margin ±1.5 %); the lateral ventricles meet neither (noise 1.28 [0.98, 1.63]; step +0.96 % [−0.44, +2.20]). Noise between visits (MDC95, left + right): hippocampus 2.7 %, lateral ventricles 7.3 %, the other structures 2.3–5.1 %. Run on the ARM64 machine | A new pre-registration if the ventricles are to be re-tested; the controls' follow-up T1s |
+| Longitudinal | Change over time from the per-visit T1 volumes | **Not validated** (16 Dec, pre-registered; one of three gates held) | 320 patients and prodromal participants with repeat scans on one scanner; no controls, because PIE holds none with a follow-up T1. **Change holds:** hippocampus −1.00 %/yr [−1.20, −0.82], lateral ventricles +3.35 %/yr [+3.00, +3.75], inside the published windows; all eight structures change in the expected direction. **Noise between visits and first-visit step:** the hippocampus meets both (noise 0.38 of the published FreeSurfer error; step −0.07 % [−0.58, +0.43], margin ±1.5 %); the lateral ventricles meet neither (noise 1.28 [0.98, 1.63]; step +0.96 % [−0.44, +2.20]). Noise between visits (MDC95, left + right): hippocampus 2.7 %, lateral ventricles 7.3 %, the other structures 2.3–5.1 %. Run on the ARM64 machine. **Healthy adults on open data** (PAN, 105 people aged 50 to 79, 2.2 years apart across a scanner software upgrade; pre-registered, 18 Dec): hippocampus −0.43 %/yr [−0.64, −0.35], lateral ventricles +4.24 %/yr [+3.74, +4.54], inside the same windows | A new pre-registration if the ventricles are to be re-tested; the controls' follow-up T1s |
 | Longitudinal | Longitudinal FastSurfer stream, longitudinal ComBat | Not yet piloted | Coded and tested on synthetic data | Pilot on 100 participants: frozen, needs the controls' follow-up T1s |
 | Multi-cohort | ComBat harmonisation of T1 volumes across PPMI's own scanners | **Validated within PPMI** (13 Dec, all three pre-registered gates) | 215 HC, 908 PD in 9 batches (vendor × protocol phase × field). Batch AUROC in controls 0.77 / 0.75 before, 0.39 (logistic) / 0.52 (forest) after, bar 0.60. Controls' age effects kept within 0.9 %. PD − HC d moved by at most 0.027 with diagnosis protected (bar 0.10). That design's measured chance level is 0.375 / 0.441, not 0.50: the scores are 0.016 and 0.074 above it (allowance 0.10), and the forest still detects batch (p 0.001). With all 1,123 participants (14 Dec; reported, no gate) the scores are 0.020 (logistic) and 0.093 (forest) above chance: harmonised volumes are not scanner-free for a nonlinear model. Run on the ARM64 machine | ADNI |
 | Multi-cohort | CovBat (covariance harmonisation after ComBat; an option) | **Evaluated on PPMI: no benefit shown** (14 Dec, pre-registered; no harm) | The same 9 batches, all 1,123 participants, each method against its own permutation reference (500 permutations). The forest tells batch 0.093 above chance after ComBat and 0.087 after CovBat: reduction 0.006, p 0.20 (needed: above 0.03, p ≤ 0.05, a third of the excess). Controls' age effects kept within 3.6 % and PD − HC d moved by at most 0.030 (bars 0.10). ComBat stays the default. Run on the ARM64 machine | None planned; what the forest's residual signal is stays open |
-| Multi-cohort | T1 input from a BIDS folder | **Validated** (13 Dec, all three pre-registered gates) | Two open Parkinson's datasets (ds000245, ds005892), PIE's own commands, no manual step: 100 of 100 participants end with volumes, QC pass and eTIV; scanner fields and cohort-neutral keys read as intended. Both are Siemens 3 T without session dates. Run on the ARM64 machine | Other modalities from BIDS; a dated, multi-session dataset |
+| Multi-cohort | T1 input from a BIDS folder | **Validated** (13 Dec, all three pre-registered gates) | Two open Parkinson's datasets (ds000245, ds005892), PIE's own commands, no manual step: 100 of 100 participants end with volumes, QC pass and eTIV; scanner fields and cohort-neutral keys read as intended. Both are Siemens 3 T without session dates. Run on the ARM64 machine. **A dated multi-session dataset** (PAN, 234 sessions of 114 people; pre-registered, 18 Dec): 234 of 234 usable; PIE's dates, visit order and years from baseline as the dataset's session tables give them in every row. Formally **not validated**: the check against `participants.tsv`'s baseline date failed for all 114 through a time-zone fault in the test's own comparison (114 of 114 with it corrected, exploratory) | Other modalities from BIDS; a new pre-registration to claim dated sessions |
 | Multi-cohort | Pooling T1 volumes across cohorts (ComBat) | **Validated on open data** (14 Dec, all four pre-registered gates) | PPMI's 9 batches with IXI's three London sites (healthy adults, two sites at 1.5 T) and the two OpenNeuro datasets: 526 HC, 971 PD in 14 batches, 4 cohorts. In controls, batch AUROC 0.87 / 0.85 before, 0.41 (logistic) / 0.54 (forest) after (bar 0.60; measured chance 0.40 / 0.48). PPMI against outside: 0.80 / 0.86 before, 0.51 / 0.55 after (bar 0.65; chance 0.49 / 0.53). Controls' age effects kept within 1.2 %. PD − HC d moved by at most 0.042 with diagnosis protected (bar 0.10); 0.121 without protecting it. The forest still detects batch (0.062 above chance, p 0.002), about as inside PPMI. Cohort is confounded with population and with the machine that computed the volumes; IXI has controls only; outside PPMI ages 50 and over. Run on the ARM64 machine | ADNI |
 | Multi-cohort | Scanner effect measured in travelling subjects (the same people on six scanners) | **Validated, in its scope** (17 Dec, pre-registered; gates 1 and 2) | ON-Harmony (OpenNeuro ds004712, CC0): 20 healthy adults aged 19 to 50, eight 3 T scanners of three vendors; 165 of 165 sessions processed and usable. **Between sessions on one scanner** (nine participants, months apart): PIE's spread is 0.55 [0.45, 0.61] of FreeSurfer's on the same sessions and its error 0.35 [0.27, 0.40] of the published one (six grey structures). **Across scanners** (20 participants): 0.66 [0.61, 0.74] of FreeSurfer's; 0.80 and 0.59 in the two phases (bars 1.25). SD across scanners 1.5 to 3.9 % per structure. **Lateral ventricles** (a line of their own): within the published error, 0.79 [0.65, 0.91]. **ComBat** on held-out people: 0.87 [0.82, 0.94] of the spread after a sham (reduces), but 0.94 of the unharmonised spread at the median and above it for thalamus, putamen and lateral ventricles. eTIV: 5.5 % across scanners against 0.9 % between sessions; looked into afterwards (exploratory): four Philips scans 23 to 31 % off that FreeSurfer's check passes, 2.3 % without them. Run on the ARM64 machine | Adults over 50 and patients; a QC rule for eTIV (such failures counted in PPMI and eTIV checked across visits, 17 Dec, exploratory: see eTIV under T1); ComBat fitted on few people |
 | Multi-cohort | ADNI input | Synthetic tests only | — | ADNI, once data access is in place |
@@ -156,6 +156,22 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
       data (3 of the 373 scans), and 2,026 people have one scan, where nothing can absorb an error.
     - Not read: any structure volume, any change over time. No PIE code, default or QC rule changed. The filled
       copy of the table exists only on the ARM64 machine.
+  - **The check, tested on open data (18 December; pre-registered, part C of
+    [preregistration_open_older.md](preregistration_open_older.md)): does not support it.** PIE does not adopt it.
+    - **The check:** log(eTIV ÷ brain mask volume), with an age line removed, flagged beyond 3 robust SDs.
+    - **The truth:** each person's other scans. A failure is a scan more than 10 % from them.
+    - **Results** on PAN (234 scans) and DLBS (807):
+      - It caught 13 of 24 failures, 54 % [35, 72], against a bar of 80 %. All 24 were in DLBS.
+      - It flagged 12 of 834 consistent scans, 1.4 % [0.8, 2.5], against a bar of 2 %.
+    - **The failures are eTIV failures** (exploratory): 10 to 36 % off (median 16 %), while brain mask volume
+      barely moves (median under 1 %). No wave of DLBS is shifted as a whole.
+    - **How common:** in DLBS (Philips), 6 % of people have eTIV over 10 % apart between two waves. In PPMI the
+      figure is 4 of 236 people with two scans.
+    - **Why the check misses them:** it measures a scan against other people. Between people the ratio spreads
+      4.7 % in DLBS (2.9 % in PAN), against 0.7 % within a person. So it catches failures over 30 % (2 of 2)
+      but only a third of those between 10 and 15 % (3 of 9).
+    - **A check of a visit against the same person's other visits** would be more sensitive. It is the rule this
+      test used as its truth, so this test cannot validate it, and it works only where a person has several visits.
 - **Normative z-scores** (`normative.crossfit_zscores`; 165 HC, 543 PD, 318 prodromal):
   - controls' out-of-fold z had mean within 0.013 of 0, SD 1.01–1.03, residual age r ≤ 0.016, and 5.0 % beyond ±2;
   - PD putamen mean z −0.08 to −0.10, beside the ENIGMA-PD d of −0.14.
@@ -173,7 +189,33 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
     [−0.70, −0.44], lateral ventricles +0.47 [+0.30, +0.61]. PPMI gives −0.48, −0.51 and +0.44. Each dataset alone
     shows all three; in the 37 controls alone the hippocampus CI includes 0.
   - **Limits:** one reference site and 45 scans; FreeSurfer 6, not 7; both datasets defaced; run on the ARM64 machine.
-- **Still open:** visual QC ratings of every robust-z outlier plus 100 random scans, to measure the QC rule's miss rate.
+- **Open data of adults over 50** (18 December 2026; pre-registered;
+  [preregistration_open_older.md](preregistration_open_older.md)).
+  - **Data:** two open datasets on OpenNeuro, both CC0:
+    - PAN (ds007522): 114 adults aged 50 to 79, one Siemens Skyra, 234 dated sessions;
+    - DLBS (ds004856): 314 adults aged 21 to 97, Philips, two or three waves, undated.
+  - **Processing:** PIE's own two commands, no manual step. 1,051 of 1,051 scans were usable (segmented, passing
+    QC, carrying an eTIV). Run on the ARM64 machine.
+  - **Repeat scans (B), within the published error.** 14 PAN participants were scanned twice 7 to 51 days apart.
+    The rescan error, as a ratio to FreeSurfer's published error at that age (Jovicich 2013):
+    - six grey structures: median 0.50 [0.36, 0.64];
+    - hippocampus: 0.54 [0.36, 0.76];
+    - the others: putamen 0.47, caudate 0.65, thalamus 0.39, pallidum 0.29, amygdala 0.54;
+    - lateral ventricles, read on a line of their own: 1.04 [0.66, 1.45].
+  - **Two-year change (A3), as expected.** 105 people, across a scanner software upgrade:
+    - hippocampus −0.43 %/yr [−0.64, −0.35];
+    - lateral ventricles +4.24 %/yr [+3.74, +4.54].
+  - **Dated sessions (A), not validated.** PIE's dates, visit order and years from baseline matched the dataset's
+    session tables in all 234 rows. The check against `participants.tsv`'s baseline date failed for all 114
+    participants, because of a time-zone offset the test's own comparison did not handle. With that corrected
+    (exploratory), it matches for 114 of 114.
+  - **Motion** (reported, no gate). DLBS repeated 10 scans because the first had motion.
+    - PIE's QC and its outlier flag passed all 10 first runs.
+    - Between the first run and its repeat, the volumes moved 1.68 times the published error (six-structure median).
+  - **eTIV check (C), not supported.** Detail under eTIV above.
+- **Still open:**
+  - visual QC ratings of every robust-z outlier plus 100 random scans, to measure the QC rule's miss rate;
+  - a QC signal for motion: the 10 DLBS scans repeated for motion passed both QC and the outlier flag (18 Dec).
 
 ### Basal forebrain and nucleus basalis (Ch4)
 
@@ -556,6 +598,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_bids_public.md](preregistration_bids_public.md) | T1 volumes outside PPMI: two open BIDS datasets (ds000245, ds005892) end to end; agreement with others' FreeSurfer; age effects | Frozen and run 13 Dec on the ARM64 machine: **passed** (100 of 100 complete; median CCC 0.875 vs 0.75, lowest r 0.774 vs 0.65, eTIV r 0.999 at −0.2 %; age effects −0.40, −0.59, +0.47 with CIs excluding 0) |
 | [preregistration_pooling_open.md](preregistration_pooling_open.md) | Pooling T1 volumes across cohorts on open data: PPMI's nine batches with IXI's three sites and the two OpenNeuro datasets (14 batches, four cohorts). After ComBat: batch and cohort classifiers against their measured chance level, controls' age effects, PD − HC differences | Frozen and run 14 Dec on the ARM64 machine: **validated on open data** (all four gates). 526 HC, 971 PD as planned; 274 of 274 IXI scans complete. Batch AUROC 0.409 / 0.544 (bar 0.60; chance 0.403 / 0.482; forest's excess 0.062, p 0.002, detected); cohort 0.509 / 0.548 (bar 0.65; chance 0.489 / 0.528); age effects within 1.2 %; largest d gap 0.042 (bar 0.10). No deviation |
 | [preregistration_travelling_onharmony.md](preregistration_travelling_onharmony.md) | T1 volumes in travelling subjects (ON-Harmony: 20 healthy adults, six 3 T scanners each, three vendors): session-to-session stability against FreeSurfer on the same sessions and against the published error; the lateral ventricles read on a line of their own; spread across scanners against FreeSurfer on the same sessions; ComBat on held-out participants against a sham | Frozen and run 17 Dec on the ARM64 machine: **validated, in its scope** (healthy adults aged 19 to 50). 165 of 165 sessions usable. Between sessions: 0.55 [0.45, 0.61] of FreeSurfer's spread, 0.35 [0.27, 0.40] of the published error. Across scanners: 0.66 [0.61, 0.74]; 0.80 / 0.59 by phase (bars 1.25). Lateral ventricles within the published error (0.79 [0.65, 0.91]). ComBat against a sham 0.87 [0.82, 0.94] (reduces); against the unharmonised volumes 0.94 at the median, above 1 for three of seven structures. No deviation |
+| [preregistration_open_older.md](preregistration_open_older.md) | T1 on open data of adults over 50 (PAN ds007522, DLBS ds004856): dated multi-session BIDS input (A), two-year change (A3), repeat scans weeks apart against the published error (B), a check of eTIV against brain mask volume (C) | Frozen 17 Dec, run once on the ARM64 machine, analysed 18 Dec. 1,051 of 1,051 scans usable. A **not validated** (A1 234 of 234; A2 failed 0 of 114 on the baseline-date check through a time-zone fault in the test, 114 of 114 corrected, exploratory). A3 **as expected** (hippocampus −0.43 %/yr, ventricles +4.24 %/yr). B **within the published error** (six grey 0.50 [0.36, 0.64], hippocampus 0.54 [0.36, 0.76]). C **does not support the check** (13 of 24 caught, bar 80 %; false flags 1.4 %, bar 2 %) |
 | [preregistration_survival_positive_control.md](preregistration_survival_positive_control.md) | Survival layer: baseline DaT predicts phenoconversion | Run 24 Oct: **passed** (HR 2.41 [2.09, 2.78]) |
 | [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, 9 scans against the laptop's eTIV) run 13 Dec: **passed** (largest difference 6e-16; bar 0.1 %) |
 
@@ -566,6 +609,21 @@ script hashes, before its data are processed.
 
 Newest first.
 
+- **2026-12-18**
+  - **Open-data test of adults over 50, run once** ([preregistration_open_older.md](preregistration_open_older.md#result-18-december-2026)):
+    1,051 of 1,051 open scans usable (PAN and DLBS, ARM64 machine, 11 h 27 min).
+    - **B, repeat scans, within the published error:** in 14 adults aged 50 to 79 scanned weeks apart, the six
+      grey structures stand at 0.50 [0.36, 0.64] of FreeSurfer's published error and the hippocampus at 0.54
+      [0.36, 0.76]; the lateral ventricles at 1.04, on their own line.
+    - **A3, two-year change, as expected:** hippocampus −0.43 %/yr, ventricles +4.24 %/yr, in 105 people.
+    - **A, dated sessions, not validated.** One of four date checks failed for all 114 participants. The cause is
+      a time-zone offset in `participants.tsv` that the test's own comparison did not handle. PIE's dates matched
+      the session tables in every row, and the failed check matches for 114 of 114 with the offset dropped
+      (exploratory). The outcome stands as frozen.
+    - **C, the eTIV check, does not support adoption:** it caught 13 of 24 failures against a bar of 80 %, with
+      1.4 % false flags. PIE does not adopt it.
+    - Reported without a gate: PIE's QC and outlier flag passed all 10 DLBS scans the dataset repeated for
+      motion, whose volumes moved 1.68 times the published error.
 - **2026-12-17**
   - **Pooling follow-ups** (exploratory, not pre-registered; details under test 3 in the T1 section). The SD of
     normalised scores above 1 after pooling is the estimation error of ComBat's per-batch parameters in batches
