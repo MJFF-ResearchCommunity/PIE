@@ -610,7 +610,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_travelling_onharmony.md](preregistration_travelling_onharmony.md) | T1 volumes in travelling subjects (ON-Harmony: 20 healthy adults, six 3 T scanners each, three vendors): session-to-session stability against FreeSurfer on the same sessions and against the published error; the lateral ventricles read on a line of their own; spread across scanners against FreeSurfer on the same sessions; ComBat on held-out participants against a sham | Frozen and run 17 Dec on the ARM64 machine: **validated, in its scope** (healthy adults aged 19 to 50). 165 of 165 sessions usable. Between sessions: 0.55 [0.45, 0.61] of FreeSurfer's spread, 0.35 [0.27, 0.40] of the published error. Across scanners: 0.66 [0.61, 0.74]; 0.80 / 0.59 by phase (bars 1.25). Lateral ventricles within the published error (0.79 [0.65, 0.91]). ComBat against a sham 0.87 [0.82, 0.94] (reduces); against the unharmonised volumes 0.94 at the median, above 1 for three of seven structures. No deviation |
 | [preregistration_open_older.md](preregistration_open_older.md) | T1 on open data of adults over 50 (PAN ds007522, DLBS ds004856): dated multi-session BIDS input (A), two-year change (A3), repeat scans weeks apart against the published error (B), a check of eTIV against brain mask volume (C) | Frozen 17 Dec, run once on the ARM64 machine, analysed 18 Dec. 1,051 of 1,051 scans usable. A **not validated** (A1 234 of 234; A2 failed 0 of 114 on the baseline-date check through a time-zone fault in the test, 114 of 114 corrected, exploratory). A3 **as expected** (hippocampus −0.43 %/yr, ventricles +4.24 %/yr). B **within the published error** (six grey 0.50 [0.36, 0.64], hippocampus 0.54 [0.36, 0.76]). C **does not support the check** (13 of 24 caught, bar 80 %; false flags 1.4 %, bar 2 %) |
 | [preregistration_survival_positive_control.md](preregistration_survival_positive_control.md) | Survival layer: baseline DaT predicts phenoconversion | Run 24 Oct: **passed** (HR 2.41 [2.09, 2.78]) |
-| [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, 9 scans against the laptop's eTIV) run 13 Dec: **passed** (largest difference 6e-16; bar 0.1 %). Check 3 (PIE's FLAIR WMH path, TrUE-Net with FastSurfer preparation, 12 PPMI FLAIRs against the laptop's 11 Nov run) frozen 17 Dec, run 18 Dec: **failed** (9 of 12 within the larger of 2 % and 5 voxels; median difference 0.27 %, the other three 25.2, 21.4 and 2.6 %; this machine repeated itself exactly). FLAIR tests run on x86-64 |
+| [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, 9 scans against the laptop's eTIV) run 13 Dec: **passed** (largest difference 6e-16; bar 0.1 %). Check 3 (PIE's FLAIR WMH path, TrUE-Net with FastSurfer preparation, 12 PPMI FLAIRs against the laptop's 11 Nov run) frozen 17 Dec, run 18 Dec: **failed** (9 of 12 within the larger of 2 % and 5 voxels; median difference 0.27 %, the other three 25.2, 21.4 and 2.6 %; this machine repeated itself exactly). FLAIR tests run on x86-64. Surfaces do not run there as installed (18 Dec, observed: the corpus-callosum mesher hangs; see the log) |
 
 A DRAFT has a fully synthetic dry run and tests but has computed nothing on real outcomes. It is frozen, with its
 script hashes, before its data are processed.
@@ -641,6 +641,18 @@ Newest first.
       1.4 % false flags. PIE does not adopt it.
     - Reported without a gate: PIE's QC and outlier flag passed all 10 DLBS scans the dataset repeated for
       motion, whose volumes moved 1.68 times the published error.
+  - **PIE's surface step does not run on the ARM64 machine as installed** (observed, not a pre-registered check;
+    no surface or thickness from this machine is compared with anything). On one open scan (ds005892, for a
+    demonstration), FastSurfer's corpus-callosum step, which PIE runs before `recon-surf`, hung in the Triangle
+    mesher (meshpy 2025.1.1, aarch64 wheel) until PIE's one-hour limit stopped it.
+    - The callosum outlines hold runs of exactly collinear points. On one saved outline, Triangle looped or
+      stopped with its own internal error. Moving the points by 1e-7 mm let it finish at once, and a smooth
+      outline of the same size meshed normally.
+    - This pattern is consistent with Triangle's exact-arithmetic tests miscompiled for this processor. It is
+      not proven.
+    - A wrapper outside PIE retried only those meshes with the points moved, and `recon-surf` then finished under
+      emulation in 34 minutes.
+    - Check 1 already left surfaces out of what the ARM64 machine may run. Cortical thickness stays on the laptop.
 - **2026-12-17**
   - **Pooling follow-ups** (exploratory, not pre-registered; details under test 3 in the T1 section). The SD of
     normalised scores above 1 after pooling is the estimation error of ComBat's per-batch parameters in batches
