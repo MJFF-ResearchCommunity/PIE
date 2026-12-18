@@ -10,6 +10,14 @@ PPMI scan on the ARM64 machine. **Run once on 13 December 2026: PASSED** (larges
 6e-16 against the 0.1 % bar, 9 scans). Its rule, script, hash and run log are in
 [Check 2](#check-2-freesurfers-etiv-step-under-emulation) at the end of this page.
 
+**Check 3 (PIE's FLAIR white-matter-hyperintensity path): FROZEN 17 December 2026; run once on 18 December 2026:
+FAILED.**
+
+- 9 of 12 PPMI FLAIRs were within the bar (2 % or 5 voxels of the laptop's WMH volume).
+- The other three differed by 25.2 %, 21.4 % and 2.6 %. The median difference was 0.27 %.
+- FLAIR tests therefore stay on x86-64.
+- [Check 3](#check-3-pies-flair-white-matter-hyperintensity-path) has the detail.
+
 ## Why
 
 Every validated T1 result in [validation.md](validation.md) was produced on one x86-64 laptop. A second machine
@@ -190,7 +198,8 @@ The run and comparison tables hold image IDs and stay in the work folder; only a
 ## Check 3: PIE's FLAIR white-matter-hyperintensity path
 
 **Status: FROZEN 17 December 2026**, before the scans were drawn and before any PPMI FLAIR was processed on the ARM64
-machine. Runs once. Every number goes in the [run log](#run-log-check-3).
+machine. **Run once on 18 December 2026: FAILED** (9 of 12 scans within the bar). Not to be repeated. Every number
+is in the [result](#result-check-3) and the [run log](#run-log-check-3).
 
 ### Why
 
@@ -277,9 +286,85 @@ the ARM64 machine; Toshiba scans; lesion maps (the laptop kept none, so no Dice 
 The selection, series, run and comparison tables hold participant numbers and image IDs and stay in the work folder;
 only aggregates are reported.
 
+### Result (check 3)
+
+`compare` was run once on 18 December 2026, from the clean clone at `898b7c0`, with both frozen hashes matching.
+Result file sha256 `086514af…` (whole in the run log).
+
+**Verdict: fail.**
+
+- The check was complete: all six cells were filled with their two drawn scans, and no spare was used.
+- All 12 scans processed in run a, and each was converted from the same series to the same grid as on the laptop.
+- 9 of 12 were within the bar. 2 were identical, both GE. For 3 the bar was set by the 5-voxel floor.
+
+**WMH difference from the laptop, by cell** (smaller and larger of the two scans):
+
+| Cell | Smaller | Larger |
+|---|---|---|
+| GE 2D | 0 | 0.35 % |
+| GE 3D | 0 | 0.06 % |
+| Philips 2D | 0.49 % | **25.2 %** |
+| Philips 3D | 0.06 % | **2.6 %** |
+| Siemens 2D | 0.24 % | **21.4 %** |
+| Siemens 3D | 0.09 % | 0.30 % |
+
+- The median difference was 0.27 %.
+- The laptop's WMH volumes for the twelve ran from 103 to 8,857 mm³.
+
+**The three scans outside the bar:**
+
+| Cell | Here against the laptop | Voxels | Laptop's volume | Lesion count |
+|---|---|---|---|---|
+| Philips 2D | +175 mm³ (+25.2 %) | 90 | third quarter of the laptop's table | +2 |
+| Siemens 2D | +22 mm³ (+21.4 %) | 6, against the floor of 5 | lowest quarter | +1 |
+| Philips 3D | −59 mm³ (−2.6 %) | 59 | highest quarter | +10 |
+
+**Reported without a gate:**
+
+| Measure | Identical on both machines | Largest difference |
+|---|---|---|
+| White-matter volume | 12 of 12 | 0 |
+| Lesion count | 6 of 12 | 10 lesions |
+| Periventricular WMH | 3 of 12 | 155 mm³ (24.8 %) |
+| Deep WMH | 5 of 12 | 20 mm³ (29.4 %) |
+| FLAIR-to-T1 registration metric | 0 of 12 | 7.1e-5 (0.034 %) |
+| White-matter median intensity | 2 of 12 | 0.42 % |
+
+- **Run b against run a:** 12 of 12 identical. This machine repeats itself exactly.
+- **GPU and time:** NVIDIA RTX Spark N1X (PyTorch 2.7.1, CUDA 12.8). A scan took 39 to 152 s (median 126 s); the
+  two runs together took 42 min.
+- **Logging gap:** the job's log line for `nvidia-smi` failed (not on the service's path), so the GPU comes from
+  PyTorch's report.
+
+**Where the difference arises** (exploratory, after the result; script and output in the work area):
+
+- In the three scans outside the bar, the registration metric agrees with the laptop's to within about 2e-8, and
+  the white-matter median intensity is identical.
+- The one scan whose registration moved most (7.1e-5) is within the bar (0.49 %).
+- So the divergence arises after registration, in FSL's preparation or in TrUE-Net's inference on the other GPU.
+- Whole lesions appear or vanish (+2, +1 and +10 in lesion count), so this is not only single voxels near the 0.5
+  threshold.
+- Neither machine kept intermediate files, so the step cannot be named from these runs.
+
+**Consequences, as fixed in advance:**
+
+- FLAIR tests run on x86-64.
+- G1 keeps its platform caveat, now with the measured difference. G1's shortfall was:
+  - volumes about half the manual ones;
+  - Dice 0.06 below its bar.
+- The platform difference measured here:
+  - moved WMH in both directions;
+  - had a median of 0.27 %.
+- A difference of that kind is unlikely to account for G1's shortfall. A lesion-level comparison between the
+  machines was not possible, because the laptop kept no lesion maps.
+- The check is not repeated with other scans or other bars.
+
 ### Run log (check 3)
 
 | Date | Step | What happened (aggregates only) |
 |---|---|---|
 | 2026-12-17 | **Frozen** | Rule as above (WMH volume within the larger of 2 % and 5 voxels, every scan; twelve scans in six cells). sha256: `check_platform_flair.py` `5c5e4de108c3e0fdd416099c77e30ebe845fbc4d5b826de9f3ffccb9657b6c5d`, its test `d8546b9df9e15101cf55ed84f0c87a331ce44ce389957aeef4f8c6b2fefd5982`; `pie/imaging/flair.py` unchanged since G1 (`7ca4bc11…`). **Read before the freeze**, from the laptop's tables: column names and counts only (1,340 rows; 1,337 without error, all TrUE-Net 2.0.2 `mwsc` with the FastSurfer preparation and FSL 6.0.7.23; 510 Siemens, 475 GE, 338 Philips, 14 Toshiba; 852 3D, 485 2D), the quartiles of the WMH volume (to set the 100 mm³ eligibility floor: lower quartile 119 mm³) and the names of the two zips. The scans have not been drawn and no PPMI FLAIR has been processed on the ARM64 machine. **Synthetic dry run** (made-up tables through `select` and `compare`): it found that an empty error cell read back from CSV counted as an error; fixed before the freeze, with a test (7 tests pass). Pre-flight on the ARM64 machine: `truenet_env` passes; dcm2niix v1.0.20260724 (ARM build). The run waits for the GPU: it starts after the open-data processing run ends |
 | 2026-12-17 | **Scans drawn, inputs copied** | `select` run once, from an export of the freeze commit `4687f04` (script sha256 as frozen): 1,036 of the 1,340 reference rows eligible; 12 drawn and 6 spares, three per cell in all six cells; 20 FLAIR series rows in the two zips, and every drawn scan's series count equals its reference row's `n_series`. Copied on the Windows side straight into the Linux file system: the 20 series out of the two PPMI zips under their own entry names (2,211 files; no series empty) and the 72 FastSurfer files (4 per scan for all 18) out of the laptop's archive (bsdtar, 539 s, no error). All 18 scans have complete inputs, so no spare will be used. No FLAIR has been processed. The selection table holds each drawn scan's reference WMH volume (the eligibility rule uses it); none was printed or looked at. The run starts after the open-data processing run ends (unit `chain-flair-platform` waits for it) |
+| 2026-12-18 | **Run** | Started by the waiting unit when the open-data run ended: 07:07 UTC, unit `pie-flair-platform` (memory capped at 10 GB), from the clean clone pulled to `898b7c0` (no local change). Before the start, the chain checked both frozen hashes and found every input: FastSurfer files 72 of 72, zips 2 of 2. The job logged the sha256 of `check_platform_flair.py` and its test (as frozen), `flair.py` `7ca4bc11…` (unchanged since G1), `batch.py`, `convert.py`, `dwi.py`, `datscan.py` and `freesurfer.py`. FSL 6.0.7.23, truenet 2.0.2, dcm2niix v1.0.20260724, PyTorch 2.7.1 with CUDA. Run a: 12 of 12 processed, 0 errors; run b: 12 of 12, 0 errors; exit 0 at 07:49 UTC. No spare used, no machine event, no re-attempt. The `nvidia-smi` line failed (not on the service's path); the GPU is recorded from PyTorch |
+| 2026-12-18 | **Compared, once** | `compare` from the clean clone at `898b7c0`, both frozen hashes matched; exit 0, nothing on stderr. Result file sha256 `086514afe8a6e6b558134c75cdf4983eebe7584fbdfd82eed617c84bdb64ddf0`, made read-only. **Verdict: fail**: 9 of 12 within the bar, largest difference 25.2 %, median 0.27 %. [Result](#result-check-3) |
+| 2026-12-18 | **Explored after the result** | Not pre-registered. The scans outside the bar were described without identifiers: absolute difference in mm³ and voxels, the quarter of the laptop's table that the reference volume falls in, and the change in lesion count, registration metric and white-matter median. Nothing was re-run; the verdict is unchanged |

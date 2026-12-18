@@ -53,7 +53,7 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | DWI | Nigral FA/MD (single-shell tensor) | **Exploratory** | Pre-registered PPMI 2.0 re-test failed: AUROC 0.574 (0.495–0.652); MD ρ −0.01 vs PPMI's hand-drawn ROIs | — |
 | DWI | Single-shell free water | Quarantined | Age r +0.02; PD vs HC AUROC 0.50; ill-posed on one shell | — |
 | DWI | Multi-shell posterior-SN free water (`dwisf_*`) | **Failed** (31 Oct) | Prodromal DaT-deficient vs DaT-normal AUROC 0.483 [0.418, 0.545] (146 / 239); PD vs DaT-normal prodromal 0.532 [0.476, 0.585]; ρ with SBR +0.04; age ρ +0.11 | Not used for prediction; the SAA follow-on was gated and did not run; QSIPrep agreement still pre-registered |
-| FLAIR | WMH volume, TrUE-Net | **Exploratory** (both gates failed: G2 11 Nov, G1 12 Dec) | Accuracy against manual labels, 110 MICCAI 2017 test subjects: median Dice 0.641 [0.582, 0.661] against a 0.70 bar, volume ICC 0.646 [0.579, 0.782] against 0.85; volumes about half the manual ones (r 0.94). Age partial ρ 0.337 [0.288, 0.386] against a 0.35 bar (n 1,227); vascular-risk ρ 0.067 [0.014, 0.124] passed; FastSurfer's T1 WM-hypointensity volume tracks age better (0.477). Preprocessing agreement on 60 FLAIRs: Dice 0.872, volume ICC 0.984 | None planned. Open: G1 ran on the ARM64 machine, whose FLAIR path is not compared with x86-64; the weights' training data is unconfirmed |
+| FLAIR | WMH volume, TrUE-Net | **Exploratory** (both gates failed: G2 11 Nov, G1 12 Dec) | Accuracy against manual labels, 110 MICCAI 2017 test subjects: median Dice 0.641 [0.582, 0.661] against a 0.70 bar, volume ICC 0.646 [0.579, 0.782] against 0.85; volumes about half the manual ones (r 0.94). Age partial ρ 0.337 [0.288, 0.386] against a 0.35 bar (n 1,227); vascular-risk ρ 0.067 [0.014, 0.124] passed; FastSurfer's T1 WM-hypointensity volume tracks age better (0.477). Preprocessing agreement on 60 FLAIRs: Dice 0.872, volume ICC 0.984. Platform check 3 (18 Dec, pre-registered): the ARM64 machine, where G1 ran, against the x86-64 laptop on 12 PPMI FLAIRs: **failed**, 9 of 12 within 2 % (median difference 0.27 %; the other three 25.2, 21.4 and 2.6 %) | None planned. FLAIR tests run on x86-64; G1's platform caveat stands with that measured difference; the weights' training data is unconfirmed |
 | FLAIR | WMH volume, threshold method | Exploratory (superseded) | Age ρ 0.18 | — |
 | rs-fMRI | fMRIPrep + XCP-D connectivity | **Not yet validated** | No real-data run since the October fixes | Pre-registered plan (below) |
 | PET | AV-133 striatal SBR | **Validated, with limits** | vs all three PPMI pipelines: posterior putamen r 0.92–0.97; caudate r 0.79–0.95 with a fixed offset; no partial-volume correction | Remaining scans |
@@ -347,9 +347,19 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
     - Two subjects failed on the first pass on machine events (the laptop entered standby) and were re-attempted.
       As fixed before the re-attempt, the analysis was also run on the first-pass table with both counted as
       failures: median Dice 0.638 [0.575, 0.660], ICC 0.645 [0.579, 0.782]. Both tables fail.
-    - Caveats: whether the distributed `mwsc` weights saw the test set is not confirmed (that could only raise the
-      scores). The FSL preparation and TrUE-Net inference on ARM64 have not been compared with x86-64, so this run
-      alone cannot separate the method from the machine.
+    - Caveats:
+      - Whether the distributed `mwsc` weights saw the test set is not confirmed. If they did, that could only have
+        raised the scores.
+      - The run was made on the ARM64 machine. Platform check 3 (18 December, pre-registered;
+        [preregistration_platform_arm64.md](preregistration_platform_arm64.md#result-check-3)) compared that
+        machine's FLAIR path with the laptop's on 12 PPMI FLAIRs, and it **failed**:
+        - 9 of 12 were within 2 % of the laptop's WMH volume, 2 of them identical; the median difference was 0.27 %;
+        - three differed by 25.2, 21.4 and 2.6 %, because whole lesions appeared or vanished after the FLAIR-to-T1
+          registration, which agreed to about 2e-8.
+      - Differences of that kind, in both directions, are unlikely to explain G1's shortfall: volumes about half
+        the manual ones, and Dice 0.06 below its bar. Still, no lesion-level comparison between the machines was
+        possible, so the caveat stands with that measurement.
+      - FLAIR tests now run on x86-64.
   - **Consequence.** Both gates failed. TrUE-Net WMH stays **Exploratory**, and FastSurfer
     `vol_WM_hypointensities` stays PIE's vascular covariate.
 
@@ -587,7 +597,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_dwi_fw.md](preregistration_dwi_fw.md) | Posterior-SN free water, prodromal DaT contrast (+ PD secondaries) | Run 31 Oct: **failed** (0.483 [0.418, 0.545]) |
 | [preregistration_dwi_fw_saa.md](preregistration_dwi_fw_saa.md) | Posterior-SN free water vs CSF SAA, paper's clinical cohort | Frozen 30 Oct (Amendment 1 before the run); not run: gated on the DaT test |
 | [preregistration_dwi_qsiprep.md](preregistration_dwi_qsiprep.md) | PIE vs QSIPrep free-water agreement | Frozen 15 Oct; runs after the FW run |
-| [preregistration_flair_wmh.md](preregistration_flair_wmh.md) | TrUE-Net WMH accuracy (MICCAI 2017 test set) and PPMI biology | G2 run 11 Nov: **failed** (age ρ 0.337 vs 0.35; vascular passed). G1 run 12 Dec on the ARM64 machine: **failed** (median Dice 0.641 vs 0.70; volume ICC 0.646 vs 0.85). Weights caveat open |
+| [preregistration_flair_wmh.md](preregistration_flair_wmh.md) | TrUE-Net WMH accuracy (MICCAI 2017 test set) and PPMI biology | G2 run 11 Nov: **failed** (age ρ 0.337 vs 0.35; vascular passed). G1 run 12 Dec on the ARM64 machine: **failed** (median Dice 0.641 vs 0.70; volume ICC 0.646 vs 0.85). Weights caveat open; platform caveat measured by platform check 3 (failed 18 Dec; median difference 0.27 %, largest 25.2 %) |
 | [preregistration_fmri.md](preregistration_fmri.md) | rs-fMRI throughput, motion (QC-FC), reliability, per protocol | Frozen 15 Oct; awaiting the PPMI-1 census and the run step |
 | [preregistration_t1_surfaces.md](preregistration_t1_surfaces.md) | Cortical thickness vs PPMI FS7, repeatability, age; T1 QC vs MRIQC | Frozen 15 Oct; runs after Ch4 |
 | [preregistration_t1_longitudinal_pilot.md](preregistration_t1_longitudinal_pilot.md) | Longitudinal FastSurfer stream | Frozen 15 Oct; needs control follow-up T1s (PIE holds none) |
@@ -600,7 +610,7 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_travelling_onharmony.md](preregistration_travelling_onharmony.md) | T1 volumes in travelling subjects (ON-Harmony: 20 healthy adults, six 3 T scanners each, three vendors): session-to-session stability against FreeSurfer on the same sessions and against the published error; the lateral ventricles read on a line of their own; spread across scanners against FreeSurfer on the same sessions; ComBat on held-out participants against a sham | Frozen and run 17 Dec on the ARM64 machine: **validated, in its scope** (healthy adults aged 19 to 50). 165 of 165 sessions usable. Between sessions: 0.55 [0.45, 0.61] of FreeSurfer's spread, 0.35 [0.27, 0.40] of the published error. Across scanners: 0.66 [0.61, 0.74]; 0.80 / 0.59 by phase (bars 1.25). Lateral ventricles within the published error (0.79 [0.65, 0.91]). ComBat against a sham 0.87 [0.82, 0.94] (reduces); against the unharmonised volumes 0.94 at the median, above 1 for three of seven structures. No deviation |
 | [preregistration_open_older.md](preregistration_open_older.md) | T1 on open data of adults over 50 (PAN ds007522, DLBS ds004856): dated multi-session BIDS input (A), two-year change (A3), repeat scans weeks apart against the published error (B), a check of eTIV against brain mask volume (C) | Frozen 17 Dec, run once on the ARM64 machine, analysed 18 Dec. 1,051 of 1,051 scans usable. A **not validated** (A1 234 of 234; A2 failed 0 of 114 on the baseline-date check through a time-zone fault in the test, 114 of 114 corrected, exploratory). A3 **as expected** (hippocampus −0.43 %/yr, ventricles +4.24 %/yr). B **within the published error** (six grey 0.50 [0.36, 0.64], hippocampus 0.54 [0.36, 0.76]). C **does not support the check** (13 of 24 caught, bar 80 %; false flags 1.4 %, bar 2 %) |
 | [preregistration_survival_positive_control.md](preregistration_survival_positive_control.md) | Survival layer: baseline DaT predicts phenoconversion | Run 24 Oct: **passed** (HR 2.41 [2.09, 2.78]) |
-| [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, 9 scans against the laptop's eTIV) run 13 Dec: **passed** (largest difference 6e-16; bar 0.1 %) |
+| [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, 9 scans against the laptop's eTIV) run 13 Dec: **passed** (largest difference 6e-16; bar 0.1 %). Check 3 (PIE's FLAIR WMH path, TrUE-Net with FastSurfer preparation, 12 PPMI FLAIRs against the laptop's 11 Nov run) frozen 17 Dec, run 18 Dec: **failed** (9 of 12 within the larger of 2 % and 5 voxels; median difference 0.27 %, the other three 25.2, 21.4 and 2.6 %; this machine repeated itself exactly). FLAIR tests run on x86-64 |
 
 A DRAFT has a fully synthetic dry run and tests but has computed nothing on real outcomes. It is frozen, with its
 script hashes, before its data are processed.
@@ -610,6 +620,13 @@ script hashes, before its data are processed.
 Newest first.
 
 - **2026-12-18**
+  - **Platform check 3 run once: FAILED** ([preregistration_platform_arm64.md](preregistration_platform_arm64.md#result-check-3)).
+    PIE's FLAIR WMH path on the ARM64 machine, against the laptop's run, on 12 PPMI FLAIRs:
+    - 9 of 12 were within the larger of 2 % and 5 voxels; 2 were identical. The median difference was 0.27 %.
+    - The other three were Philips 2D +25.2 %, Siemens 2D +21.4 % and Philips 3D −2.6 %. Whole lesions appeared
+      or vanished after a FLAIR-to-T1 registration that agreed to about 2e-8.
+    - White-matter volume was identical in all 12, and this machine repeated itself exactly.
+    - As fixed in advance, FLAIR tests run on x86-64, and G1's platform caveat stands with this measurement.
   - **Open-data test of adults over 50, run once** ([preregistration_open_older.md](preregistration_open_older.md#result-18-december-2026)):
     1,051 of 1,051 open scans usable (PAN and DLBS, ARM64 machine, 11 h 27 min).
     - **B, repeat scans, within the published error:** in 14 adults aged 50 to 79 scanned weeks apart, the six
