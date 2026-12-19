@@ -151,7 +151,7 @@ setup_experiment(data, target, train_size=0.8, test_data=None, session_id=123,
 | `data`, `target` | Training frame (or the whole frame when `test_data` is `None`) and the label column. Rows with a missing target are dropped. |
 | `test_data` | Held-out frame. Without it, `data` is split with `split_train_test(test_size=1 - train_size, random_state=session_id)`. |
 | `fold_groups` | Column name, e.g. `"PATNO"`. Its values never straddle the split (when `test_data` is `None`) or a CV fold (`StratifiedGroupKFold`), and it is not a feature. |
-| `session_id` | Seed for the split, CV shuffling and tuning. |
+| `session_id` | Seeds the split, CV shuffling and parameter sampling. For reproducible forest fits, also pass an integer `random_state` to `create_model`. |
 | `ignore_features` | Columns left out of the feature set. |
 | `fold` | Default fold count for `compare_models`, `tune_model`, `calibrate_model`. |
 | *ignored* | `use_gpu`, `log_experiment`, `experiment_name`, `verbose`, `remove_multicollinearity`, `multicollinearity_threshold`, `remove_outliers`, `outliers_threshold`, `normalize`, `transformation`, `pca`, `pca_components`, `feature_selection`, `feature_selection_method`, `feature_selection_estimator`, `n_features_to_select`, `fold_strategy` (always stratified k-fold), `fold_shuffle` (always shuffled), `**kwargs`. |
@@ -278,7 +278,7 @@ clf.setup_experiment(data=train_df, test_data=test_df, target="COHORT", session_
 best = clf.compare_models(include=["lr", "rf", "dt"], sort="AUC")
 clf.comparison_results          # Model, Accuracy, AUC, Recall, Prec., F1, MCC, Kappa (5-fold CV, train split)
 
-rf = clf.create_model("rf", n_estimators=200)
+rf = clf.create_model("rf", n_estimators=200, random_state=42)
 tuned = clf.tune_model(rf, n_iter=5, verbose=False)
 clf.evaluate_model(tuned)       # the same metrics on the held-out split
 pred = clf.predict_model(tuned)  # test split + prediction_label + prediction_score_<class>
@@ -305,8 +305,11 @@ info["test_metrics"]             # held-out metrics of the final model
 
 ## Tests
 
-`tests/test_classifier.py` runs on fake participants (`participants_frame`: each participant keeps
-one label across visits).
+The synthetic classifier tests keep each participant’s label consistent across visits.
+The tuning tests use two visits per person and one feature with three levels. Only the
+middle level is positive. A tree needs two splits to distinguish it from both extremes.
+The tests compare the original model’s accuracy with the search result on the same
+participant-grouped folds before checking which fitted object PIE returns.
 
 | Test | Checks |
 |---|---|
@@ -316,7 +319,10 @@ one label across visits).
 | `test_generate_report_feature_selection_is_applied` | `k_best` keeps 10 of 20 features. |
 | `test_generate_report_numeric_binary_target`, `test_labels_decode_to_original_values`, `test_continuous_target_raises` | 0/1 and 1/2 targets work and decode; a continuous target raises. |
 | `test_report_test_metrics_are_held_out` | `test_metrics` equals the tuned model's held-out accuracy. |
-| `test_tune_model_choose_better_keeps_original` | A worse tuned model does not replace the original. |
+| `test_tune_model_choose_better_keeps_original` | A lower-scoring candidate leaves the original fitted model in place. |
+| `test_tune_model_choose_better_keeps_original_on_tie` | Equal scores preserve the original model. |
+| `test_tune_model_choose_better_accepts_improvement` | A higher-scoring candidate replaces the original model. |
+| `test_tune_model_without_choose_better_uses_search_winner` | With `choose_better=False`, PIE returns the best search candidate even when the original scores higher. |
 | `test_grouped_split_and_folds` | `fold_groups` keeps participants on one side and out of the features. |
 | `test_classification_pipeline` (`ppmi`) | `generate_report` on `output/selected_*.csv` from a real-data run. |
 

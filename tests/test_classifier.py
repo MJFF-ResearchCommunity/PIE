@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from sklearn.datasets import make_classification
-from sklearn.model_selection import StratifiedGroupKFold
+from sklearn.model_selection import StratifiedGroupKFold, cross_val_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -137,14 +137,57 @@ def test_report_test_metrics_are_held_out(tmp_path):
     assert info["test_metrics"]["Accuracy"] == pytest.approx(held_out_accuracy)
 
 
+_FOREST = {"n_estimators": 50, "max_depth": None}
+_STUMP = {"n_estimators": 1, "max_depth": 1}
+
+
+def _tune_grouped_forest(original, candidate, *, choose_better=True):
+    # Two visits per person. Only the middle level is positive, so separating
+    # both outer levels from it requires two splits on the same feature.
+    signal = np.tile([-1, 0, 0, 1], 15)
+    people = pd.DataFrame({"PATNO": np.arange(1, len(signal) + 1), "signal": signal,
+                           "COHORT": (signal == 0).astype(int)})
+    data = people.loc[people.index.repeat(2)].reset_index(drop=True)
+    c = Classifier()
+    c.setup_experiment(data=data, target="COHORT", session_id=123, fold=3, fold_groups="PATNO")
+    rf = c.create_model("rf", random_state=123, **original)
+
+    # Verify the premise of each test independently on the same grouped folds.
+    X = c.get_config("X_train")
+    baseline = cross_val_score(rf, X, c.get_config("y_train"), groups=data.loc[X.index, "PATNO"],
+                               cv=c._cv(3), scoring="accuracy").mean()
+    grid = {key: [value] for key, value in candidate.items()}
+    tuned, search = c.tune_model(rf, custom_grid=grid, n_iter=1, choose_better=choose_better,
+                                 return_tuner=True, verbose=False)
+    assert isinstance(search.cv, StratifiedGroupKFold)
+    assert search.best_params_ == candidate
+    assert c.tuned_model is tuned
+    return rf, tuned, baseline, search
+
+
 def test_tune_model_choose_better_keeps_original():
     """Bug 6: choose_better was ignored; a worse tuned model replaced the original."""
-    c = Classifier()
-    c.setup_experiment(data=participants_frame(), target="COHORT", fold=3, fold_groups="PATNO")
-    rf = c.create_model("rf", n_estimators=50)
-    tuned = c.tune_model(rf, custom_grid={"max_depth": [1], "n_estimators": [1]}, n_iter=1,
-                         choose_better=True, verbose=False)
+    rf, tuned, baseline, search = _tune_grouped_forest(_FOREST, _STUMP)
+    assert baseline > search.best_score_
     assert tuned is rf
+
+
+def test_tune_model_choose_better_keeps_original_on_tie():
+    rf, tuned, baseline, search = _tune_grouped_forest(_FOREST, _FOREST)
+    assert baseline == search.best_score_
+    assert tuned is rf
+
+
+def test_tune_model_choose_better_accepts_improvement():
+    rf, tuned, baseline, search = _tune_grouped_forest(_STUMP, _FOREST)
+    assert baseline < search.best_score_
+    assert tuned is search.best_estimator_ and tuned is not rf
+
+
+def test_tune_model_without_choose_better_uses_search_winner():
+    rf, tuned, baseline, search = _tune_grouped_forest(_FOREST, _STUMP, choose_better=False)
+    assert baseline > search.best_score_
+    assert tuned is search.best_estimator_ and tuned is not rf
 
 
 def test_grouped_split_and_folds():
