@@ -1,0 +1,266 @@
+{
+  "2D": {
+    "expected_pairs": 64,
+    "complete_pairs": 64,
+    "missing_scans": 0,
+    "higher": {
+      "n": 64,
+      "success": 64,
+      "fraction": 1.0,
+      "ci95": [
+        0.9439909106133634,
+        1.0
+      ]
+    },
+    "ties": 0,
+    "sign_p": 5.421010862427522e-20,
+    "sensitivity": {
+      "n": 64,
+      "success": 6,
+      "fraction": 0.09375,
+      "ci95": [
+        0.035187332870818176,
+        0.19296910444834384
+      ]
+    },
+    "specificity": {
+      "n": 64,
+      "success": 64,
+      "fraction": 1.0,
+      "ci95": [
+        0.9439909106133634,
+        1.0
+      ]
+    },
+    "auc": 0.884765625,
+    "auc_ci95": [
+      0.83935546875,
+      0.92919921875
+    ],
+    "reference": {
+      "previous_flags": 7,
+      "new_flags": 0,
+      "newly_flagged": 0,
+      "newly_unflagged": 7,
+      "flag_change_pp": -10.9375,
+      "unknown_rating": 0,
+      "levels": {
+        "1": {
+          "n": 64,
+          "flagged": 0
+        },
+        "2": {
+          "n": 0,
+          "flagged": 0
+        },
+        "3": {
+          "n": 0,
+          "flagged": 0
+        }
+      }
+    },
+    "motion": {
+      "previous_flags": 41,
+      "new_flags": 6,
+      "newly_flagged": 0,
+      "newly_unflagged": 35,
+      "flag_change_pp": -54.6875,
+      "unknown_rating": 0,
+      "levels": {
+        "1": {
+          "n": 0,
+          "flagged": 0
+        },
+        "2": {
+          "n": 19,
+          "flagged": 0
+        },
+        "3": {
+          "n": 45,
+          "flagged": 6
+        }
+      }
+    },
+    "rule": {
+      "cutoff": 5.374438678962103,
+      "n": 60,
+      "protocol": "Ma-v2/2D/T1w/slice-set-v1",
+      "rank": 59,
+      "violation_bound": 0.013777078966010655
+    },
+    "decision": "fail",
+    "comparator_cutoff": 0.8968715561972289
+  },
+  "T1ce": {
+    "expected_pairs": 60,
+    "complete_pairs": 60,
+    "missing_scans": 0,
+    "higher": {
+      "n": 60,
+      "success": 50,
+      "fraction": 0.8333333333333334,
+      "ci95": [
+        0.71478074517137,
+        0.9170711898409363
+      ]
+    },
+    "ties": 0,
+    "sign_p": 8.081907283078588e-08,
+    "sensitivity": {
+      "n": 60,
+      "success": 2,
+      "fraction": 0.03333333333333333,
+      "ci95": [
+        0.004062624642031925,
+        0.11528104441925217
+      ]
+    },
+    "specificity": {
+      "n": 60,
+      "success": 59,
+      "fraction": 0.9833333333333333,
+      "ci95": [
+        0.9106009499427015,
+        0.9995781255475358
+      ]
+    },
+    "auc": 0.7661111111111112,
+    "auc_ci95": [
+      0.6936111111111111,
+      0.8352777777777778
+    ],
+    "reference": {
+      "previous_flags": 12,
+      "new_flags": 1,
+      "newly_flagged": 0,
+      "newly_unflagged": 11,
+      "flag_change_pp": -18.333333333333332,
+      "unknown_rating": 0,
+      "levels": {
+        "1": {
+          "n": 60,
+          "flagged": 1
+        },
+        "2": {
+          "n": 0,
+          "flagged": 0
+        },
+        "3": {
+          "n": 0,
+          "flagged": 0
+        }
+      }
+    },
+    "motion": {
+      "previous_flags": 28,
+      "new_flags": 2,
+      "newly_flagged": 0,
+      "newly_unflagged": 26,
+      "flag_change_pp": -43.333333333333336,
+      "unknown_rating": 0,
+      "levels": {
+        "1": {
+          "n": 0,
+          "flagged": 0
+        },
+        "2": {
+          "n": 12,
+          "flagged": 0
+        },
+        "3": {
+          "n": 48,
+          "flagged": 2
+        }
+      }
+    },
+    "rule": {
+      "cutoff": 13.469523459000346,
+      "n": 60,
+      "protocol": "Ma-v2/3D/T1ce/transfer-v1",
+      "rank": 59,
+      "violation_bound": 0.013777078966010655
+    },
+    "decision": "descriptive"
+  },
+  "T1w": {
+    "expected_pairs": 18,
+    "complete_pairs": 18,
+    "missing_scans": 0,
+    "higher": {
+      "n": 18,
+      "success": 16,
+      "fraction": 0.8888888888888888,
+      "ci95": [
+        0.6528795613909626,
+        0.9862487843356355
+      ]
+    },
+    "ties": 0,
+    "sign_p": 0.0006561279296875,
+    "sensitivity": {
+      "n": 18,
+      "success": 3,
+      "fraction": 0.16666666666666666
+    },
+    "specificity": {
+      "n": 18,
+      "success": 17,
+      "fraction": 0.9444444444444444
+    },
+    "auc": 0.7530864197530864,
+    "auc_ci95": [
+      0.6481481481481481,
+      0.8765432098765432
+    ],
+    "reference": {
+      "previous_flags": 10,
+      "new_flags": 1,
+      "newly_flagged": 0,
+      "newly_unflagged": 9,
+      "flag_change_pp": -50.0,
+      "unknown_rating": 0,
+      "levels": {
+        "1": {
+          "n": 18,
+          "flagged": 1
+        },
+        "2": {
+          "n": 0,
+          "flagged": 0
+        },
+        "3": {
+          "n": 0,
+          "flagged": 0
+        }
+      }
+    },
+    "motion": {
+      "previous_flags": 14,
+      "new_flags": 3,
+      "newly_flagged": 0,
+      "newly_unflagged": 11,
+      "flag_change_pp": -61.111111111111114,
+      "unknown_rating": 0,
+      "levels": {
+        "1": {
+          "n": 0,
+          "flagged": 0
+        },
+        "2": {
+          "n": 9,
+          "flagged": 0
+        },
+        "3": {
+          "n": 9,
+          "flagged": 3
+        }
+      }
+    },
+    "rule": {
+      "cutoff": null,
+      "n": 18,
+      "protocol": "Ma-v2/3D/T1w/transfer-v1"
+    },
+    "decision": "descriptive"
+  }
+}

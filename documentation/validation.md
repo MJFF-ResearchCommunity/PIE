@@ -43,6 +43,8 @@ Manifest flags that encode a status today: `NM_VALIDATED` (False), `DWI_NIGRAL_V
 | T1 | Subcortical volumes (FastSurfer, pinned build) | **Validated**, in PPMI and on two open datasets outside it (13 Dec); repeatable in adults over 50 on open data (18 Dec) | vs PPMI FreeSurfer 7: r 0.81–0.96, median CCC 0.87 (1,080 scans); same-day ICC 0.97–1.00 (29 pairs). Outside PPMI (ds000245, ds005892; pre-registered): 100 of 100 scans complete; vs FreeSurfer 6 volumes produced by others, median CCC 0.875 [0.815, 0.900], r 0.77–1.00 (45 scans); age effects reproduced (n 100). Adults aged 50 to 79 scanned twice 7 to 51 days apart (PAN, 14 pairs; pre-registered, 18 Dec): six grey structures at 0.50 [0.36, 0.64] of the published FreeSurfer error, hippocampus 0.54 [0.36, 0.76]; lateral ventricles 1.04 [0.66, 1.45] (own line). 1,051 of 1,051 open scans of adults aged 21 to 97 usable (PAN, DLBS) | Visual QC ratings of flagged scans. Motion: PIE's QC and outlier flag passed all 10 DLBS scans the dataset repeated for motion, whose volumes moved 1.7 times the published error (18 Dec) |
 | T1 | eTIV (FreeSurfer 7.4.1) | **Validated** | r 0.992 vs PPMI FS7 eTIV, +0.3 % (40 scans; pre-registered gate r ≥ 0.95, < 5 %). Outside PPMI: r 0.999, −0.2 % vs others' FreeSurfer 6 eTIV (45 scans, same gate) | Gross registration failures that FreeSurfer's check passes: 4 of 165 open travelling-subject scans, all Philips, 23 to 31 % off (17 Dec, exploratory). Counted in PPMI the same day (exploratory): 2 of 2,053 scans as far off, both Philips; 34 (1.7 %) over 11.5 % off brain mask volume, not confirmed as failures. All 2,871 filled the same day in a separate copy of the table (exploratory): within a person eTIV varies 1.4 % on one scanner and 2.4 % across scanners; 4 of 236 people with two scans have them over 10 % apart. A check of eTIV against brain mask volume, pre-registered on open data (18 Dec): **not supported**, it caught 13 of 24 eTIV failures (bar 80 %) with 1.4 % false flags; in DLBS (Philips) 6 % of people have eTIV over 10 % apart between waves. No QC rule for eTIV |
 | T1 | Normative z-scores (age, sex, TIV) | **Validated** | Controls' out-of-fold z: mean within 0.013 of 0, SD 1.01–1.03 | — |
+| T1 | [Clinical motion review](clinical_t1_validation.md#motion-in-clinical-scans) | **Exploratory**, clinical cutoffs failed | West China Hospital, 16/18 noncontrast 3D pairs ranked correctly. Sensitivity 14/18 and specificity 8/18. [Separate 2D calibration](research/t1_reliability_followup/clinical_results.md) identified 6/64 affected scans and cleared 64/64 references in new patients at the same hospital. | Retain manual review. Develop a better score and test against reader grades at another site. |
+| T1 | [Robust SynthSeg intracranial volume](clinical_t1_validation.md#manual-reference-agreement) | **Exploratory**, technical criteria passed, opt-in only | MRBrainS18 test set, 23/23 complete. Median absolute error 1.61%, concordance 0.966 against composite manual labels. [ON-Harmony stability](research/t1_reliability_followup/volume_results.md), median spread 0.13% between visits (9 people) and 1.80% across three scanners (20 people). | Assess scanner offsets and downstream calibration in older clinical cohorts. |
 | T1 | Basal forebrain, ScLimbic | In use; descriptive checks only | Age r −0.43 in controls; no PD–HC difference; same-day ICC 0.97 | None planned: Ch4 v2 dropped the convergence gate (ρ with Ch4 0.14, reported); 1,055 October scans still to run |
 | T1 | Nucleus basalis (Ch4), CAT12.9, `julich303-1mm` | **Validated** (24 Oct), probability-weighted grey matter (`vol_ch4_*_pgm`) | IXI ≥ 50: left/right 1.04 (bar 0.9–1.2), age r −0.39 [−0.49, −0.29] (bar ≤ −0.30); same-day ICC 0.87 [0.75, 0.97] (bar 0.75). ρ with ScLimbic 0.14 in 162 PD (reported, no gate). The 13 Oct configuration (v3.1 map) failed | Convergence against manual tracing; prognosis (Ray 2018) and SAA association |
 | T1 | Cortical thickness, hippocampal subfields, SynthSeg (legacy 1.5 T), medial-temporal index | Thickness **in validation** (frozen run paused 5 Dec at 232 of 473 scans); the rest not yet run | Code and synthetic tests | Agreement with PPMI's `FS7_APARC_CTH`; same-day ICC |
@@ -609,6 +611,12 @@ If Stage 3 passes, NM becomes **validated, with limits**: Siemens GRE-MT, snceg 
 | [preregistration_pooling_open.md](preregistration_pooling_open.md) | Pooling T1 volumes across cohorts on open data: PPMI's nine batches with IXI's three sites and the two OpenNeuro datasets (14 batches, four cohorts). After ComBat: batch and cohort classifiers against their measured chance level, controls' age effects, PD − HC differences | Frozen and run 14 Dec on the ARM64 machine: **validated on open data** (all four gates). 526 HC, 971 PD as planned; 274 of 274 IXI scans complete. Batch AUROC 0.409 / 0.544 (bar 0.60; chance 0.403 / 0.482; forest's excess 0.062, p 0.002, detected); cohort 0.509 / 0.548 (bar 0.65; chance 0.489 / 0.528); age effects within 1.2 %; largest d gap 0.042 (bar 0.10). No deviation |
 | [preregistration_travelling_onharmony.md](preregistration_travelling_onharmony.md) | T1 volumes in travelling subjects (ON-Harmony: 20 healthy adults, six 3 T scanners each, three vendors): session-to-session stability against FreeSurfer on the same sessions and against the published error; the lateral ventricles read on a line of their own; spread across scanners against FreeSurfer on the same sessions; ComBat on held-out participants against a sham | Frozen and run 17 Dec on the ARM64 machine: **validated, in its scope** (healthy adults aged 19 to 50). 165 of 165 sessions usable. Between sessions: 0.55 [0.45, 0.61] of FreeSurfer's spread, 0.35 [0.27, 0.40] of the published error. Across scanners: 0.66 [0.61, 0.74]; 0.80 / 0.59 by phase (bars 1.25). Lateral ventricles within the published error (0.79 [0.65, 0.91]). ComBat against a sham 0.87 [0.82, 0.94] (reduces); against the unharmonised volumes 0.94 at the median, above 1 for three of seven structures. No deviation |
 | [preregistration_open_older.md](preregistration_open_older.md) | T1 on open data of adults over 50 (PAN ds007522, DLBS ds004856): dated multi-session BIDS input (A), two-year change (A3), repeat scans weeks apart against the published error (B), a check of eTIV against brain mask volume (C) | Frozen 17 Dec, run once on the ARM64 machine, analysed 18 Dec. 1,051 of 1,051 scans usable. A **not validated** (A1 234 of 234; A2 failed 0 of 114 on the baseline-date check through a time-zone fault in the test, 114 of 114 corrected, exploratory). A3 **as expected** (hippocampus −0.43 %/yr, ventricles +4.24 %/yr). B **within the published error** (six grey 0.50 [0.36, 0.64], hippocampus 0.54 [0.36, 0.76]). C **does not support the check** (13 of 24 caught, bar 80 %; false flags 1.4 %, bar 2 %) |
+| [T1 review](preregistration_t1_review.md) | MR-ART, 100 held-out people for motion review and 20 paired eTIV checks | 18 Dec. [Motion review and same-session stability passed](t1_review_validation.md). Sensitivity for detecting large registration errors remains unknown. |
+| [Repeat and cross-scanner ICV](research/t1_reliability_followup/icv_protocol.md) | Robust SynthSeg on 74 unique ON-Harmony scans | 18 Dec. [Both technical tests passed](research/t1_reliability_followup/volume_results.md). Protocol-dependent offsets remain. |
+| [Clinical motion calibration](research/t1_reliability_followup/motion_protocol.md) | Noncontrast 2D T1, 80 fit, 60 calibration and 64 held-out patients. Earlier 3D data used for development. | 18 Dec. [Sensitivity failed](research/t1_reliability_followup/clinical_results.md). No threshold adopted. |
+| [Clinical motion transfer](preregistration_clinical_t1.md) | Routine acquisitions with naturally occurring motion, 18 unenhanced and 120 contrast-enhanced pairs | 18 Dec. [Primary ranking passed, review cutoff failed](clinical_t1_validation.md#motion-in-clinical-scans). Contrast-enhanced analysis is descriptive. |
+| [Segmentation-derived intracranial volume](preregistration_manual_icv.md) | Composite manual tissue and fluid labels in MRBrainS18 | 18 Dec. [Technical test passed](clinical_t1_validation.md#manual-reference-agreement). [Aligned T1 filename clarified before inference](manual_icv_input_clarification.md). |
+| [Paired log ComBat](preregistration_volume_combat.md) | SRPBS reanalysis and separate ds000206 feasibility study | 18 Dec. [Technical and feasibility criteria passed](volume_combat_validation.md). The earlier [SRPBS comparison](srpbs_validation.md) remains inconclusive. |
 | [preregistration_survival_positive_control.md](preregistration_survival_positive_control.md) | Survival layer: baseline DaT predicts phenoconversion | Run 24 Oct: **passed** (HR 2.41 [2.09, 2.78]) |
 | [preregistration_platform_arm64.md](preregistration_platform_arm64.md) | Platform check: FastSurfer segmentation on the ARM64 machine against the laptop's output, 10 scans | Run 12 Dec: **passed** (lowest Dice 0.99983; largest volume difference 0.20 %). Check 2 (FreeSurfer's eTIV step under emulation, 9 scans against the laptop's eTIV) run 13 Dec: **passed** (largest difference 6e-16; bar 0.1 %). Check 3 (PIE's FLAIR WMH path, TrUE-Net with FastSurfer preparation, 12 PPMI FLAIRs against the laptop's 11 Nov run) frozen 17 Dec, run 18 Dec: **failed** (9 of 12 within the larger of 2 % and 5 voxels; median difference 0.27 %, the other three 25.2, 21.4 and 2.6 %; this machine repeated itself exactly). FLAIR tests run on x86-64. Surfaces do not run there as installed (18 Dec, observed: the corpus-callosum mesher hangs; see the log) |
 
@@ -620,6 +628,37 @@ script hashes, before its data are processed.
 Newest first.
 
 - **2026-12-18**
+  - **[T1 reliability and clinical calibration](research/t1_reliability_followup/README.md)**.
+    Robust SynthSeg completed all 74 scans. Median spread was 0.13% on repeat visits and 1.80%
+    across scanners. The selected Siemens protocol averaged 22.3 mL higher than Philips. The
+    separately calibrated 2D motion rule missed 58 of 64 affected scans, including 39 of 45 severe
+    cases. No single cutoff met both targets in the retrospective check. PIE defaults are unchanged.
+  - **[External clinical T1 and manual volumes](clinical_t1_validation.md)**. The prespecified motion
+    ranking passed for 16/18 noncontrast pairs. The cutoff flagged 10/18 reference scans and missed four
+    affected scans. On contrast-enhanced T1, 101/120 pairs were ranked correctly but just 55/120 affected
+    scans were flagged. The secondary results are descriptive. Robust SynthSeg
+    passed against the manual tissue and fluid union in 23 test cases (median absolute percentage error
+    1.61%, 95% CI 1.12% to 2.26%, signed mean −0.08%, concordance 0.966). See the [implementation
+    guide](clinical_t1_methods.md). Both methods remain opt-in.
+    We acknowledge the contribution by the UMC Utrecht for the data on ‘MR Brain Segmentation Challenge 2018 Data’
+    (DOI 10.34894/E0U32Q) which has been downloaded from [DataverseNL](https://dataverse.nl/dataset.xhtml?persistentId=doi:10.34894/E0U32Q).
+  - **FLAIR preflight** matched the [registered deployment](preregistration_external_imaging_20261218.md)
+    on native x86-64. All 13 synthetic checks passed. The comparison with expert masks
+    requires a separate authorized study. This software check does not change the accuracy verdict.
+  - **[SRPBS](srpbs_validation.md) and [paired log ComBat](volume_combat_validation.md)**. The original
+    comparison had 8,898 usable draws out of 10,000, below the required 9,500. The follow-up passed its
+    own technical and independent feasibility criteria. It did not establish superiority over paired offsets.
+  - **[T1 quality and intracranial volume](t1_review_validation.md)** on MR-ART. The [opt-in motion screen](t1_reliability.md)
+    passed within one acquisition protocol (129/132 poor scans flagged, 82/85 good scans unflagged).
+    Same-session eTIV stability passed on 20 deliberate-motion pairs (median gap 0.44%, maximum 8.68%).
+    The atlas warning missed all simulated +10% changes. No natural pair exceeded 10%, leaving detection
+    sensitivity inconclusive. Median raw spread exceeded 10% in both reused travelling panels. No default changed.
+  - **[Independent imaging pilots](external_imaging_results.md)** on three new OpenNeuro studies. No status changes.
+    FLAIR age separation met the pilot criterion (16 people, stratified AUROC 0.8125, exact p 0.03935).
+    Expert-mask accuracy remains untested on the independent cohort. Scanner offsets passed the SPINS year-2 pilot (three travellers,
+    median CV ratio 0.509, four of seven structures improved). SDSU-TS stopped at 17/18 passing QC.
+    Neuromelanin replication awaits an independent paired release. [Local registration](preregistration_external_imaging_20261218.md)
+    and [SDSU-TS addition](preregistration_sdsu_20261218.md).
   - **Platform check 3 run once: FAILED** ([preregistration_platform_arm64.md](preregistration_platform_arm64.md#result-check-3)).
     PIE's FLAIR WMH path on the ARM64 machine, against the laptop's run, on 12 PPMI FLAIRs:
     - 9 of 12 were within the larger of 2 % and 5 voxels; 2 were identical. The median difference was 0.27 %.
@@ -654,6 +693,15 @@ Newest first.
       emulation in 34 minutes.
     - Check 1 already left surfaces out of what the ARM64 machine may run. Cortical thickness stays on the laptop.
 - **2026-12-17**
+  - **[Exploratory follow-up of failed imaging tests](imaging_followup.md)** on reused cohorts. No status changes.
+    Recovering bright tissue near TrUE-Net boundaries raised median Dice from 0.641 to 0.770 and volume ICC
+    from 0.646 to 0.950 (110 challenge cases). Lesion recall remained 0.450. G2 has not run for this candidate.
+    In 308 PD participants, left–right snceg contrast and postcommissural putamen DaT differences correlated
+    at ρ 0.314. Whole-putamen free water missed its screen (AUROC 0.513, 385 prodromal participants).
+    Adding choroid plexus to lateral ventricular volume still missed the noise and first-visit checks.
+    In 20 ON-Harmony travellers, direct calibration on other travellers gave 0.634 times ComBat's spread.
+    These estimates need independent testing. [Initial plan](imaging_followup_plan.md) and
+    [technical addendum](imaging_followup_addendum.md).
   - **Pooling follow-ups** (exploratory, not pre-registered; details under test 3 in the T1 section). The SD of
     normalised scores above 1 after pooling is the estimation error of ComBat's per-batch parameters in batches
     of 9 to 22 training controls (synthetic data with nothing else to find show the same, 1.19 at 11 falling to

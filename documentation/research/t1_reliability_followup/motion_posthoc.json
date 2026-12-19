@@ -1,0 +1,29 @@
+{
+  "2D": {
+    "reference": 64,
+    "affected": 64,
+    "target_sensitivity": 0.8,
+    "target_specificity": 0.9,
+    "most_detected_at_specificity": 38,
+    "most_cleared_at_sensitivity": 52,
+    "jointly_attainable": false
+  },
+  "T1ce": {
+    "reference": 60,
+    "affected": 60,
+    "target_sensitivity": 0.8,
+    "target_specificity": 0.9,
+    "most_detected_at_specificity": 20,
+    "most_cleared_at_sensitivity": 39,
+    "jointly_attainable": false
+  },
+  "T1w": {
+    "reference": 18,
+    "affected": 18,
+    "target_sensitivity": 0.8,
+    "target_specificity": 0.9,
+    "most_detected_at_specificity": 10,
+    "most_cleared_at_sensitivity": 7,
+    "jointly_attainable": false
+  }
+}

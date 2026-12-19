@@ -41,6 +41,12 @@ The T1 run comes first: every other modality uses the subject's FastSurfer segme
 | `datscan.py` | DaTscan SPECT reconstruction and SBRs ([page](imaging_nm_datscan.md#datscan-spect-datscanpy)) | yes |
 | `pet.py` | PET: [18F]AV-133 (VMAT2) striatal SBRs against occipital and cerebellar cortex; SV2A and PI-2620 tau SUVRs (`--tracer`); frame timing and motion QC, time-weighted mean, MI registration to the T1, agreement with PPMI ([section](#av-133-vmat2-pet-petpy)) | yes |
 | `flair.py` | White-matter hyperintensity burden | yes |
+| `wmh.py`, `wmh_runtime.py` | [Native-grid WMH boundary candidate and deployment checks](imaging_external_methods.md) | yes |
+| `scanner_offsets.py`, `volume_combat.py`, `combat_diagnostics.py` | [Paired scanner offsets](imaging_external_methods.md#paired-scanner-calibration) and [log ComBat](volume_combat.md) for balanced travelling panels | |
+| `travelling.py`, `srpbs.py` | [Travelling-subject selection and quality checks](imaging_external_methods.md#preparing-a-travelling-subject-release) | `srpbs` |
+| `t1_visits.py`, `t1_reliability.py`, `t1_review.py`, `etiv_audit.py` | [T1 scan review, repeat visits and head-size checks](t1_reliability.md) | `t1_review`, `t1_visits` |
+| `intracranial.py`, `icv_reliability.py` | [Segmentation-based intracranial volume](clinical_t1_methods.md) and [within-person stability](research/t1_reliability_followup/methods.md#intracranial-volume) | |
+| `clinical_t1.py`, `motion_calibration.py`, `threshold_audit.py` | [Clinical motion research](research/t1_reliability_followup/clinical_results.md). The tested thresholds missed affected scans. Retain manual review. | |
 | `manifest.py` | Per-subject manifest, QC rules, assembled feature table | |
 | `freesurfer.py` | Environment and runner for FreeSurfer tools that FastSurfer's eTIV, surface and longitudinal stages call | |
 | `normative.py` | Deviation (z) scores against a reference group, e.g. PPMI controls | |

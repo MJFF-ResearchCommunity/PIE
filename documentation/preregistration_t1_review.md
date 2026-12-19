@@ -1,0 +1,35 @@
+# T1 motion review and intracranial volume reliability in PIE
+
+**Local prospective protocol, 18 December 2026 (Eastern time)** · version 1 · [MR-ART](https://openneuro.org/datasets/ds004173) · research use
+
+## Status and prior information
+
+This is a separate study. The PAN/DLBS outcomes, ten DLBS motion repeat pairs and eTIV failure patterns were known. Native quality summaries and atlas geometry were explored on DLBS during development. The original failed DLBS/PAN check stands. The earlier SRPBS and ds000206 studies have already used their scans for scanner calibration. They are secondary stress panels only. No MR-ART image, rating or MRIQC measurement has been used in development. Public papers, README, filenames, acquisition sidecars, counts, checksums and column headings have been inspected. The first local Git commit fixes the protocol, feature and classifier library, acquisition script and inventory digest before image retrieval. Lock the scoring program on synthetic data before estimating MR-ART outcomes. Lock prediction hashes before loading ratings. This registration has no independent timestamp authority.
+
+## Selection and safeguards
+
+Use the CC0 release [Nárai et al.](https://doi.org/10.1038/s41597-022-01694-8), OpenNeuro ds004173, with the exact object listing SHA-256 in the input script. Accept only the 436 acquired T1w images with published byte count and MD5 verified. All 148 people have a standard scan. There are 141 low-motion (HM1) and 147 high-motion (HM2) instructions. No substitutions or imputation of absent acquisitions.
+
+Rank the 147 people with standard and HM2 by ascending SHA-256 of the UTF-8 string `PIE-T1-QC-v1|` followed by the BIDS participant ID including sub-. First 48 people for calibration. The other 99 and the participant missing HM2 form the independent test split. All scans from each person stay in that split. The 46 HM1 training scans are measured but never used to train or test. Test counts are 100 standard, 95 HM1, 99 HM2. Hold the expert score table separate until both test predictions are written and hashed. No clinical labels are training outcomes.
+
+## A. Motion review
+
+Use the 12 native structural measures in `pie.imaging.t1_reliability.NATIVE`. Calibration uses only standard (0) and HM2 (1) from the 48 pairs. Standardize from calibration moments and fit the fixed L2 logistic regression in the library. Flag scores at or above the 95th percentile of calibration standard scores (linear quantile). Once trained, predict individual scans without other scans from the same person. Never use filenames, task labels or diagnosis as predictors. Do not select settings using test results.
+
+**Primary independent decision.** Assess the native score using neuroradiologist score 3 as poor and 1 as good, across held-out scans only. Exclude 2 from this binary endpoint and report it separately. Report scan AUROC with two-sided 95% percentile intervals resampling all 100 people with all their test acquisitions as clusters, 10,000 draws with replacement, NumPy default_rng(20261219), retaining only draws with both classes. Require at least 9,500 estimable draws, point AUROC ≥0.80, lower bound >0.70, sensitivity ≥0.80 for score 3 and specificity ≥0.90 for score 1 at the frozen operating point. All 96 calibration inputs and 294 test predictions must be usable and all held-out ratings must map uniquely. Missingness is reported and blocks a pass. Never refit or select a cutoff after scoring.
+
+**Secondary outcomes.** Apply the same fixed procedure separately to the 13 MRIQC fields in the library from the public MRIQC 0.16.1 table. A missing required measurement blocks that comparator only. Tabulate detection by score and by instruction, compare each HM2 to the same person's standard scan by higher score, report ties, the exact one-sided sign test excluding ties, and HM1 ordering. Report the untrained MRIQC CJV ranking where available. These are descriptive. A secondary result cannot rescue a failed primary. Clinical usability, instructed movement and effects on morphometry are different outcomes. No software default or automated exclusion follows from the screen.
+
+## B. eTIV reliability and quality warnings
+
+For a fixed compute budget, take only standard and HM2 from ranks 49 through 68 (20 held-out people, 40 scans). Run the unchanged PIE FastSurfer segmentation, verified auxiliary masks, statistics, FreeSurfer Talairach registration and AFD check on the same native pipeline. Log all failures. Missing batch results may use the pre-existing one-scan retry. Resume only on the same inputs after a documented interruption. No manual adjustment. Check brain segmentation ≥700,000 mm³ and the 15 required T1 labels positive, positive finite eTIV, and mask-to-atlas assessment. Verify that eTIV read from the affine agrees with PIE.
+
+**Paired stability decision.** Use the larger divided by smaller eTIV minus 1 for each pair. Require 20 complete passes, median gap ≤3%, and no gap >10%. Report count within 3%, count above 10%, maximum and paired directional change (HM2/standard minus 1). Report the participant-bootstrap 95% percentile interval for median gap with 10,000 draws, default_rng(20261220). This is a small deliberate-motion stress test. It cannot establish anatomical accuracy or stability across disease progression.
+
+**Single-scan warning decision.** Independently compare the registered FastSurfer mask with the installed FreeSurfer MNI305 reference mask sampled on the fixed 2-mm grid. Trigger a review on spill >8%, atlas coverage <80% or mask Dice <0.88. These thresholds are exploratory choices informed by DLBS. A gap >10% defines one discordant pair, detected if either image is flagged. Both images from pairs within 3% form the consistent denominator, with intermediate pairs omitted for this comparison. Require at least 8 discordant pairs, sensitivity ≥80%, at least 1 consistent pair and false review rate ≤2% on consistent scans. With fewer than 8 discordant pairs, detection sensitivity is inconclusive. Report failure counts even if denominators are insufficient. Repeat-based consistency flags are descriptive only and never tested against their own definition.
+
+**Additional checks.** Simulate scale errors on each usable standard image's transform by composing an isotropic scale about the atlas mask centre changing eTIV by −20%, −10%, +10% or +20% (linear factor (1 + fractional change)^(−1/3)). Do not alter source images or original registrations. Report geometric flags per level including original and newly detected counts. These artificial perturbations do not count as natural errors. Also report previously acquired SRPBS (9 × 6) and ds000206 (5 × 8) per-person cross-scanner eTIV spreads and flag counts separately with no adoption rule. No pooling across panels.
+
+## Governance
+
+Participant images, scores, measurements, training objects and paths remain private. Release only code, hashes and aggregates. No test-person reallocation, tuning, replacement scans, automatic volume corrections or changes to prior registered results. Record departures with timing and impact.

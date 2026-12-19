@@ -1,0 +1,7 @@
+# MRBrainS18 filename clarification before prediction
+
+The release README describes the aligned evaluation grid as approximately 0.958 × 0.958 × 3 mm. The first protocol called that image pre/T1. On checking only the release directory and input headers, pre/T1.nii.gz actually has a 256 × 256 × 192 matrix at approximately 1 mm. The aligned N4-corrected image is **pre/reg_T1.nii.gz**, 240 × 240 × 48 at the specified spacing. Use this latter image for every case. This corrects the literal path in the registration. The intended modality, acquisition, physical grid and thresholds are unchanged. No study inference or reading of segm files preceded this clarification.
+
+Use orig/T1.nii.gz and orig/FLAIR.nii.gz solely for comparisons of input identity against earlier Utrecht images. The historical WMH test archive has 30 Utrecht original T1 and FLAIR pairs. Only lesion labels remain locally in the WMH training folders. We cannot rule out participant overlap from that source or identity across separately acquired visits. Distinguish lack of detected exact image reuse from proof of disjoint individuals. This analysis never uses the old lesion labels to define or fit the estimator.
+
+The overlap check compares voxels after canonical axis permutations and flips. For the FLAIR correlation compare canonical arrays of identical shape after centring and normalization. No spatial fitting to another person's anatomy. Count candidate matches separately for each panel. No outcome-based exclusion, including for shared images.

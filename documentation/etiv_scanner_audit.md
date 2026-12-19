@@ -1,0 +1,12 @@
+# Exploratory extension for cross-scanner eTIV differences
+
+18 December 2026 (Eastern) · recorded after the primary motion results and the two descriptive traveller summaries. This does not amend or replace the main protocol. The previous ComBat studies used both panels. We know the current overall median spreads of 10.55% and 10.84%, the maximum spreads, numbers of flags and spread categories. We also know the earlier regional calibration results. No result below qualifies as independent evidence of anatomical accuracy.
+
+## Question
+
+Do people show sufficiently similar relative differences by scanner for a simple log offset learned exclusively from other people to reduce eTIV disagreement? Analyse the same two panels separately. Use the frozen feature digests, check complete crossing and positive finite eTIV and require every original QC pass. One acquisition per person and scanner. No removal, imputation, replacement or tuning.
+
+1. Leave one person out, fit PIE's paired scanner offsets for eTIV alone on everyone else, then apply to each held-out scan. Repeat for every person. These offsets have zero mean across sites in log units. Therefore preservation of geometric mean per person is a software invariant, never an independent biological endpoint.
+2. Report each panel's pooled root mean square (RMS) deviation in natural log units about each person's geometric mean before and after, and their ratio. Report median and maximum of individual spreads (maximum divided by minimum minus one), counts within 3% and above 10%, and number with decreased spread. These extremes depend on number of acquisitions.
+3. Independently permute scanner positions within person with NumPy default_rng(20261221), drawing one array of random keys with shape (9999, people, scanners) for each panel in sorted person and scanner order and sorting on the final axis. Recompute all held-out corrections per draw using the equivalent vectorized location formula. Check the identity against the library fit on the observed data. Report (1 + number of ratios at most observed) / 10000 under exchangeability within person. This is descriptive and potentially confounded by scan order, time or protocol.
+4. No adoption threshold. The intended output is a diagnostic for study planning. The audit returns aggregates alone. Neither the saved eTIV nor the pipeline is modified. No additional inference about the original T1 motion or paired stability decisions follows from this audit.

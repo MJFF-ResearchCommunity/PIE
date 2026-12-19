@@ -1,0 +1,17 @@
+# Additional independent scanner test · 18 December 2026
+
+Prospective addition after finding a two-scanner dataset while the other cohorts were processing. Registered before SDSU image download and before reviewing ANY pilot measurements or outcomes. The 18 December Emory, SPINS, SRPBS, aging and NM rules stay unchanged. No pooling. This study can test a two-scanner application against ComBat. It cannot establish the reserved multi-scanner claim.
+
+## Sample and provenance
+
+[Hau et al., SDSU-TS, ds005664](https://openneuro.org/datasets/ds005664/versions/1.0.0). All nine adults. Exactly two defaced T1 scans per person, ses-cfmri1 and ses-sdsu1, acquisition mprage, first visit only. No legacy FSPGR or repeat substitution. Metadata and checksums inspected, no results known. Selection JSON SHA256 eb72ee6d2d59758820d3d070628c6faa63118b593a9aa0c67f9b0cc53a67b86a. The bucket README assigns vendors differently from the image sidecars. All nine cfmri1 sidecars say GE Discovery MR750 and all nine sdsu1 say Siemens Prisma. Define batches by session prefix alone, independent of vendor names. Differences include protocol and voxel size. Do not interpret a vendor effect.
+
+PIE f1c476c and 17 December offsets. Use FastSurfer and verification as in the open pilot with FreeSurfer talairach_avi and its standard failure check for eTIV. Same infrastructure retry rule. Require all 18 scans to pass T1 QC with 15 positive volumes and positive finite eTIV, age and coded sex available. If incomplete, no pass. Publish attrition. If eTIV alone fails, show the raw comparison on all 18 otherwise QC-passing scans descriptively without a ComBat comparison. No replacement. Lock tested analysis code before inspecting measurements.
+
+## Test and decision
+
+Leave one participant out, training both corrections on the same eight other participants. Compute log offsets from their paired scans. Use the earlier PIE ComBat comparator with training-positive features from the same 91, preserving age, sex and eTIV where nonconstant. No target leakage or tuning. Require all key volumes in each fold. A singular fit, invalid corrected key volume or degenerate denominator blocks success. Keep cases paired. Show pooled within-person CV by structure, ratio of corrected CV to raw and to ComBat, median of seven structure ratios for each comparison, and corrected/raw SD of between-person means for all 15 volumes. As in SPINS, pool squared CV using degrees of freedom then average left/right CV.
+
+Primary screen tests whether a consistent scanner pairing makes offsets useful. Compare the observed median offset/raw ratio to all 512 within-person flips of scanner identities, retaining a participant's entire volume vector together and refitting offsets in every fold under each flip. Under within-person scanner exchangeability, one-sided p equals the fraction of ratios at or below observed (including ties within 1e-12). This tests scanner exchangeability, not superiority to ComBat. ComBat is a descriptive head-to-head comparator. Report all nine delete-one-person sensitivity medians, refitting both methods from scratch. No population CI or claim of general superiority from nine people.
+
+Require p ≤0.05, both median ratios strictly below 1, and all 15 SD ratios between 0.90 and 1.10 inclusive. Report as a separate screen for these two acquisitions only. No combined inference with SPINS or substitution for SRPBS.

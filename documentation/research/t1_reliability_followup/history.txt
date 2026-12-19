@@ -1,0 +1,18 @@
+a7fa6886abe1115a70b8724eadb8d75834aafaca 2026-12-18T22:34:23-05:00 Preregister repeat and three-vendor intracranial volume comparisons
+bc631f7555051ab7e3a41d6dced9359ff91f230c 2026-12-18T22:35:22-05:00 Freeze ICV collection code, model identity, two CPU runtimes and 74-scan roster
+c1c2a9b67f48ac94e914f903dbf8add8a0dffef6 2026-12-18T22:38:07-05:00 Preregister disjoint clinical motion calibration and held-out 2D evaluation
+31f5f76239ba8688abd7f31138b68a843490e5f1 2026-12-18T22:39:32-05:00 Freeze patient partitions and release-specific slice acquisition before retrieval
+0966567fabfe80486710e1e0d07c9da56f328d5e 2026-12-18T22:41:41-05:00 Lock volume agreement statistics and synthetic checks before viewing estimates
+f9f4c0d3167353c668742cac0cbc2c2ad89d5256 2026-12-18T22:45:21-05:00 Freeze 2D motion features, calibrated operating rules, reader analysis and validation tests
+cad434b56e56036904a2222a63df246b1d761c81 2026-12-18T22:59:15-05:00 Seal all 2576 clinical slice hashes before feature extraction
+811dcfe54c6384af9335eccff1c3a937157a5eaf 2026-12-18T22:59:53-05:00 Record 408 acquisition feature rows before fitting
+075153645ab19a42b9c37963e173b82f0b7670bf 2026-12-18T23:00:03-05:00 Freeze 2D coefficients and protocol-specific thresholds before predicting the held-out patients
+864e8f6e16521d5788bec215c0a0ce68d1ef63bc 2026-12-18T23:00:10-05:00 Seal all predictions before joining 2D test designations and clinical reader grades
+50a0f9751f35771b3c0e2028a892d3bd2d62a76a 2026-12-18T23:00:55-05:00 Record the two reader table checksums after the prediction lock
+c6c7ba1c9d240da4a0082bfd2f2aea5b1158d29a 2026-12-18T23:01:07-05:00 Record all prespecified clinical motion outcomes and reader counts
+f03320aa2ef8d95eaecb2c0575127f271a321b7e 2026-12-18T23:01:35-05:00 Log failed motion criterion and separate retrospective diagnostic before calculation
+a76c302706322d0869e41ebe12b705a6cf2800b2 2026-12-18T23:02:30-05:00 Report retrospective bounds on motion score separation without choosing new cutoffs
+827cea321227d4f8549a0d546e7f7841a05c00c8 2026-12-18T23:06:30-05:00 Seal the first 37 intracranial estimates before comparison
+2d089424edfda79aa6b3f4a9556cda127821fa57 2026-12-18T23:11:54-05:00 Freeze both worker ledgers and verify all inputs before computing volume stability
+2f611e9086a5cc7f8b47395578799976d300a015 2026-12-18T23:12:00-05:00 Record repeat-scan and cross-scanner results with matched eTIV contrasts
+38be58b5cc57093abed39d944c526645191375cf 2026-12-18T23:15:31-05:00 Document follow-up decisions, verification, limitations and replay instructions

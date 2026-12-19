@@ -162,7 +162,7 @@ fibres and interpeduncular CSF.
 | `nst_afd_{l,r}`, `nst_seed_success_{l,r}`, `nst_n_streamlines_{l,r}`, `nst_fa_{l,r}`, `nst_md_{l,r}`, `fba_multishell`, `fba_error` | `--fba` only, see below |
 | `motion_mm_mean`, `motion_mm_max`, `rotation_deg_max`, `bvecs_rotated` | Motion QC |
 | `reg_b0_t1_mi`, `reg_t1_mni_mi` | Registration metrics (negative MI; more negative is better; NaN when the MNI affine came from cache) |
-| `fa_wm_median`, `fw_brain_median`, `fw_fit_valid_fraction` | Global sanity checks |
+| `fa_wm_median`, `fw_brain_median`, `fw_fit_valid_fraction` | QC summaries. In the current driver, `fw_brain_median` is the median over positive fitted voxels in the brain-restricted, dilated ROI mask. It excludes zeros and unfitted tissue. Avoid interpreting it as a whole-brain estimate. |
 | `fw_method`, `shells`, `n_volumes`, `n_series`, `n_runs_used`, `n_rev_b0`, `topup`, `denoised`, `voxel_mm` | Acquisition / processing |
 | `manufacturer`, `model`, `pe_direction`, `readout_s`, `series_desc`, `DeviceSerialNumber`, `StationName`, `SoftwareVersions` | Scanner metadata (serial and software for same-scanner rules and longitudinal harmonisation) |
 | `b0_scales`, `n_runs_regridded` | Per-run b0 scale factors (`;`-separated) and runs resampled onto the first run's grid |
