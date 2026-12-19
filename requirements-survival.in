@@ -1,0 +1,8 @@
+# Synthetic survival tests run separately because lifelines and the imaging
+# stack require different pandas versions. Regenerate with the lock header.
+lifelines>=0.30,<0.31
+numpy
+pandas>=2.1,<3
+pytest
+scipy
+statsmodels>=0.14

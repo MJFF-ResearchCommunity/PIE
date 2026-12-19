@@ -4,14 +4,48 @@ on:
   push:
   pull_request:
 
+# Both jobs use this list so every module routed out of imaging runs with lifelines.
+env:
+  SURVIVAL_TESTS: >-
+    tests/test_stats_survive.py
+    tests/test_analyse_survival_positive_control.py
+
 jobs:
+  survival:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.7.19"
+          enable-cache: true
+          cache-dependency-glob: requirements-survival.lock
+      - name: Install the locked survival environment
+        run: |
+          uv venv --python 3.12 .venv
+          uv pip sync --python .venv/bin/python --require-hashes --strict requirements-survival.lock
+      - name: Run survival models and the synthetic positive control
+        run: |
+          .venv/bin/python -c "import lifelines"
+          read -ra modules <<< "$SURVIVAL_TESTS"
+          .venv/bin/python -m pytest -m "not slow and not ppmi" "${modules[@]}" -rs
+
   fast:
-    # The CI subset: no slow tests (tests/conftest.py), no real PPMI data. Tests needing FastSurfer, FSL, FreeSurfer or
-    # weights skip or fake them; dcm2niix comes with the lock.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      # Match the validated source in scripts/setup_imaging.sh. The aseg repair
+      # regression runs real FastSurfer postprocessing without model weights.
+      - name: Check out FastSurfer postprocessing
+        uses: actions/checkout@v4
+        with:
+          repository: Deep-MI/FastSurfer
+          ref: d0d7d39369552f8f8b2f14c06d85a3516d06e4cb
+          path: third_party/FastSurfer
+          sparse-checkout: FastSurferCNN
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.7.19"
@@ -21,8 +55,10 @@ jobs:
         run: |
           uv venv --python 3.12 .venv
           uv pip sync --python .venv/bin/python --torch-backend cpu requirements-imaging-cpu.lock
-      - name: pytest -m "not slow and not ppmi"
+      - name: Run remaining fast synthetic tests
         env:
           PYTHONPATH: ${{ github.workspace }}
           PIE_DCM2NIIX: ${{ github.workspace }}/.venv/bin/dcm2niix
-        run: .venv/bin/python -m pytest -m "not slow and not ppmi" -rs
+        run: |
+          read -ra modules <<< "$SURVIVAL_TESTS"
+          .venv/bin/python -m pytest -m "not slow and not ppmi" "${modules[@]/#/--ignore=}" -rs

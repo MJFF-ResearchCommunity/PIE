@@ -180,20 +180,27 @@ def test_truenet_evaluate_smoke_on_cpu(tmp_path, monkeypatch):
 
 
 def test_fastsurfer_preparation_keeps_the_scripts_flair_steps_and_uses_fastsurfer_t1_and_wm(tmp_path, monkeypatch):
-    import nibabel as nib
-    import numpy as np
-
-    from pie.imaging import flair, freesurfer
+    _fake_fsl(tmp_path, monkeypatch)
     mri = tmp_path / "fs" / "mri"
     mri.mkdir(parents=True)
     for name, data in (("orig_nu.mgz", np.ones((8, 8, 8), np.float32)), ("mask.mgz", np.ones((8, 8, 8), np.uint8)),
                        ("aparc.DKTatlas+aseg.deep.mgz", np.full((8, 8, 8), 2, np.int16))):
         nib.save(nib.MGHImage(data, np.eye(4)), mri / name)
     cmds = []
-    monkeypatch.setattr(freesurfer, "run", lambda cmd, log, cwd, env=None, timeout=0: cmds.append([Path(str(cmd[0])).name] + [str(c) for c in cmd[1:]]))
+
+    def record_command(cmd, log, cwd, env=None, timeout=0):
+        assert Path(env["FSLDIR"]) == tmp_path / "fsl"
+        assert Path(cmd[0]).parent == tmp_path / "fsl" / "bin"
+        cmds.append([Path(cmd[0]).name, *map(str, cmd[1:])])
+
+    monkeypatch.setattr(freesurfer, "run", record_command)
     out = tmp_path / "out"
     out.mkdir()
-    flair._prepare_from_fastsurfer(out, tmp_path / "fs", {}, out / "log")
+    flair._prepare_from_fastsurfer(out, tmp_path / "fs", flair.truenet_env(), out / "log")
     names = [c[0] for c in cmds]
     assert names[:4] == ["fslreorient2std", "bet", "fast", "imcp"] and "flirt" in names and "fsl_anat" not in names
+    registration, transform = [cmd for cmd in cmds if cmd[0] == "flirt"]
+    assert registration[registration.index("-dof") + 1] == "6"
+    assert transform[transform.index("-init") + 1] == registration[registration.index("-omat") + 1]
+    assert transform[transform.index("-interp") + 1] == "nearestneighbour"
     assert nib.load(out / "wm_raw.nii.gz").get_fdata().all() and any("nearestneighbour" in c for c in cmds[-1])

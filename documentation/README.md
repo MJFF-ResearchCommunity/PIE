@@ -52,8 +52,8 @@ that isn't enough to run the classifier.
 `pie.stats` pulls in `pingouin`, `scikit-posthocs` and `lifelines` only in the functions that
 use them. lifelines 0.30 requires pandas < 3, so it lives in the general environment (`venv_py311`), never in
 `venv_imaging`, whose pandas 3.0.3 produced the validated imaging values; installing it there would downgrade pandas.
-Run survival analyses (and `tests/test_stats_survive.py`) in `venv_py311`. They are in `requirements.txt`, but if you install PIE any other way, the posthoc,
-partial-correlation and survival functions raise `ModuleNotFoundError` until you install them.
+Run survival analyses in the tabular environment. The two survival test modules also have a
+small, separate [CI environment](../requirements-survival.in) with a [lockfile](../requirements-survival.lock).
 
 ## Tests
 
@@ -66,19 +66,29 @@ python -m pytest tests/test_pipeline.py tests/test_data_loader.py tests/test_pie
 # statistics
 python -m pytest tests/test_stats_*.py
 
-# imaging, fMRI, experiment, viewer backend: everything the imaging venv can import
-venv_imaging/bin/python -m pytest tests -q \
-    --ignore=tests/test_pipeline.py --ignore=tests/test_data_loader.py \
-    --ignore=tests/test_data_reducer.py --ignore=tests/test_pie_clean.py --ignore=tests/test_from_fs.py
+# Reproduce the survival job in a separate environment (Linux, Python 3.12)
+uv venv --python 3.12 .venv-survival
+uv pip sync --python .venv-survival/bin/python --require-hashes --strict requirements-survival.lock
+.venv-survival/bin/python -m pytest tests/test_stats_survive.py tests/test_analyse_survival_positive_control.py
+
+# Remaining fast synthetic tests in the imaging environment
+venv_imaging/bin/python -m pytest -m "not slow and not ppmi" -rs \
+    --ignore=tests/test_stats_survive.py --ignore=tests/test_analyse_survival_positive_control.py
 
 # viewer frontend
 npm --prefix brain-viewer test
 ```
 
-The five ignored files import `pie_clean`, which the imaging environment does not have. Ignoring
-those rather than listing the files to run means a new test file is picked up automatically: the
-previous hand-written list had stopped covering `test_volumes.py`, `test_qc.py`, `test_datscan.py`
-and eleven others.
+The [workflow](../.github/workflows/tests.yml) assigns both survival modules to the
+`survival` job and uses that same list to partition the `fast` job. The imaging job discovers
+other test files automatically. When `pie_clean` is unavailable, [conftest.py](../tests/conftest.py)
+omits the five modules that import it at collection time.
+
+The segmentation repair regression exercises the actual FastSurfer postprocessing code on
+synthetic labels. Use the checkout pinned in [setup_imaging.sh](../scripts/setup_imaging.sh)
+at `third_party/FastSurfer` or set `PIE_FASTSURFER_HOME` to its root. That test needs no weights
+or GPU. The FLAIR command test supplies its own temporary FSL paths. The separate TrUE-Net smoke
+test still needs the external tools and weights.
 
 Tests that need the real download are marked `ppmi` and are skipped when `./PPMI` is missing.
 `pytest -m "not ppmi"` runs only the synthetic tests. `pytest -m ppmi` runs the real-data

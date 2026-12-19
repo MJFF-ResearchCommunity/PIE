@@ -1,6 +1,7 @@
 """Regression tests for imaging-layer bugs found during the documentation audit (September 2026).
 
-Synthetic data only; no FastSurfer, FSL, MRtrix, ANTs or GPU. Each test failed before its fix.
+Synthetic data only. The aseg repair test uses FastSurfer source without weights.
+Each test failed before its fix.
 """
 import argparse
 import inspect
