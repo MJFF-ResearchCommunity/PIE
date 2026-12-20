@@ -1,5 +1,7 @@
 # Imaging measurement studies
 
+[Individual nigral segmentation and resting-state reliability](individual_references/README.md)
+
 [Structural MRI reliability and motion](t1_reliability_followup/README.md) · [PIE validation overview](../validation.md)
 
 ## How to interpret the results
