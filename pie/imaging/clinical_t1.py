@@ -87,6 +87,57 @@ def _rate(k,n):
     return dict(n=int(n),success=int(k),fraction=float(k/n),ci95=[float(ci.low),float(ci.high)])
 
 
+def independent_review_summary(frame, *, expected, seed=20261219):
+    """Audit a fixed review rule on one reader decision per independent person.
+
+    Use participant IDs as the index. A failed acquisition retains its rating
+    and has both prediction fields missing. Never infer a replacement flag.
+    """
+    roster = list(expected)
+    if (not roster or not frame.index.is_unique or frame.index.hasnans
+            or len(set(roster)) != len(roster) or set(frame.index) != set(roster)):
+        raise ValueError("Expected one row per named person")
+    if not frame.exclude.isin([0, 1]).all():
+        raise ValueError("Expected complete binary exclusion ratings")
+    ok = frame.audit_score.notna()
+    if not ok.equals(frame.audit_flag.notna()) or not frame.audit_flag[ok].isin([0, 1]).all():
+        raise ValueError("Expected matching scores and binary flags")
+    data = frame.loc[ok].sort_index()
+    score = data.audit_score.to_numpy(float)
+    if not np.isfinite(score).all():
+        raise ValueError("Nonfinite score")
+    y = data.exclude.to_numpy(bool)
+    flag = data.audit_flag.to_numpy(bool)
+    n = len(y)
+    out = dict(expected=len(roster), scored=n, exclusions=int(frame.exclude.sum()),
+               sensitivity=_rate(flag[y].sum(), y.sum()) if y.any() else None,
+               specificity=_rate((~flag[~y]).sum(), (~y).sum()) if (~y).any() else None,
+               passed=False, auc=None, auc_ci95=None, usable_draws=0)
+    if not y.any() or y.all():
+        return out
+    out["auc"] = float(roc_auc_score(y, score))
+    # Resample whole people. Count negative scores below each positive and
+    # half the negatives tied with it, without breaking ties by input order.
+    _, bins = np.unique(score, return_inverse=True)
+    rng = np.random.default_rng(seed)
+    draws = []
+    for _ in range(10000):
+        sample = rng.integers(0, n, n)
+        labels = y[sample]
+        positives = labels.sum()
+        if 0 < positives < n:
+            neg = np.bincount(bins[sample[~labels]], minlength=n)
+            wins = np.cumsum(neg) - .5 * neg
+            draws.append(wins[bins[sample[labels]]].mean() / (n - positives))
+    out["usable_draws"] = len(draws)
+    if draws:
+        out["auc_ci95"] = np.percentile(draws, [2.5, 97.5]).tolist()
+        out["passed"] = bool(n == len(roster) and len(draws) >= 9500 and out["auc"] >= .8
+                             and out["auc_ci95"][0] > .7 and out["sensitivity"]["fraction"] >= .8
+                             and out["specificity"]["fraction"] >= .9)
+    return out
+
+
 def paired_transfer_summary(frame, *, expected, seed=20261222):
     """Evaluate one prespecified condition with one ordered pair per person.
 

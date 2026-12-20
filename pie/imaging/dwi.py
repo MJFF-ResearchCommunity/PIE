@@ -135,18 +135,26 @@ def _pe_from_name(meta):
 
 def assemble(runs, main=None):
     """Choose/concatenate runs into one dataset; ``main`` (a NIfTI path) takes that run alone as the main acquisition.
+    A single 3D image with an explicit b=0 and zero gradient may serve as a reverse reference only.
     Returns dict(data, affine, bvals, bvecs, meta, n_runs)."""
     loaded = []
     for nii, bval, bvec, js in runs:
         img = nib.load(nii)
-        if img.ndim != 4:
+        if img.ndim not in (3, 4):
+            continue
+        if img.ndim == 3 and not all(p and Path(p).is_file() for p in (bval, bvec, js)):
             continue
         b = np.loadtxt(bval).ravel()
-        v = np.loadtxt(bvec).reshape(3, -1)
-        if len(b) != img.shape[3]:
+        v = np.loadtxt(bvec)
+        if img.ndim == 3:
+            # Some exports omit the singleton acquisition axis. Do not infer
+            # a b0 from shape, low b values or a filename alone.
+            if b.size != 1 or b[0] != 0 or v.size != 3 or not np.all(v == 0):
+                continue
+        elif len(b) != img.shape[3]:
             continue
         meta = _pe_from_name(json.load(open(js)) if Path(js).exists() else {})
-        loaded.append((img, b, v, meta))
+        loaded.append((img, b, v.reshape(3, -1), meta))
     b0_runs = [x for x in loaded if (x[1] > 50).sum() < 6]     # b0-only series (reverse-phase for topup)
     loaded = [x for x in loaded if (x[1] > 50).sum() >= 6]
     if not loaded:
@@ -187,7 +195,8 @@ def assemble(runs, main=None):
     if reverse:
         from .dwi_acquisition import regrid_volume
 
-        vols = np.asanyarray(reverse[0].dataobj)[..., reverse[1] <= 50].astype(np.float32)
+        source = np.asanyarray(reverse[0].dataobj)
+        vols = (source[..., None] if source.ndim == 3 else source[..., reverse[1] <= 50]).astype(np.float32)
         rev_b0 = np.stack([regrid_volume(vols[..., i], reverse[0].affine, vols.shape[:3], ref) for i in range(vols.shape[3])], axis=3)
     if not (bvals <= 50).any():
         raise ValueError("diffusion dataset has no b0 reference")
@@ -947,7 +956,14 @@ def study_nigra_labels(b0_img, fastsurfer_dir, tx_t1_dwi, atlas=None, posterior=
     from .nm_template import syn_cache
 
     atlas = cit168_mni2009c() if atlas is None else atlas
-    a = np.asarray(atlas.dataobj).astype(int)
+    codes = nigra_atlas_codes(atlas, posterior=posterior)
+    warp, affine = syn_cache(fastsurfer_dir)["fwd"]
+    return pull_labels(codes, b0_img, tx_t1_dwi, warp, affine, interpolator="nearestNeighbor")[0]
+
+
+def nigra_atlas_codes(atlas, *, posterior):
+    """Encode SNc and SNr sides and optional posterior halves in atlas RAS before resampling."""
+    a = np.asarray(atlas.dataobj)
     idx = np.argwhere(np.isin(a, (7, 9)))
     ras = nib.affines.apply_affine(atlas.affine, idx)
     codes = np.zeros(a.shape, np.int16)
@@ -959,8 +975,7 @@ def study_nigra_labels(b0_img, fastsurfer_dir, tx_t1_dwi, atlas=None, posterior=
             if on.any():
                 post = on & (ras[:, 1] < np.median(ras[on, 1]))
                 codes[tuple(idx[post].T)] += 100
-    warp, affine = syn_cache(fastsurfer_dir)["fwd"]
-    return pull_labels(nib.Nifti1Image(codes, atlas.affine), b0_img, tx_t1_dwi, warp, affine, interpolator="nearestNeighbor")[0]
+    return nib.Nifti1Image(codes, atlas.affine)
 
 
 def study_rois(codes, affine):

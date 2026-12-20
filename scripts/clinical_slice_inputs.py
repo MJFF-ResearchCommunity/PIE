@@ -84,6 +84,11 @@ def checked_inventory(source, folder):
 
 def fetch(source, folder, jobs):
     rows = checked_inventory(source, folder)
+    fetch_selected(source, folder, jobs, rows)
+
+
+def fetch_selected(source, folder, jobs, rows):
+    """Fetch an already verified private selection of 2D slices."""
     by_name = {v["filename"]: k for k, v in rows.items()}
     entries = [i for i in clinical_inventory(source) if i.filename in by_name]
     path = folder / "partial-archive.zip"

@@ -124,6 +124,8 @@ def diagnostic_multishell(signal,bvals,bvecs,cholesky=False,cholesky_init_floor=
     from dipy.reconst.dti import from_lower_triangular
     import warnings
     from contextlib import ExitStack
+    from .dwi_tensor_qc import check_tensor_design
+    check_tensor_design(bvals, bvecs)
     if cholesky_init_floor is not None and not cholesky:raise ValueError('Initialization floor requires Cholesky fitting')
     signal=np.asarray(signal,float);gt=gradient_table(bvals,bvecs=bvecs.T,b0_threshold=50)
     model=FreeWaterTensorModel(gt,cholesky=cholesky);original=fwdti.opt.leastsq

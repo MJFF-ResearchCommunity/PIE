@@ -3,8 +3,11 @@ import numpy as np
 from .dwi_acquisition import diagnostic_multishell
 
 
-def fit_multishell_checked(signal, bvals, bvecs):
-    """Run unchanged DIPY NLS and reject failed or nonphysical raw solutions.
+def fit_multishell_checked(signal, bvals, bvecs, *, constrained=False):
+    """Run DIPY NLS and reject failed or nonphysical raw solutions.
+
+    Opt-in research path: parameterize the tissue tensor via a Cholesky
+    factor. Floor only initialization eigenvalues, never the solution.
 
     Use in one optimizer thread per process: the diagnostic helper temporarily
     intercepts scipy's optimizer to retain pre-clipping tensors and status.
@@ -19,8 +22,11 @@ def fit_multishell_checked(signal, bvals, bvecs):
         raise ValueError('Multi-shell fit requires b0 and at least two nonzero shells')
     y = signal[:, selected]
     positive = np.isfinite(y).all(1) & (y > 0).all(1)
+    if not isinstance(constrained, bool):
+        raise ValueError("Specify a boolean constraint flag")
+    options = dict(cholesky=True, cholesky_init_floor=1e-6) if constrained else {}
     values, diagnostics = diagnostic_multishell(np.maximum(np.nan_to_num(y, nan=1e-6, posinf=1e-6, neginf=1e-6), 1e-6),
-                                               bvals[selected], bvecs[:, selected])
+                                               bvals[selected], bvecs[:, selected], **options)
     array = lambda key: np.array([v[key] for v in values], float)
     return {'f': array('fw'), 'tissue_md': array('tissue_md'), 'tissue_fa': array('tissue_fa'),
             'physical': positive & np.array([d['accepted'] for d in diagnostics], bool),

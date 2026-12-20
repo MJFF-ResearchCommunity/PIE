@@ -297,6 +297,47 @@ def test_reverse_b0_is_chosen_and_regridded_as_the_study_chose_it(tmp_path):
         assert dwi.assemble([main, bad])["rev_b0"] is None, bad[0]
 
 
+def test_singleton_3d_reverse_reference_matches_4d_and_keeps_own_readout(tmp_path):
+    main = _pe_run(tmp_path, "dwi", 12, "j-", TotalReadoutTime=0.071)
+    rev = _pe_run(tmp_path, "ref", 0, "j", TotalReadoutTime=0.072)
+    expected = dwi.assemble([main, rev])
+    img = nib.load(rev[0])
+    array = img.get_fdata(dtype=np.float32)[..., 0].copy()
+    nib.save(nib.Nifti1Image(array, img.affine), rev[0])
+    for build in (dwi.assemble, dwi.study_dataset):
+        ds = build([rev, main])
+        assert ds["rev_b0"] is not None
+        assert ds["rev_b0"].shape == (*array.shape, 1)
+        for key in ("rev_b0", "bvals", "bvecs", "data"):
+            np.testing.assert_array_equal(ds[key], expected[key])
+        assert ds["n_runs"] == 1 and ds["source_nifti"] == [main[0]]
+        assert ds["meta"]["TotalReadoutTime"] == 0.071
+        assert ds["rev_meta"]["TotalReadoutTime"] == 0.072
+
+
+def test_3d_reference_requires_verified_reverse_b0(tmp_path):
+    main = _pe_run(tmp_path, "dwi", 12, "j-")
+    for label, pe, bvals, options in [
+        ("same", "j-", [0], {}), ("axis", "i", [0], {}),
+        ("low", "j", [10], {}), ("weighted", "j", [1000], {}),
+        ("multiple", "j", [0, 0], {}), ("timing", "j", [0], dict(EchoTime=0.07)),
+        ("missing", "j", [0], dict(TotalReadoutTime=None)),
+        ("bad_vector", "j", [0], {}), ("wrong_grid", "j", [0], dict(zoom=3.0)),
+        ("missing_vector", "j", [0], {}), ("missing_sidecar", "j", [0], {}),
+    ]:
+        run = _pe_run(tmp_path, label, 0, pe, bvals=bvals, **options)
+        img = nib.load(run[0])
+        nib.save(nib.Nifti1Image(img.get_fdata()[..., 0].copy(), img.affine), run[0])
+        if label == "bad_vector":
+            np.savetxt(run[2], [[0.], [1.], [0.]])
+        elif label == "missing_vector":
+            Path(run[2]).unlink()
+        elif label == "missing_sidecar":
+            Path(run[3]).unlink()
+        ds = dwi.assemble([main, run])
+        assert ds["rev_b0"] is None and ds["rev_meta"] == {}, label
+
+
 def test_study_dataset_is_the_tensor_acquisition_alone(tmp_path):
     # run_scientific_dwi.choose_tensor_acquisition: one run's b0s and the shell nearest b = 1000 (500-1500, >= 12
     # directions; then more directions, then the path), with that run's reverse b0; the study corrected nothing else
