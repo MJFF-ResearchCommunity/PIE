@@ -1,0 +1,55 @@
+# How the failure analysis was run
+
+## Scope and registration
+
+Two retrospective panels reused known failures from the [earlier alignment study](../freewater_alignment/README.md). The primary plan was recorded in a local versioned research log before calculating new outcomes on 21 December 2026 at 17:59 UTC. Its SHA-256 digest is `ac296738c02ec9d86fed2250ac965dc1c8f6fab4c13191b741872bdde58daa25`. This is a local record with no external time certification. The investigators knew the previous outcomes. After reviewing the initial placement results, a separate exploratory comparison was specified at 18:07 UTC before reviewing new scanner outcomes. Its digest is `1f87d5f77f6df6a027f17f8188ec1eef4bab01321f18c173fe943c8e5772df6f`.
+
+## Where did the tissue go?
+
+Use the same 14 [OpenNeuro ds006072 v1.2.0](https://doi.org/10.18112/openneuro.ds006072.v1.2.0) baseline scans, seven repeat pairs. One pair lacked a linked T1. Keep that pair in the planned denominator. For the other six participants use the previous shared first T1, frozen segmentation model and original rigid transform procedure. Require the same posterior centers, available voxel indices, prior coverage decisions and accepted estimates. No voxels may be shifted or selected by fitted value.
+
+- Record each stage of PIE’s original mask. Compute the global Otsu threshold after two median passes of radius three voxels. Count proposed voxels above that level before and after filtering, after two dilations and after filling enclosed holes. The complement left after hole filling connects to the volume boundary under the fill algorithm's connectivity. This describes a binary mask, not a path outside the skull. Repeat with radius one.
+- Compute independent masks on the mean b0 with FSL BET at fractional threshold 0.30 and on the mean 500 shell with the original median/Otsu procedure. Require two of three votes and finite positive mean signal on both contrasts. Two of the three masks use the same processing algorithm and two use the same baseline image. The votes can share errors. The [MRtrix3 discussion of diffusion masking](https://userdocs.mrtrix.org/en/dev/dwi_preprocessing/masking.html) motivates checking multiple contrasts and mask boundaries.
+- Require at least 95% coverage of the entire predicted bilateral region. The conservative branch additionally requires at least 95% coverage from robust T1 BET at 0.50, resampled by nearest neighbor through the T1-to-b0 alignment. Require recovery of four or more of seven without losing any previous success. The later exploratory branch requires separate 95% coverage by b0 BET and mapped T1 BET plus finite positive measurements at every proposed voxel on every b0, 500 and 1,500 frame.
+- Compare medians across scans of voxel-level mean b0 relative to the eroded-brain reference, b0 coefficient of variation (sample standard deviation divided by mean), and mean shell signal divided by the voxel's mean b0. Count nonpositive or missing observations separately. Calculate the full proposed-region fit regardless of eligibility for diagnostic purposes. The earlier calibrated log-tensor model with shape strength 0.5 uses the original timing, skips 250 and withholds every 1,000 frame. Each side requires three or more valid fits and at least 80% validity. Average left and right means equally. Predict the withheld shell, take root mean square error across directions divided by voxel mean b0, then the median across valid voxels and mean across two visits before summarizing people.
+
+## External check of brain extent
+
+Use the 20 previously compatible [B-Q MINDED](https://doi.org/10.5281/zenodo.6473268) runs. Compare the original, voting and exploratory b0 BET masks with the supplied scanner-specific T1 brain masks after separate rigid alignment to corrected mean b0. Use the 700 shell for the diffusion vote. No structural information enters the candidate masks. This checks brain extent without using T1 as both an input and a comparator. Neither a whole-brain label nor its alignment is an expert outline of the nigra.
+
+For Dice use twice the intersection divided by summed mask sizes. Precision is the fraction of candidate voxels inside the reference. Local recall is the fraction of reference voxels included within 20 mm of the midpoint of both corrected posterior atlas centers. Average runs within person, then summarize paired candidate minus original changes. Require all 20 visits, median Dice and recall changes at least zero and a lower 95% limit on precision change of at least −0.01. The combined result governs this technical check. Scanner strata are descriptive.
+
+## Why do repeats disagree?
+
+Keep the four Prisma and six Skyra pairs separate. Each person contributes to one corrected panel. The original acquisition inventory, field estimates, rotated gradients and rigid poses are frozen. Read each retained native volume once through the composed field and pose map with Jacobian modulation. Use the original six b0 frames and shells at 700 and 1,200, skipping 2,800 while preserving timing. Verify signal support and reproduce the earlier corrected atlas overlap, valid counts and estimates. Reconcile uncorrected estimates against the earlier run records. Static susceptibility fields cannot capture every pose-dependent change. See [the diffusion preprocessing review](https://pmc.ncbi.nlm.nih.gov/articles/PMC9379864/) and [Vos et al. on signal drift](https://doi.org/10.1002/mrm.26124).
+
+- **Physical sampling.** Register corrected mean b0 images, require brain Dice ≥0.80 and match same-side voxels by unique reciprocal nearest neighbor within the larger physical half-diagonal. Match before checking fits. Require joint validity on the original matched denominator with the same bilateral rules. Coverage is twice the match count divided by the sum of both sample sizes. Center distance is the mean of registered side-specific centroid distances.
+- **Noise.** Estimate baseline residual scale in each eroded brain, divide by its median reference level, average the two ratios and rescale to each scan. Refit with each scan's own temporal gain. This effective scale also contains physiological effects and residual movement. Both probes need both runs. Neither yields a stand-alone estimate.
+- **Influence.** For each person calculate second minus first, absolute difference, and side-specific differences in percentage points. Preserve every case. Report the largest share of total absolute disagreement and the range of median errors and upper bounds obtained when omitting one person at a time. Deletion never changes the primary decision.
+- **Associations.** Use descriptive Spearman ranks with complete pairs. Record the range and direction across leave-one-out analyses. Compare the worse run's motion, rotation, median absolute posterior field shift in mm, regional and common-brain baseline variation, relative noise, absolute fitted gain change, normalized residual and share with estimated local uncertainty above 0.10. Also compare physical match coverage and distance, changes in normalized baseline and shell signal, and absolute difference between the two signed side changes. Asymmetry and signal changes are mathematically related to the endpoint. Rank correlations cannot establish cause.
+- **Broader context.** Recompute each scanner's uncorrected 38-person summary using the frozen fits and spatial records. The compatible participants are included. The archived motion proxy compares first and last b0 only. Archived noise uses regional baseline intensity as denominator. These measures and panels differ from the corrected comparisons.
+
+Use the median within-person absolute difference in percentage points. Require all scheduled pairs, median ≤3 and upper 95% bound ≤5. For improvement also require a strictly negative upper bound on the within-person change in absolute error versus control. Resample complete people with replacement 10,000 times, resetting seed 20261221 per endpoint. Use percentile limits at 2.5 and 97.5. For paired changes use the intersection and report missing pairs. These small intervals are discrete and descriptive. No multiplicity-adjusted inference or operating threshold selection was attempted.
+
+## Exploratory matched signal analysis
+
+After reviewing the primary scanner results, we recorded a further local plan at 18:14 UTC (SHA-256 `4676506dd88edfc46c7a293b14fa6b1bc6350989ff852348d24be5ca8680eb98`). At the same reciprocal matches, compute the change in each log shell mean relative to that voxel's mean b0. The average of both log changes measures a common shift relative to b0. Their difference measures a change in the high-to-low ratio, which cancels b0. Use positive finite means, at least three and 80% usable on each side. Average the two within-side medians. No fitted value enters selection. Compare signed and absolute changes to both full and matched fraction changes. Repeat separately in the uncorrected panel and its 28 people outside the ten-person corrected analysis. These 28 had previously contributed to the broader analysis. This is a sensitivity check on known data.
+
+## Reproduction
+
+Use the earlier [source analysis](../freewater_sources/methods.md) and [alignment workflow](../freewater_alignment/methods.md) to prepare the frozen records and inputs. Set `SOURCE` and `ALIGNMENT` to those respective results, `BQ` to the verified archive, extracted data and templates, `BASELINES` to the rigid series, `ACQUISITION` to the ordered visit records and `STUDENT` to the frozen model directory. Use an empty private output directory and the PIE imaging environment with FSL BET and its `dc` arithmetic dependency available. Run from the repository root in a POSIX shell.
+
+```bash
+export PYTHONPATH="$PWD:$PWD/scripts"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+export ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS=1 ANTS_RANDOM_SEED=20261219
+python scripts/prepare_nigral_support.py "$OUTPUT" "$SOURCE" "$BASELINES" "$STUDENT" "$FSLDIR"
+python scripts/validate_dwi_support.py "$OUTPUT" "$SOURCE" "$BASELINES" "$FSLDIR"
+python scripts/prepare_scanner_diagnostics.py "$OUTPUT" "$BQ" "$ALIGNMENT" "$SOURCE" "$ACQUISITION" "$FSLDIR"
+python scripts/validate_scanner_diagnostics.py "$OUTPUT" "$SOURCE" "$ALIGNMENT"
+python scripts/validate_dual_support.py "$OUTPUT" "$BQ" "$SOURCE" "$ACQUISITION" "$FSLDIR"
+python scripts/validate_matched_signals.py "$OUTPUT" "$SOURCE"
+python -m pytest -q tests/test_dwi_support.py tests/test_water_diagnostics.py
+```
+
+The initial dependency check found that robust BET required the external arithmetic utility `dc`. After it was supplied, preparation was restarted before scoring. The segmentation settings remained fixed. The aggregate reports are `placement.json`, `scanners.json`, `exploratory.json` and `contrasts.json`. Keep all raw images, weights, sampled data, participant records and transforms private. We thank the contributors and participants of ds006072, B-Q MINDED and the [PDCADxFoundation challenge](https://ruijin-imit.github.io/challenges/PDCADxFoundation-MICCAI2025/dataset.html).

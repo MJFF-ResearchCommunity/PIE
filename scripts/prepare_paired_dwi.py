@@ -20,8 +20,13 @@ SCANNERS = ("ses-NOT1ACH001", "ses-NOT2ING001")
 
 
 def records(root):
-    raw = (root / "manifest-nottingham.json").read_bytes()
-    if sha256(raw).hexdigest() != DIGEST:
+    return verified_records(root, "manifest-nottingham.json", DIGEST, 11)
+
+
+def verified_records(root, inventory, expected, participants):
+    """Verify the study inventory before deriving the ordered scanner pairs."""
+    raw = (root / inventory).read_bytes()
+    if sha256(raw).hexdigest() != expected:
         raise ValueError("Changed scanner panel")
     items = json.loads(raw)
     records = {}
@@ -39,7 +44,7 @@ def records(root):
                 raise ValueError("Missing anatomical or reverse input")
             records[person, visit] = (root / key, root / reverse, root / t2)
     people = sorted({p for p, v in records})
-    if len(people) != 11 or set(records) != {(p, v) for p in people for v in SCANNERS}:
+    if len(people) != participants or set(records) != {(p, v) for p in people for v in SCANNERS}:
         raise ValueError("Unexpected sample")
     return [(root, i, *records[k]) for i, k in enumerate(sorted(records))]
 

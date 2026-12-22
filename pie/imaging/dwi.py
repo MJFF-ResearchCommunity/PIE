@@ -450,11 +450,20 @@ def rotate_bvec(bvec, affine, fixed_to_moving_lps):
     return out / np.linalg.norm(out)
 
 
-def preprocess(ds, sampling_seed=ITK_SEED):
+def preprocess(ds, sampling_seed=ITK_SEED, *, record_motion=False):
     """Brain mask + rigid motion correction of every volume to the mean b0 (SimpleITK mutual information, ~0.7 s per
     volume against ~5 s for DIPY's affine pipeline). Reorients FSL b-vectors for each volume's rotation.
     Returns the dataset with corrected data, gradients, mask,
-    b0 and motion summaries (mm translation per volume)."""
+    b0 and motion summaries (mm translation per volume). With record_motion=True,
+    motion_trace also contains one fixed-to-moving RigidFrame per volume in LPS mm.
+    Preserve volume order and store these transforms with private derivatives.
+    """
+    if type(record_motion) is not bool:
+        raise ValueError("record_motion must be a bool")
+    if record_motion:
+        from .diffusion_trace import RigidFrame
+
+        trace = []
     import SimpleITK as sitk
     from dipy.segment.mask import median_otsu
 
@@ -474,10 +483,15 @@ def preprocess(ds, sampling_seed=ITK_SEED):
         bvecs[:, i] = rotate_bvec(bvecs[:, i], ds["affine"], tx.GetMatrix()) if not b0s[i] else 0.0
         cdata[..., i] = np.transpose(sitk.GetArrayFromImage(sitk.Resample(mov, ref, tx, sitk.sitkLinear, 0.0)), (2, 1, 0))
         p = np.array(tx.GetParameters())
+        if record_motion:
+            trace.append(RigidFrame.from_transform(tx))
         fd.append(float(np.linalg.norm(p[3:6])))
         rot.append(float(np.degrees(np.linalg.norm(p[:3]))))
-    return dict(ds, data=cdata, bvecs=bvecs, bvecs_rotated=True, mask=mask, b0=cdata[..., b0s].mean(axis=3),
-                motion_mm_mean=float(np.mean(fd)), motion_mm_max=float(np.max(fd)), rotation_deg_max=float(np.max(rot)))
+    result = dict(ds, data=cdata, bvecs=bvecs, bvecs_rotated=True, mask=mask, b0=cdata[..., b0s].mean(axis=3),
+                  motion_mm_mean=float(np.mean(fd)), motion_mm_max=float(np.max(fd)), rotation_deg_max=float(np.max(rot)))
+    if record_motion:
+        result["motion_trace"] = tuple(trace)
+    return result
 
 
 def _pe_recorded(meta):

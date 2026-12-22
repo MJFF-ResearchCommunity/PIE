@@ -1,0 +1,38 @@
+# Reference provenance and diffusion search
+
+Search and access checks on 21 December 2026. Group atlases, individual drawings, and longitudinal diffusion acquisitions answer different questions. We did not pool these units or assume that independently published resources necessarily contain disjoint donors.
+
+## Anatomical references analyzed
+
+- **Ruijin**. Wang, Xiao, Liu and colleagues' [PDCADxFoundation challenge](https://doi.org/10.5281/zenodo.15094607) provided matched T1, QSM and multi-structure annotations. Preserve the earlier participant partition. Use codes 12 and 11 in anatomical left and right order. Treat this set as a reused benchmark.
+- **AHEAD**. Anneke Alkemade, Martijn J. Mulder, Anne Trutti and Birte Forstmann, [Manual Delineation approaches for direct imaging of the subcortex, version 2](https://doi.org/10.21942/uva.14216504.v2), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [delineation study](https://pmc.ncbi.nlm.nih.gov/articles/PMC8741717/). We resampled structural contrasts using saved rigid transforms and measured containment against the existing manual labels under three grid conventions. Results are derived measurements. Original files remain with the authors.
+- **CIT168**. [Pauli, Nili and Tyszka](https://pmc.ncbi.nlm.nih.gov/articles/PMC5903366/) and [OSF release jkzwp](https://osf.io/jkzwp/), CIT168_Reinf_Learn_v1.1.0. We aligned the 0.7 mm T1 volume (similarity 0.822). Each observer mean incorporates eight overlapping templates. We checked the 16-channel maps and added left compacta and reticulata frequencies at zero-based indices 6 and 8. The right side is derived. Expected containment averages the frequencies at sampled locations without thresholding. Reporting the least favorable reader preserves disagreements. These scores differ from binary manual-mask scores.
+- **MuSus-100**. Chenyu He, Xiaojun Guan, Weimin Zhang, Jun Li, Chunlei Liu, Hongjiang Wei, Xiaojun Xu and Yuyao Zhang, [Quantitative susceptibility atlas construction in Montreal Neurological Institute space](https://doi.org/10.1007/s00429-022-02547-1). The [release](https://github.com/SMILE-Lab-ShanghaiTech/MuSus-100_Atlas/tree/e564cdb9a61df41ee08086d77c1049588eaa8b6d) is for research only and excludes commercial or business use. The authors manually labeled the multimodal atlas with border enhancement. We used matched T1 and QSM, verified the DBN dictionary and combined left 162 and 164 and right 161 and 163. This is one labeled template made from 100 inputs. No images or labels are included here.
+
+## Additional leads
+
+**Best multi-person lead.** The [PSP subcortical atlas study](https://pmc.ncbi.nlm.nih.gov/articles/PMC13659606/) describes QSM segmentations in 33 development and ten validation participants. It reports expert review. At [revision 7322ec4](https://github.com/iBrain-Lab/PSP_atlas/tree/7322ec47e2cc93350018dd89a023b8ded5eb06eb) the repository tree contained a README only, with no downloadable release verified. Seek authorized, paired T1 and QSM images with native manual masks, confirmation of independent participants and the exact anterior/posterior definitions. A segmentation tool alone cannot supply independent truth.
+
+**Single-subject lead.** The [Johns Hopkins Eve study](https://pmc.ncbi.nlm.nih.gov/articles/PMC3966481/) describes a neuroradiologist drawing the substantia nigra on QSM. [Kennedy Krieger's resource description](https://www.kennedykrieger.org/national-resource-for-quantitative-functional-mri/software) identifies EveDGMPM, the lookup table and the structural images in JHU_MNI_SS. [MRI Studio](https://www.mristudio.org/installation.html) requires registration. No Eve images were scored. This would provide one atlas case with a whole-nigra reference.
+
+[AGSeg](https://pmc.ncbi.nlm.nih.gov/articles/PMC11250355/) describes manually reviewed or drawn regions. A matched, authorized set of individual images and masks was not verified. The [LPCNN release](https://github.com/Sulam-Group/LPCNN) focuses on reconstruction. [Harvard-Oxford's cited lookup table](https://github.com/HOA-2/SubcorticalParcellations/blob/main/lut/dseg.tsv) does not identify a separate nigral class. The [Dryad neuromelanin study](https://doi.org/10.5061/dryad.b8gtht7c2) did not yield verified individual manual pairs for this protocol. An unavailable or incomplete release is an access limitation, not an anatomical failure.
+
+## Diffusion acquisition criteria
+
+The target is repeat human diffusion MRI for the same participants with b = 500 and 1,500 s/mm² (±50), at least two true zero measurements and ≥32 distinct antipodally unique directions per shell on each visit. A b-value count is only a necessary screen. Confirm direction tables and tensor rank, repeat identities, geometry, phase encoding, readout, reverse-encoded references and access rights before fitting. [Hoy and colleagues](https://pmc.ncbi.nlm.nih.gov/articles/PMC4312191/) motivate studying two-shell free-water designs. The exact gates here are research choices.
+
+| OpenNeuro audit | Releases | Paths | Unique file contents within row | Both bands in one file | Both count floors and ≥2 zeros in one file |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Earlier searches](../freewater_independent/sources.md) | 36 | 8,845 | 1,012 | 230 | 0 |
+| Additional sampled releases and Valladolid | 135 | 23,518 | 557 | 0 | 0 |
+| Combined | 171 | 32,363 | 1,558 | 230 | 0 |
+
+The [catalog check](../../../scripts/verify_gradient_catalog.py) revisited the remaining 134 releases with sampled gradients in the earlier screen. We separately included 88 original paths from [Valladolid](https://doi.org/10.18112/openneuro.ds008695.v1.0.1), previously used in other work. It reaches 32 observations at 500. The 1,400 and 1,600 observations lie outside the target band. All 23,518 additional paths were readable. Eleven file contents appeared in both rounds. These are file counts, not scans, participants or independent studies.
+
+The earlier audit covered subject folders. The added audit covers root and raw subject gradient files ending in .bval or .bvals, omitting the top-level derivatives tree. We also checked the maximum counts per band in separate series for each subject and visit without summing runs, excluding explicitly spherical series. No new session reached both floors. A recount of the original 36 found 32 groups at both direction-count floors, all in [a rat study](https://doi.org/10.18112/openneuro.ds004305.v1.0.3). The [Hormone Health Study](https://github.com/OpenNeuroDatasets/ds005360) has six 500 directions. [ds006072](https://doi.org/10.18112/openneuro.ds006072.v1.2.0) has 15 at 500. Neither qualifies. Separate compatible short runs would need their own prospectively defined combination rule.
+
+[Schilling and colleagues' 7 T study](https://pubmed.ncbi.nlm.nih.gov/42002089/) and [Dryad deposit](https://doi.org/10.5061/dryad.tqjq2bwd2) describe five adults scanned twice with four phase-encoding directions. The public description did not verify both target shells and the individual gradient tables were unavailable for inspection here. This is a lead for distortion correction. It has no confirmed eligibility for the proposed free-water test.
+
+Supplementary DataCite dataset searches returned 55 records for nigral MRI, 63 for subcortical delineation, 16 for the two b-values and 47 for diffusion repeatability. Counts may overlap and include versions. We also checked publications and repository trees. These searches cannot exclude unpublished, restricted, newly indexed or differently organized studies. No eligible panel was available for a new confirmatory analysis.
+
+See [results](README.md) and [methods](methods.md).

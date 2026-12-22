@@ -1,0 +1,13 @@
+# Follow-up on matched coverage and direct noise references
+
+22 December 2026 UTC. Additional local plan after reviewing all primary results. The [original matching rule](repeats.md) retained only one of seven visit pairs and two of twenty scanner pairs. None of the recorded poses reached 15°. The [acquired noise experiment](noise.md) had zero usable background estimates and 36% median baseline error. Retain those results unchanged. These are descriptive tests of feasibility on known data, with no new claim of independence or anatomical validation.
+
+## Expand native sampling
+
+Use the same 54 acquisitions, transformations, scanner and anatomical gradient designs, 2 mm common lattice, midpoint, motion records and quality channels. Add two native voxels to **each face** of the 7 × 7 × 5 grid around each side to give 11 × 11 × 9. Require all sampled positions to be within 10 mm of each original box center in physical space after mapping. This limits the contribution of more distant anatomy. Keep both ≥95% outside-occupancy requirements, ≥24 shared locations per side, positive baseline, both sides per pair, 0.05 skill and 0.02 margin. Reuse the earlier integrated occupancy estimator with the same blur. Require exact agreement of the original central native signal samples, indices and occupancies. Verify corrected image hashes, frame order, original per-frame quality records and primary record digests. No extrapolation beyond measured grids.
+
+Require ≥90% complete pairs on each panel for adequate sampling coverage. Report failures, median matched sample count, scores, classifications and sensitivity to motion and background weights with the original whole-person resampling convention. The 15° subset rule stands. This expands the region being studied and cannot establish the origin of a signal in the original smaller field. Perform no new angular separation claim where head rotation is too small.
+
+## Direct noise consistency
+
+On all nine settings divide the six dedicated noise-only maps in supplied order into odd and even halves (three maps each). Neither half uses diffusion or b0 images. Estimate the same central magnitude scale for each half from the same box with the registered Rayleigh conversion. Compare the first, third and fifth maps to the second, fourth and sixth. Require all nine settings, rank correlation ≥0.70 and median absolute relative discrepancy ≤20% with the even half as denominator. Report every pair. This is an internal consistency check. Both halves contributed to the previous pooled reference. Their agreement cannot establish absolute accuracy, per-direction calibration or transfer to human data.

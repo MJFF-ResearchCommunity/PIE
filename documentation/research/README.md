@@ -1,5 +1,53 @@
 # Imaging measurement studies
 
+[White matter tracts and weak directional signals](tract_detection/README.md)
+
+[Anatomical and scanner source separation](tissue_separation/README.md)
+
+[Continuous diffusion maps, susceptibility and head rotation](signal_maps/README.md)
+
+[Spatial origin of directional diffusion contrast](nigral_origin/README.md)
+
+[Between-acquisition noise and directional tissue contrast](noise_variability/README.md)
+
+[Human diffusion acquisition checks](human_acquisition/README.md)
+
+[Head rotation, scanner coordinates and acquisition order in diffusion MRI](coordinate_transfer/README.md)
+
+[Directional variation, signal loss and tissue evidence in diffusion MRI](directional_quality/README.md)
+
+[Multitissue joint estimation of nigral free-water signal](multitissue/README.md)
+
+[Joint estimation with anatomical outlines and repeat MRI](anatomical_repeats/README.md)
+
+[Joint anatomical and diffusion signal estimation](joint_signal/README.md)
+
+[Recovering a regional diffusion signal from mixed voxels](spatial_signal/README.md)
+
+[QSM-guided nigral segmentation and sampling](qsm_segmentation/README.md)
+
+[Anatomical ranking and nigral placement across reference datasets](nigral_placement/README.md)
+
+[External nigral references and repeat 500/1,500 diffusion scans](freewater_independent/README.md)
+
+[Brain mask exclusions and scanner repeatability in nigral diffusion MRI](freewater_mechanisms/README.md)
+
+[Nigral placement, motion and susceptibility correction](freewater_alignment/README.md)
+
+[Do recovered free-water measurements repeat?](freewater_sources/README.md)
+
+[Free-water fitting with positive tissue tensors](freewater_tensor/README.md)
+
+[Free-water repeat scans and manual nigral references](freewater_reference_design/README.md)
+
+[Posterior nigral free water at 500 and 1,500 s/mm²](freewater_preprocessing/README.md)
+
+[Free-water acquisition, signal modeling and repeatability](freewater_acquisition/README.md)
+
+[Signal quality, tissue sampling and free-water fitting across scanners](freewater_scanners/README.md)
+
+[Nigral segmentation in diffusion space and cross-scanner free water](nigral_transfer/README.md)
+
 [Individual nigral segmentation and resting-state reliability](individual_references/README.md)
 
 [Structural MRI reliability and motion](t1_reliability_followup/README.md) · [PIE validation overview](../validation.md)

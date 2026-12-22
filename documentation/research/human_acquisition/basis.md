@@ -1,0 +1,5 @@
+# Post-result acquisition order diagnostic
+
+22 December 2026 UTC. The nominal table analysis found 36 same and 72 unmatched pairs among 108 MASSIVE block comparisons. In the first two diffusion rows of S1 and G1 the cross-phase difference looked like two sign flips. Retain the registered findings. Register this secondary diagnostic before testing that explanation across all rows.
+
+For each of six full-set comparisons enumerate the 24 proper signed coordinate permutations. Because opposite gradients define the same tensor axis, this represents all signed coordinate permutations modulo global inversion. Require identical baseline positions and b-values within the same 20 s/mm² limit and all corresponding diffusion axes within 1 degree. Report how many transformations satisfy every row and the maximum residual. Repeat by block, testing whether a single full-set solution explains every block. No shuffling or fitting on signal. This only establishes algebraic compatibility with a shared sequence, not scanner provenance. If compatible do not count the pair as an order experiment.

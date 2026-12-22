@@ -1,0 +1,8 @@
+# Follow-up on integration at slice boundaries
+
+22 December 2026 UTC. Exploratory, after the eight-position results showed a median 10.59 percentage point drop when shifting through-plane by 1 mm. This study measures numerical sensitivity of scoring only and has no bearing on the registered pass decisions. All 800 geometry decisions remain fixed. No new anatomical selections, retraining or threshold changes.
+
+For the same 100 people and eight 2 mm positions, repeat the physical nearest-reference sampling on 6³ and 12³ equal-volume subpoints per selected voxel, with the same integer manual labels, outside counted as zero, and upward tie rule. Reproduce the 5³ results before comparing. The even lattices avoid the central point exactly on a through-plane boundary. The unrotated grids have nominal 3:1, 3:1 and 1:1 target-to-reference spacing. Test numerical agreement of the two even schemes separately for rotated and unrotated positions. Report the maximum absolute change at side level in percentage points, number of participants changing joint eight-position pass status versus the primary scoring, all eight pass counts, and paired slice contrast with the original seed and intervals. Interpret as a persistent direction only if the upper 95% bound stays below zero under both alternatives. This is quadrature of discrete manual labels. It cannot measure actual tissue mixing or MRI slice profiles.
+76513dfb79a65bd31780169deadccfae7d3848685ac7eafc71e1c60b5d855f71  grids.json
+c5379a610d7b82d923e258bb05d6341d005e6b3eb52d80b2cf8d64c5360e74d2  geometry_records.json
+3f2612059f4d5c2473bce71f52f26500547b4cf0a288624e609d0a517f3a4033  geometry.json

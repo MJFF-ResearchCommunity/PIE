@@ -93,11 +93,14 @@ def compare_manual(patch, manual, affine):
     return sides
 
 
-def segmenter():
+def segmenter(contrasts=3):
     """Create a two-level anisotropic U-Net. Input order is batch, contrast, z, y, x."""
     import torch
     from torch import nn
     from torch.nn import functional as F
+
+    if type(contrasts) is not int or contrasts not in (1, 3):
+        raise ValueError("Expected one T1 or three multimodal channels")
 
     def block(a, b):
         return nn.Sequential(nn.Conv3d(a, b, 3, padding=1, bias=False),
@@ -108,7 +111,7 @@ def segmenter():
     class NigraNet(nn.Module):
         def __init__(self):
             super().__init__()
-            self.fine = block(6, 12)
+            self.fine = block(contrasts + 3, 12)
             self.mid = block(12, 24)
             self.deep = block(24, 48)
             self.up_mid = block(72, 24)
@@ -119,7 +122,7 @@ def segmenter():
             self.register_buffer("position", coords[None], persistent=False)
 
         def forward(self, x):
-            if x.ndim != 5 or tuple(x.shape[1:]) != (3, *PATCH[::-1]):
+            if x.ndim != 5 or tuple(x.shape[1:]) != (contrasts, *PATCH[::-1]):
                 raise ValueError("Unexpected multicontrast input")
             def up(low, skip):
                 enlarged = F.interpolate(low, size=skip.shape[-3:], mode="trilinear",
