@@ -1,257 +1,245 @@
-<p align="center">
-  <img src="assets/icon.png" width="150" alt="PIE Logo">
-</p>
+# <img src="assets/icon.png" width="46" align="absmiddle" alt=""> Parkinson's Insight Engine (PIE)
 
-# Parkinson's Insight Engine (PIE)
+PIE pairs a Python library for Parkinson's research with **Brain Explorer**, a local 3D viewer.
+Inspect a scan, check a measurement against the anatomy, then link it to clinical assessments
+from [PPMI](https://www.ppmi-info.org/) by participant and visit. You can also work with
+[other cohorts and BIDS datasets](documentation/imaging.md#other-cohorts-adni-any-loni-project-bids-cohortspy).
 
-PIE is a Python toolkit for research on data from the Michael J. Fox Foundation's
-[Parkinson's Progression Markers Initiative (PPMI)](https://www.ppmi-info.org/). It covers the
-path from the raw PPMI download to a result you can defend.
+[Try Brain Explorer](#try-brain-explorer) · [Analyze scans](#analyze-scans) · [Work with clinical data](#work-with-clinical-data) · [Check the evidence](#check-the-evidence) · [Documentation](documentation/README.md)
 
-| Layer | What it does | Docs |
-|---|---|---|
-| **Tabular ML pipeline** | Loads and cleans every PPMI study table, drops low-value columns, merges, engineers and selects features, then compares, tunes and reports classifiers. One command runs it all. | [pipeline](documentation/pipeline.md) |
-| **Statistics** | Classical tests, regression, mixed models, survival analysis, multiple-testing correction, small-sample tools (bootstrap partial correlation, feature-subset search nested inside the validation folds), and PD helpers (LEDD, MDS-UPDRS totals, Hoehn & Yahr). Results come back as plain dictionaries. | [stats](documentation/stats.md) |
-| **Experiments** | Cohort rules for PPMI's encoding traps, nested model selection that never sees its test partition, and provenance manifests. | [experiment](documentation/experiment.md) |
-| **Imaging** | LONI DICOM → NIfTI → imaging-derived phenotypes: FastSurfer volumes with head-size adjustment, diffusion free water, JHU tract FA and MD, neuromelanin contrast and volume, DaTscan binding ratios and FLAIR lesions. Keyed by `PATNO`/`EVENT_ID`, so they join the tabular data. | [imaging](documentation/imaging.md) |
-| **fMRI** | BIDS export, fMRIPrep, motion QC, parcel connectivity, striatal seeds, and the basal ganglia network from group ICA with dual regression. | [fMRI](documentation/fmriprep.md) |
-| **Brain Explorer** | A local browser viewer for MRI, DTI, SPECT, PET, CT and fMRI, with 3-D anatomy, linked slices and visit comparison. | [viewer](documentation/brain_viewer.md) |
+![Brain Explorer views from left to right — a 3D T1 MRI, the same brain with the caudate and putamen highlighted, an axial dopamine transporter PET scan and a diffusion MRI fractional anisotropy map](assets/screenshots/open-scans.jpg)
 
-PIE contains no PPMI data. [Apply for access](https://www.ppmi-info.org/access-data-specimens/download-data)
-and download the data yourself. Loading and cleaning the tabular data is done by the companion package
-[PIE-clean](https://github.com/MJFF-ResearchCommunity/PIE-clean), which PIE installs. Use PIE-clean
-on its own if you only want to explore the data.
+The first two views show the same T1 MRI. Fading the outer anatomy reveals FastSurfer's
+estimates of the caudate (blue) and putamen (pink). The PET and diffusion images on the right
+come from two other volunteers.
+[Image sources](#image-sources)
 
-<p align="center">
-  <img src="assets/screenshots/brain_viewer_structures.png" width="90%" alt="Brain Explorer: brain-masked T1 MRI with FastSurfer caudate and putamen in 3-D">
-</p>
+## Try Brain Explorer
 
-*Brain Explorer on open data: T1 MRI of a person with Parkinson's disease and mild cognitive
-impairment, with FastSurfer's caudate and putamen (OpenNeuro ds005892, CC0). See
-[Quick start 5](#5-explore-brains-in-3-d) to reproduce it.*
+Start with **open data**. You can inspect a PET scan, step through resting-state fMRI and
+explore a head CT without a PPMI account, a FastSurfer installation or a dedicated GPU.
+The viewer runs locally in a WebGL2 browser.
 
-## Installation
-
-PIE needs Python 3.10 or newer. The imaging layer pins FastSurfer's scientific stack, so it
-lives in a second environment.
+These commands use Bash on Linux or WSL, [uv](https://docs.astral.sh/uv/), Node.js 22 and npm.
+Run the remaining examples from the repository root.
 
 ```bash
 git clone https://github.com/MJFF-ResearchCommunity/PIE.git
 cd PIE
-python -m venv venv && source venv/bin/activate
-pip install -r requirements.txt     # includes PIE-clean
-pip install -e .
+uv venv --python 3.12 .venv-viewer
+uv pip install --python .venv-viewer/bin/python -r pie/imaging/viewer/requirements.txt
+npm --prefix brain-viewer ci
+npm --prefix brain-viewer run build
+.venv-viewer/bin/python scripts/fetch_viewer_examples.py --no-dwi
+.venv-viewer/bin/python -m pie.imaging.viewer serve --manifest Imaging/examples/manifest.json
 ```
 
-Optional extras:
-
-```bash
-bash scripts/setup_imaging.sh        # imaging venv (venv_imaging) with FastSurfer; pass "cpu" without a GPU
-venv_imaging/bin/python -m pip install -r pie/imaging/viewer/requirements.txt   # Brain Explorer backend
-npm --prefix brain-viewer ci         # Brain Explorer frontend (Node.js 18+)
-```
-
-[Environments](documentation/README.md#environments) explains which layer runs where.
-
-## PPMI data layout
-
-Download the study data and, if you need them, the image collections from LONI. Place them at the
-repository root. Both folders are gitignored.
-
-```plaintext
-PIE/
-├── PPMI/                                   # study-data download
-│   ├── _Subject_Characteristics/
-│   ├── Biospecimen/
-│   ├── Medical_History/
-│   ├── Motor___MDS-UPDRS/
-│   ├── Non-motor_Assessments/
-│   └── ...
-└── Imaging/                                # optional: LONI image collections
-    ├── MRI_First_Study.zip
-    ├── MRI_First_Study_dataset.zip
-    ├── MRI_First_Study_9_07_2026.csv       # the collection's search-result CSV
-    └── MRI_First_Study_IDA_Metadata.zip
-```
-
-## Quick start
-
-### 1. Run the tabular pipeline
-
-```bash
-python pie/pipeline.py --data-dir ./PPMI --output-dir output/pd_vs_hc --target-column COHORT \
-    --fs-method fdr --fs-param 0.05 --n-models 3 --tune --budget 60
-```
-
-```plaintext
-PPMI/ ─► 1. load + reduce ─► 2. feature engineering ─► 3. feature selection ─► 4. classification
-            (PIE-clean)          encode, scale             split by participant,    compare, tune,
-                                                            refit on train, select   score held-out test
-```
-
-The split is stratified by class and grouped by `PATNO`, so no participant appears on both
-sides. Scaling, imputation, cross-validation folds and tuning folds all respect that split.
-
-Each stage writes its data file and an HTML report to `--output-dir`, and `pipeline_report.html`
-links them all. Before a real run, review `config/leakage_features.txt`. It lists the columns
-that would leak the target (for example, the clinician's diagnosis when you are predicting
-`COHORT`), and the right list depends on your question. [Pipeline](documentation/pipeline.md)
-documents every flag and output.
+Open [127.0.0.1:8765](http://127.0.0.1:8765). Choose **OpenNeuro ds005892 → fMRI → Axial**,
+click a voxel and press **Play**. The trace follows the signal at that location through
+200 frames, two seconds apart. This view shows raw signal. Testing for activation requires a separate analysis.
 
 <p align="center">
-  <img src="assets/screenshots/classification_report_leaderboard.png" width="90%" alt="Classification report: a leaderboard of 13 models scored on accuracy, AUC, recall, precision, F1, MCC and kappa, with the selected model highlighted">
-  <img src="assets/screenshots/classification_report_features.png" width="90%" alt="Classification report: the features that most separated the two classes, ranked with importance scores">
+  <img src="assets/screenshots/anatomy-panel.png" width="48%" alt="Brain Explorer shows the estimated caudate and putamen outlines on three linked MRI slices beside a 3D view">
+  <img src="assets/screenshots/fmri-panel.png" width="48%" alt="Brain Explorer displays a resting fMRI frame, playback controls and the raw signal trace for the selected voxel">
 </p>
 
-*`classification/classification_report.html` at the end of a run: every model compared on the
-training split, then the features that separated the classes. Further down it also gives the
-confusion matrix, a SHAP summary and the held-out test scores. This run used synthetic data, not
-PPMI, so the numbers illustrate the format rather than any real result.*
+**Left** · After [segmentation](#analyze-scans), select **Show MRI + structures → Review boundaries on MRI slices**
+to check the outlines against the original scan. **Right** · The fMRI workbench is available in the quick start.
 
-Prefer a notebook? [`walkthroughs/basic_classification.ipynb`](walkthroughs/basic_classification.ipynb)
-runs the same analysis stage by stage, inspecting the frame between steps.
+The fetch script verifies file hashes and writes `manifest.json` and `ATTRIBUTION.md` under
+`Imaging/examples/`. The viewer also indexes existing PIE outputs in the checkout.
+Use a separate checkout for public demos if you work with restricted data.
 
-### 2. Test a hypothesis
+[Open your own scans](documentation/brain_viewer.md#browser-import) · [Compare visits](documentation/brain_viewer.md#compare-visits) · [Inspect fMRI](documentation/fmri_viewer.md) · [Viewer notebook](walkthroughs/brain_viewer.ipynb)
+
+## Analyze scans
+
+Use the full imaging environment for segmentation and quantitative analysis. The setup script
+creates `venv_imaging` and checks out the FastSurfer revision used in PIE's validation studies.
+Use `cpu` as below or `cu128` for a compatible CUDA installation.
+
+```bash
+bash scripts/setup_imaging.sh cpu
+uv pip install --python venv_imaging/bin/python -r pie/imaging/viewer/requirements.txt
+venv_imaging/bin/python scripts/fetch_viewer_examples.py
+```
+
+This adds diffusion MRI processing to the example bundle. To reproduce the anatomical views,
+run the **first FastSurfer command** printed by the fetch script, for the ds005892 T1.
+The optional second command segments the MNI152 template for group maps. Each command
+changes directories. Return to the repository root, rerun the fetch script to register
+the new scans, then restart the viewer from the quick start.
+
+### Choose a measurement
+
+| Data | What PIE can compute | Where to start |
+| --- | --- | --- |
+| T1 MRI | Regional volumes, head-size adjustment, normative scores and measurements across visits | [Structural MRI](documentation/imaging.md) · [Quality review](documentation/t1_reliability.md) |
+| Diffusion MRI | Fractional anisotropy, mean diffusivity, tract summaries and free-water estimates | [Diffusion methods](documentation/imaging_dwi.md) · [Repeat scans](documentation/research/README.md#diffusion-mri-and-free-water) |
+| Neuromelanin MRI and DaTscan SPECT | Nigral contrast and volume, striatal binding ratios and asymmetry | [Neuromelanin and DaTscan](documentation/imaging_nm_datscan.md) |
+| PET | Tracer-specific measurements for AV-133, SV2A and PI-2620 | [PET analysis](pie/imaging/pet.py) |
+| FLAIR MRI | White matter hyperintensity burden and lesion masks | [FLAIR methods](documentation/imaging.md#flair-white-matter-hyperintensities-flairpy) |
+| Resting-state fMRI | Motion checks, parcel and seed connectivity, and basal ganglia networks | [BIDS, fMRIPrep and XCP-D](documentation/fmriprep.md) |
+
+### From scans to a visit table
+
+For a PPMI study, put the clinical download in `PPMI/` and the LONI image archives in
+`Imaging/`. Replace the example filenames below with your collection's files.
+The [imaging notebook](walkthroughs/imaging_features.ipynb) walks through session selection,
+conversion, segmentation and visit matching.
+
+```bash
+venv_imaging/bin/python -m pie.imaging.run --device cpu \
+  --zips Imaging/MRI_First_Study.zip Imaging/MRI_First_Study_dataset.zip \
+  --loni-csv Imaging/MRI_First_Study.csv \
+  --ida-metadata Imaging/MRI_First_Study_IDA_Metadata.zip \
+  --ppmi-dir PPMI --work-dir Imaging/derived
+```
+
+The T1 run writes `Imaging/derived/fastsurfer_idps.csv`. With the processed outputs in place,
+use the imaging environment to review which measurements are available at each visit.
 
 ```python
-import numpy as np
+from pie.imaging.manifest import assemble_features, t1_visits
+
+visits = assemble_features("Imaging/derived", per_visit=True)
+print(visits.filter(regex="_qc_pass$").sum())  # counts passing each quality check
+
+timeline = t1_visits("Imaging/derived")
+print(timeline["scanner_changed_since_bl"].value_counts(dropna=False))
+```
+
+By default, `assemble_features` returns one row per participant. With `per_visit=True` it
+returns one per T1 session. Failed measurements are blanked and the quality flags stay
+in the table. Check acquisition dates, scanner changes and the reference T1 before
+interpreting differences over time. [Feature assembly](documentation/imaging.md#manifest-feature-assembly-and-qc-galleries) · [Scanner calibration](documentation/volume_combat.md)
+
+### Map regional results back to anatomy
+
+![Three orthogonal views of synthetic group effect sizes on the MNI152 template, with a symmetric color scale from negative blue to positive yellow](assets/screenshots/regional-effects.png)
+
+The [regional effect maps notebook](walkthroughs/region_effect_maps.ipynb) generates this figure
+from **synthetic groups**. Each colored region has one effect size. Blue and yellow show
+opposite directions of the group difference. The notebook uses the same map for the viewer
+overlay and the exported figure. [Map inputs, thresholds and alignment checks](documentation/brain_viewer.md#statistic-maps)
+
+## Work with clinical data
+
+PIE requires Python 3.10 or later. For the example below, install just the statistics
+dependencies in a separate environment and run Python from the repository root.
+
+```bash
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python pandas scipy statsmodels
+source .venv/bin/activate
+```
+
+### Compare visits with synthetic data
+
+This example runs without a study download. Each person contributes one baseline score and
+one follow-up score. PIE calculates the change for each person before summarizing the group.
+
+```python
+import pandas as pd
 from pie import stats
 
-rng = np.random.default_rng(1)
-pd_group, hc_group = rng.normal(28, 10, 60), rng.normal(4, 3, 40)   # synthetic motor scores
-
-r = stats.welch_ttest(pd_group, hc_group)
-r["p_value"], r["cohens_d"]
-
-stats.compute_ledd({"levodopa_ir": 300, "pramipexole": 1.5, "rasagiline": 1,
-                    "entacapone": 600})["total_ledd_mg"]    # 649.0: entacapone adds 0.33 × levodopa
+scores = pd.DataFrame({
+    "person": ["A", "A", "B", "B", "C", "C"],
+    "month": [0, 12, 0, 12, 0, 12],
+    "motor_score": [18, 20, 25, 24, 12, 17],
+})
+result = stats.change_from_baseline(scores, subject="person", time="month", outcome="motor_score")
+print(result["summary_by_time"][12]["mean_change"])  # 2.0 points
 ```
 
-See [Statistics](documentation/stats.md), which includes a "which test do I use?" table.
+See [statistics](documentation/stats.md) for group comparisons, mixed models, survival analysis,
+multiple testing, levodopa equivalent daily dose and MDS-UPDRS scoring. The
+[experiment guide](documentation/experiment.md) covers cohort definitions, nested model
+selection and manifests that record the code and inputs used for a run.
 
-### 3. Build a cohort you can defend
+### Train a classifier on PPMI data
 
-```python
-import tempfile
-from pathlib import Path
-import pandas as pd
-from pie.experiment import cohort, provenance
+[PIE-clean](https://github.com/MJFF-ResearchCommunity/PIE-clean) reads the study tables.
+PIE joins them by participant (`PATNO`) and visit (`EVENT_ID`), selects features and compares
+models. Review [the leakage exclusions](config/leakage_features.txt) for your target before
+training. PIE groups visits by participant when splitting training and test data.
 
-demographics = pd.DataFrame({"PATNO": [1, 1, 2, 3, 3], "SEX": [1, 1, 0, 1, 2],
-                             "PAG_NAME": ["SCREEN", "PARTICIPANT_PROFILE", "SCREEN",
-                                          "SCREEN", "PARTICIPANT_PROFILE"]})
-demographics["sex_male"] = cohort.decode_sex(demographics)   # PPMI codes SEX differently per module
-sex_male = cohort.unique_per_participant(demographics, "sex_male")
-sex_male.to_dict()                                           # {1: 1.0, 2: 0.0}: PATNO 3's records disagree
-
-run = Path(tempfile.mkdtemp())
-sex_male.to_csv(run / "cohort.csv")
-provenance.write_manifest(run, inputs=[run / "cohort.csv"], code=Path("pie/experiment"), seed=20260913)
-provenance.verify_manifest(run)                              # [] while inputs and outputs are unchanged
-```
-
-`pie.experiment.prediction.nested_fold` runs model selection whose imputation, scaling and PCA
-are fitted only on training participants. See [Experiment](documentation/experiment.md).
-
-### 4. Turn MRI into features
+> **Compatibility** · The [public PIE-clean revision](https://github.com/MJFF-ResearchCommunity/PIE-clean/tree/f38ceea71979930ed3522f6def963d9f99616668)
+> exports `ALL_MODALITIES` but lacks `KNOWN_MODALITIES`, which the pipeline imports. The command
+> below requires a version that exports both. The viewer, imaging and statistics examples
+> above run independently of PIE-clean.
 
 ```bash
-venv_imaging/bin/python -m pie.imaging.run \
-    --zips Imaging/MRI_First_Study.zip Imaging/MRI_First_Study_dataset.zip \
-    --ppmi-dir PPMI --work-dir Imaging/derived \
-    --loni-csv Imaging/MRI_First_Study_9_07_2026.csv --ida-metadata Imaging/MRI_First_Study_IDA_Metadata.zip
-
-python pie/pipeline.py --data-dir ./PPMI --imaging-features Imaging/derived/fastsurfer_idps.csv ...
+uv pip install --python .venv/bin/python -r requirements.txt -e .
+.venv/bin/python pie/pipeline.py --data-dir PPMI --output-dir output/cohort \
+  --target-column COHORT --fs-method fdr --fs-param 0.05 --n-models 3 --tune --budget 60
 ```
 
-Diffusion, neuromelanin and DaTscan have their own runners, described in
-[Imaging](documentation/imaging.md), [DWI](documentation/imaging_dwi.md) and
-[NM and DaTscan](documentation/imaging_nm_datscan.md). For resting-state fMRI, see
-[fMRI processing](documentation/fmriprep.md). Each page also documents the measures that match the
-published imaging literature — JHU tract FA, neuromelanin volume, tissue volumes and the basal
-ganglia network — and [Imaging](documentation/imaging.md) tabulates how they line up.
+Add `--imaging-features Imaging/derived/fastsurfer_idps.csv` to include imaging features.
+Open `output/cohort/pipeline_report.html` to review the stages, model comparison and held-out scores.
 
-Check a measure before you model with it. Look at the QC overlays (`pie.imaging.qc`)
-and registration checks, and test the measure against something it should track that is not your outcome, such as
-age or Parkinson's disease against controls. A feature can look plausible and still come from a
-mask in the wrong place. [Measurement safeguards](documentation/imaging.md#measurement-follow-up-safeguards-september-2026)
-lists the checks PIE runs for you and the ones it leaves to your study.
+<details>
+<summary>Example classification report using synthetic data</summary>
 
-Notebook: [`walkthroughs/imaging_features.ipynb`](walkthroughs/imaging_features.ipynb) walks the
-whole path, from the LONI download to IDPs joined to the pipeline.
+![Training-set model comparison with the selected classifier highlighted](assets/screenshots/classification_report_leaderboard.png)
+![Feature importance scores from the synthetic classification example](assets/screenshots/classification_report_features.png)
 
-### 5. Explore brains in 3-D
+</details>
 
-You can try the Brain Explorer without PPMI access. The fetch script downloads openly licensed
-scans (about 220 MB, SHA-256 verified) and writes a viewer manifest:
+[Pipeline options and outputs](documentation/pipeline.md) · [Classification notebook](walkthroughs/basic_classification.ipynb)
 
-```bash
-venv_imaging/bin/python scripts/fetch_viewer_examples.py        # download, verify, write Imaging/examples/manifest.json
-# optional: segment the T1 with FastSurfer for 3-D structures (the script prints the exact command), then re-run it
-venv_imaging/bin/python -m pie.imaging.viewer serve --manifest Imaging/examples/manifest.json
-# open http://127.0.0.1:8765
-```
+## Check the evidence
 
-<p align="center">
-  <img src="assets/screenshots/brain_viewer_pet.png" width="49%" alt="Brain Explorer: [18F]FE-PE2I dopamine-transporter PET in a healthy control, axial slice through the striatum">
-  <img src="assets/screenshots/brain_viewer_fmri.png" width="49%" alt="Brain Explorer: resting-state BOLD frame, playback controls and a voxel time series">
-</p>
+Choose a measure for the question you intend to ask. Two examples from PIE's validation work illustrate why.
 
-*Left: [18F]FE-PE2I dopamine-transporter PET of a healthy control (OpenNeuro ds006917, CC0). It
-is not DaTscan and not a patient. Right: resting BOLD from a person with Parkinson's disease and
-mild cognitive impairment (OpenNeuro ds005892, CC0).*
+- **Change over time** · Regional T1 volumes can pass checks on individual scans while changes
+  between visits remain uncertain. In PIE's [longitudinal study](documentation/imaging.md#longitudinal-t1-manifestt1_visits),
+  the hippocampus met the prespecified criteria and the lateral ventricles failed two.
+- **Connectivity** · PIE reproduced the published correlation matrices in a held-out atlas
+  comparison. [Repeat-visit reliability](documentation/research/README.md#connectivity-arithmetic-and-repeatability)
+  remained low in two small samples.
 
-The example set also includes a T1 with FastSurfer structures from that same participant, a DTI
-example from a healthy older control, and a head CT. [Brain Explorer](documentation/brain_viewer.md)
-documents the attributions, PIE's own outputs, imports, fusion rules and the HTTP API.
+### Study guides
 
-Notebook: [`walkthroughs/brain_viewer.ipynb`](walkthroughs/brain_viewer.ipynb) demonstrates the
-viewer on the open data above, then shows the same viewer reading your PPMI outputs.
+- **Choosing a measure** · Check the [validation status](documentation/validation.md) for the acquisition, population and intended use.
+- **Reviewing a scan** · Inspect [motion and segmentation quality](documentation/t1_reliability.md) and [clinical T1 limitations](documentation/clinical_t1_validation.md).
+- **Reproducing a study** · The [measurement studies](documentation/research/README.md) include protocols, aggregate results and failed checks.
 
-## Documentation
+## Data access and attribution
 
-Start at the [documentation index](documentation/README.md). It maps every module to its page,
-lists the test commands, and gives the rules for data in examples.
+PIE ships without PPMI data. [Request access from PPMI](https://www.ppmi-info.org/access-data-specimens/download-data).
+Keep restricted participant records, identifiers, image IDs and screenshots out of
+commits, examples and issues. Use synthetic data or openly licensed scans for public demonstrations.
 
-## Data privacy
+Record your download date, for example with the `ppmi_download` argument to
+[`provenance.write_manifest`](pie/experiment/provenance.py). Follow the
+[PPMI publication policy](https://www.ppmi-info.org/sites/default/files/docs/ppmi-publication-policy.pdf)
+for manuscript review, acknowledgments and the resource identifier `RRID:SCR_006431`.
 
-PPMI data is released under a data use agreement. Never commit participant IDs (`PATNO`
-values), LONI image IDs or participant-level records, whether in code, docs, tests or
-screenshots. Summary statistics and PPMI file names are fine. Examples use synthetic data.
+### Image sources
 
-## Publishing with PPMI data
+The Brain Explorer captures use three CC0 datasets from OpenNeuro.
 
-PPMI's [publication policy](https://www.ppmi-info.org/sites/default/files/docs/ppmi-publication-policy.pdf)
-applies to anything you publish from the data, whatever software you used. Manuscripts go to the
-PPMI Data and Publications Committee before journal submission, and must carry PPMI's
-acknowledgement text with your download date and `RRID:SCR_006431`. Record the download date when
-you download. `provenance.write_manifest(..., ppmi_download="2000-01-01")` keeps it with the run.
+- **T1 MRI and resting fMRI** · [Kemp et al., ds005892](https://doi.org/10.18112/openneuro.ds005892.v1.0.0), funded by The Michael J. Fox Foundation. Both scans come from the same participant with Parkinson's and mild cognitive impairment.
+- **PET** · [Volpi et al., ds006917](https://doi.org/10.18112/openneuro.ds006917.v1.0.2). The image shows [¹⁸F]FE-PE2I uptake in a healthy volunteer.
+- **Diffusion MRI** · [Day et al., ds001907](https://doi.org/10.18112/openneuro.ds001907.v3.2.0). The image shows fractional anisotropy over the mean b0 in a healthy older volunteer.
 
-## How to cite
+The synthetic regional map uses the MNI152NLin2009cAsym template from
+[TemplateFlow](https://doi.org/10.1038/s41592-022-01681-2).
+[Atlas citation](https://doi.org/10.1016/j.neuroimage.2010.07.033) · [McGill license](assets/screenshots/MNI152-LICENSE.txt) · [Example data credits](documentation/brain_viewer.md#example-data-attribution-and-licences)
 
-If PIE contributes to your work, please cite it, and give the commit or release you ran:
+## Cite and contribute
+
+Cite the release or commit you used and the tools your analysis ran.
+GitHub's **Cite this repository** menu reads [CITATION.cff](CITATION.cff).
 
 > Hamilton, C. R., Catterson, V. & Michael J. Fox Foundation Research Community Data Modality and
 > Methodology Task Force. Parkinson's Insight Engine (PIE): an imaging and analysis library for the
-> Parkinson's Progression Markers Initiative. GitHub https://github.com/MJFF-ResearchCommunity/PIE (2026).
+> Parkinson's Progression Markers Initiative. [GitHub](https://github.com/MJFF-ResearchCommunity/PIE).
 
-GitHub's **Cite this repository** button gives the same entry in BibTeX and APA, from
-[`CITATION.cff`](CITATION.cff). PIE wraps other people's tools, including FastSurfer, fMRIPrep, ANTs
-and DIPY. Please cite the ones your analysis ran.
+To contribute, fork the repository, create a branch, add tests for your changes and run the
+[relevant suites](documentation/README.md#tests) before opening a pull request.
 
-## Contributing
-
-1. Fork the repository and create a branch: `git checkout -b feature-name`.
-2. Make your change, with tests.
-3. Run the relevant suites (see [Tests](documentation/README.md#tests)).
-4. Open a pull request. Keep PPMI data out of it.
-
-## Contributors
-- Cameron Hamilton
-- Victoria Catterson
-
-## License
-MIT. See [LICENSE](LICENSE).
-
-## Contact
-Questions and suggestions: Cameron@AllianceAI.co.
+**Contributors** · Cameron Hamilton and Victoria Catterson<br>
+**License** · [MIT](LICENSE)<br>
+**Contact** · [Cameron@AllianceAI.co](mailto:Cameron@AllianceAI.co)
