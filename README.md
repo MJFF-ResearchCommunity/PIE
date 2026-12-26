@@ -38,8 +38,8 @@ git clone https://github.com/MJFF-ResearchCommunity/PIE.git
 cd PIE
 ```
 
-[Run a clinical example](#compare-visits-in-any-cohort) or [open a scan](#try-brain-explorer).
-Each example uses a separate Python environment.
+[Run a clinical example](#compare-visits-in-any-cohort), [explore four years of simulated visits](#four-years-of-follow-up) or [open a scan](#try-brain-explorer).
+The clinical and imaging examples use separate Python environments.
 
 ## Try Brain Explorer
 
@@ -149,6 +149,47 @@ opposite directions of the group difference. The notebook uses the same map for 
 overlay and the exported figure. [Map inputs, thresholds and alignment checks](documentation/brain_viewer.md#statistic-maps)
 
 ## Work with clinical data
+
+### Four years of follow-up
+
+If a group's average motor score rises, how many people actually scored higher?
+In this **synthetic cohort of 480 people**, the mean rose by 10.3 points over four years.
+Individual scores rose for 436 people, fell for 34 and stayed the same for 10.
+
+<p align="center">
+  <a href="assets/figures/motor-scores.png"><img src="assets/figures/motor-scores.png" width="408" alt="Five overlapping distributions of simulated MDS-UPDRS Part III scores. The mean rises from 17.7 at baseline to 27.9 at year four."></a>
+  <a href="assets/figures/stage-flow.png"><img src="assets/figures/stage-flow.png" width="408" alt="Simulated Hoehn and Yahr stage transitions. Stage 1 goes from 237 to 57 people, stage 2 from 219 to 198 and stage 3 from 24 to 225."></a>
+</p>
+
+Each ridge shows the distribution of motor scores at one visit. White dots mark the means.
+In the stage diagram, ribbon width shows how many people moved between stages or stayed
+in the same stage. Each ribbon takes its color from the stage at the start of the interval.
+
+<p align="center">
+  <a href="assets/figures/symptom-links.png"><img src="assets/figures/symptom-links.png" width="408" alt="Year-four symptom correlations. The strongest positive pairs are anxiety and low mood, sleep and fatigue, and gait and balance."></a>
+  <a href="assets/figures/tapping.png"><img src="assets/figures/tapping.png" width="408" alt="Simulated ten-second finger tapping counts plotted against motor scores at year four. The Spearman correlation is −0.64."></a>
+</p>
+
+Which symptom scores go together at year four? Anxiety and low mood share the strongest
+link in the simulation (ρ = 0.58). Wider links indicate stronger [Spearman correlations](documentation/stats.md#correlate).
+The scatterplot pairs each person's motor score with a ten-second phone tapping test.
+Warmer colors and inner contours show where more observations fall.
+
+The [plotting example](walkthroughs/clinical_figures.py) uses `pie.stats` for the analysis
+and Matplotlib for the charts. The relationships come from the simulation. All four figures use fictional data.
+
+<details>
+<summary>Reproduce the four figures</summary>
+
+Use the [clinical environment](#compare-visits-in-any-cohort) and run these commands from the
+repository root. The script reads no study files and writes four PNGs to `output/clinical-figures/`.
+
+```bash
+uv pip install --python .venv/bin/python matplotlib
+.venv/bin/python -m walkthroughs.clinical_figures
+```
+
+</details>
 
 ### Compare visits in any cohort
 
@@ -284,16 +325,6 @@ uv pip install --python .venv/bin/python endgame-ml==1.3.2 matplotlib seaborn xg
   to compare models and check the selected model's performance on held-out participants.
 - **Interactive Endgame report** · Open `output/study/plots/endgame_report.html` to explore
   classification errors, calibration and the trade-off between precision and recall.
-
-In this example, PIE held out **300 synthetic participants** for testing. The confusion matrix
-shows 25 people from Group A assigned to Group B and 30 from Group B assigned to Group A.
-
-![Endgame confusion matrix with 245 correct predictions out of 300 and the ROC curve for the two synthetic groups](assets/screenshots/endgame-performance.png)
-
-Raising the threshold makes the model less likely to assign someone to Group B. In the chart
-below, recall falls as the model misses more members of that group.
-
-![Endgame threshold analysis and per-class metrics for synthetic groups A and B](assets/screenshots/endgame-threshold.png)
 
 #### Train a classifier on PPMI data
 
