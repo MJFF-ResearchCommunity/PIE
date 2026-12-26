@@ -1,18 +1,45 @@
 # <img src="assets/icon.png" width="46" align="absmiddle" alt=""> Parkinson's Insight Engine (PIE)
 
-PIE pairs a Python library for Parkinson's research with **Brain Explorer**, a local 3D viewer.
-Inspect a scan, check a measurement against the anatomy, then link it to clinical assessments
-from [PPMI](https://www.ppmi-info.org/) by participant and visit. You can also work with
-[other cohorts and BIDS datasets](documentation/imaging.md#other-cohorts-adni-any-loni-project-bids-cohortspy).
+PIE is a Python library for Parkinson's research. Analyze **clinical assessments, medication
+histories, genetics, biospecimens, digital measures and brain scans** from
+[PPMI](https://www.ppmi-info.org/) or your own cohort.
 
-[Try Brain Explorer](#try-brain-explorer) · [Analyze scans](#analyze-scans) · [Work with clinical data](#work-with-clinical-data) · [Check the evidence](#check-the-evidence) · [Documentation](documentation/README.md)
+Start with a single table to track changes in movement, sleep or cognition. Combine measurements
+across visits to test a hypothesis or compare predictive models. If your study includes scans,
+**Brain Explorer** lets you inspect the anatomy behind those measurements in 3D.
+
+[Clinical data](#work-with-clinical-data) · [PPMI tables](#load-ppmi-tables) · [Machine learning](#compare-classifiers) · [Brain Explorer](#try-brain-explorer) · [Imaging](#analyze-scans) · [Validation](#check-the-evidence) · [Docs](documentation/README.md)
 
 ![Brain Explorer views from left to right — a 3D T1 MRI, the same brain with the caudate and putamen highlighted, an axial dopamine transporter PET scan and a diffusion MRI fractional anisotropy map](assets/screenshots/open-scans.jpg)
 
-The first two views show the same T1 MRI. Fading the outer anatomy reveals FastSurfer's
+**Brain Explorer** · The first two views show the same T1 MRI. Fading the outer anatomy reveals FastSurfer's
 estimates of the caudate (blue) and putamen (pink). The PET and diffusion images on the right
 come from two other volunteers.
 [Image sources](#image-sources)
+
+## What can I study with PIE?
+
+| Research question | Data and analysis |
+| --- | --- |
+| How do movement and daily activities change over time? | Calculate [MDS-UPDRS totals](documentation/stats.md#mds-updrs-totals), summarize [Hoehn and Yahr stages](documentation/stats.md#hoehn--yahr) and [model repeated visits](documentation/stats.md#longitudinal). |
+| Do sleep, mood or smell scores vary with cognition? | Compare non-motor assessments with [correlations](documentation/stats.md#correlate) or adjust for age and other variables with [regression](documentation/stats.md#regress). |
+| How does medication use change alongside symptoms? | [Clean medication histories](documentation/data_preprocessor.md), calculate [levodopa equivalent daily dose](documentation/stats.md#ledd) and align doses with visits. |
+| Do biomarker levels differ by genetic status? | [Define carrier groups](documentation/experiment.md#cohort) for LRRK2, GBA or SNCA, [compare](documentation/stats.md#compare) blood or CSF measurements and [correct for multiple tests](documentation/stats.md#multitest). |
+| How long until a participant reaches a milestone? | Use [survival analysis](documentation/stats.md#survive) for time to an event, including milestones known only to have occurred between visits. |
+| Do digital tests and scans add information to clinical scores? | Align smartphone summaries or [imaging features](#from-scans-to-a-visit-table) with visits, then [compare models](documentation/experiment.md#prediction) on the same held-out participants. |
+
+## Get started
+
+The examples use Bash on Linux or WSL and [uv](https://docs.astral.sh/uv/). Clone PIE once,
+then run the commands for your analysis from the repository root.
+
+```bash
+git clone https://github.com/MJFF-ResearchCommunity/PIE.git
+cd PIE
+```
+
+[Run a clinical example](#compare-visits-in-any-cohort) or [open a scan](#try-brain-explorer).
+Each example uses a separate Python environment.
 
 ## Try Brain Explorer
 
@@ -20,12 +47,9 @@ Start with **open data**. You can inspect a PET scan, step through resting-state
 explore a head CT without a PPMI account, a FastSurfer installation or a dedicated GPU.
 The viewer runs locally in a WebGL2 browser.
 
-These commands use Bash on Linux or WSL, [uv](https://docs.astral.sh/uv/), Node.js 22 and npm.
-Run the remaining examples from the repository root.
+Install Node.js 22 and npm for the viewer frontend.
 
 ```bash
-git clone https://github.com/MJFF-ResearchCommunity/PIE.git
-cd PIE
 uv venv --python 3.12 .venv-viewer
 uv pip install --python .venv-viewer/bin/python -r pie/imaging/viewer/requirements.txt
 npm --prefix brain-viewer ci
@@ -85,6 +109,7 @@ the new scans, then restart the viewer from the quick start.
 
 For a PPMI study, put the clinical download in `PPMI/` and the LONI image archives in
 `Imaging/`. Replace the example filenames below with your collection's files.
+For [other cohorts and BIDS datasets](documentation/imaging.md#other-cohorts-adni-any-loni-project-bids-cohortspy), see the imaging guide.
 The [imaging notebook](walkthroughs/imaging_features.ipynb) walks through session selection,
 conversion, segmentation and visit matching.
 
@@ -125,19 +150,17 @@ overlay and the exported figure. [Map inputs, thresholds and alignment checks](d
 
 ## Work with clinical data
 
-PIE requires Python 3.10 or later. For the example below, install just the statistics
-dependencies in a separate environment and run Python from the repository root.
+### Compare visits in any cohort
+
+How much did motor and sleepiness scores change in a year? This example uses **synthetic data**
+and runs without scans or a PPMI account. From the [repository root](#get-started),
+create a separate Python environment for table analysis.
 
 ```bash
 uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python pandas scipy statsmodels
+uv pip install --python .venv/bin/python pandas scipy==1.17.1 statsmodels
 source .venv/bin/activate
 ```
-
-### Compare visits with synthetic data
-
-This example runs without a study download. Each person contributes one baseline score and
-one follow-up score. PIE calculates the change for each person before summarizing the group.
 
 ```python
 import pandas as pd
@@ -146,28 +169,143 @@ from pie import stats
 scores = pd.DataFrame({
     "person": ["A", "A", "B", "B", "C", "C"],
     "month": [0, 12, 0, 12, 0, 12],
-    "motor_score": [18, 20, 25, 24, 12, 17],
+    "motor": [18, 20, 25, 24, 12, 17],
+    "sleepiness": [10, 8, 6, 7, 9, None],
 })
-result = stats.change_from_baseline(scores, subject="person", time="month", outcome="motor_score")
-print(result["summary_by_time"][12]["mean_change"])  # 2.0 points
+
+for measure in ["motor", "sleepiness"]:
+    result = stats.change_from_baseline(
+        scores, subject="person", time="month", outcome=measure
+    )
+    year = result["summary_by_time"][12]
+    print(measure, year["n"], year["mean_change"])
 ```
 
-See [statistics](documentation/stats.md) for group comparisons, mixed models, survival analysis,
-multiple testing, levodopa equivalent daily dose and MDS-UPDRS scoring. The
-[experiment guide](documentation/experiment.md) covers cohort definitions, nested model
-selection and manifests that record the code and inputs used for a run.
+| Measure | Pairs | Mean change |
+| --- | ---: | ---: |
+| Motor | 3 | +2.0 points |
+| Sleepiness | 2 | −0.5 points |
 
-### Train a classifier on PPMI data
+Each pair consists of one person's baseline and 12-month scores. PIE subtracts the baseline
+before averaging the changes. Participant C has no follow-up sleepiness score,
+so only their motor scores contribute.
 
-[PIE-clean](https://github.com/MJFF-ResearchCommunity/PIE-clean) reads the study tables.
-PIE joins them by participant (`PATNO`) and visit (`EVENT_ID`), selects features and compares
-models. Review [the leakage exclusions](config/leakage_features.txt) for your target before
-training. PIE groups visits by participant when splitting training and test data.
+For your own study, replace the sample table with `pd.read_csv("visits.csv")` and supply your
+column names. Use one row per person and time point. Set `baseline_time` if your baseline
+has a value other than zero. Check [missing data](documentation/stats.md#describe) and choose a [statistical test](documentation/stats.md#which-test-do-i-use)
+for your study design. The [experiment guide](documentation/experiment.md) covers cohort rules,
+nested model selection and recording the code and inputs behind each analysis.
+
+### Load PPMI tables
+
+The public [PIE-clean](https://github.com/MJFF-ResearchCommunity/PIE-clean) loader reads five core
+groups of PPMI study files. Select just the groups you need.
+
+| Loader key | Examples |
+| --- | --- |
+| `subject_characteristics` | Demographics, family history, genetic variants and cohort history |
+| `medical_history` | Diagnoses, medications, vital signs and adverse events |
+| `motor_assessments` | MDS-UPDRS, gait and mobility assessments |
+| `non_motor_assessments` | Cognition, sleep, mood, smell and autonomic symptoms |
+| `biospecimen` | Blood chemistry, CSF and plasma proteins, and metabolomics |
+
+How many people have both a motor examination and a cognitive assessment at
+each visit? Put your [authorized download](#data-access-and-attribution) in `PPMI/` with the
+[study folders](documentation/data_loader.md) intact. Install the loader in the [clinical environment](#compare-visits-in-any-cohort).
+
+```bash
+uv pip install --python .venv/bin/python psutil "pie-clean @ git+https://github.com/MJFF-ResearchCommunity/PIE-clean@main"
+```
+
+```python
+from pie_clean import DataLoader
+
+measures = DataLoader.load(
+    "PPMI",
+    modalities=["motor_assessments", "non_motor_assessments"],
+    merge_output=True,
+)
+paired = measures.dropna(subset=["NP3TOT", "MCATOT"])
+print(paired.groupby("EVENT_ID")["PATNO"].nunique())
+```
+
+The loader matches participants (`PATNO`) and visits (`EVENT_ID`). This counts people with
+recorded MDS-UPDRS Part III (`NP3TOT`) and Montreal Cognitive Assessment (`MCATOT`) totals.
+Check the form names and missing-value codes in your download before interpreting counts.
+
+**Other PPMI sources** include study enrollment, PPMI Online, remote screening, FOUND
+questionnaires, Roche smartphone tests and imaging summary tables. You can read their CSVs
+with pandas and use the same statistics functions. Online and clinic visits have different
+schedules. Decide how to match dates and summarize repeated tests before combining them.
+[Extended folder imports](documentation/data_loader.md#extended-modalities) require a version
+of PIE-clean that includes those loaders.
+
+### Compare classifiers
+
+Use the [clinical environment](#compare-visits-in-any-cohort) to train a classifier on a CSV
+from **any cohort**. PIE selects features on the training data and keeps each person's visits
+together during both the train/test split and cross-validation.
+
+<details>
+<summary>Create synthetic.csv to reproduce the example</summary>
+
+These 1,500 fictional participants have simulated scores in standardized units. The code
+deliberately shifts some scores between groups to give the models a pattern to find.
+
+```python
+import numpy as np
+import pandas as pd
+
+rng = np.random.default_rng(42)
+group = rng.integers(0, 2, size=1500)
+names = ["Motor", "Sleepiness", "Cognition", "Smell", "Gait", "Mood",
+         "Fatigue", "Age", "Anxiety", "Balance", "Memory", "Pain"]
+shift = [0.9, 0.7, -0.6, -0.5, 0.4, 0.3, 0.2, 0, 0, 0, 0, 0]
+data = rng.normal(size=(len(group), len(names))) + np.outer(group, shift)
+study = pd.DataFrame(data, columns=names)
+study["PATNO"] = np.arange(len(group))
+study["COHORT"] = np.where(group == 0, "Group A", "Group B")
+study.to_csv("synthetic.csv", index=False, mode="x")
+```
+
+</details>
+
+For your own CSV, replace `synthetic.csv` below. Use `PATNO` for participant IDs, `COHORT`
+for class labels and optionally `EVENT_ID` for visits. PIE excludes both IDs from the predictors.
+Use complete numeric predictors and remove any columns that reveal the answer.
+
+```bash
+uv pip install --python .venv/bin/python endgame-ml==1.3.2 matplotlib seaborn xgboost-cpu lightgbm catboost
+.venv/bin/python pie/classification_report.py --input-csv-path synthetic.csv \
+  --target-column COHORT --use-feature-selection --output-dir output/study
+```
+
+- **[PIE summary](documentation/classifier.md)** · Open `output/study/classification_report.html`
+  to compare models and check the selected model's performance on held-out participants.
+- **Interactive Endgame report** · Open `output/study/plots/endgame_report.html` to explore
+  classification errors, calibration and the trade-off between precision and recall.
+
+In this example, PIE held out **300 synthetic participants** for testing. The confusion matrix
+shows 25 people from Group A assigned to Group B and 30 from Group B assigned to Group A.
+
+![Endgame confusion matrix with 245 correct predictions out of 300 and the ROC curve for the two synthetic groups](assets/screenshots/endgame-performance.png)
+
+Raising the threshold makes the model less likely to assign someone to Group B. In the chart
+below, recall falls as the model misses more members of that group.
+
+![Endgame threshold analysis and per-class metrics for synthetic groups A and B](assets/screenshots/endgame-threshold.png)
+
+#### Train a classifier on PPMI data
+
+For a raw PPMI download, the [full pipeline](documentation/pipeline.md) combines
+[table reduction](documentation/data_reducer.md), [feature engineering](documentation/feature_engineer.md),
+[feature selection](documentation/feature_selector.md) and classification. It requires Python 3.10 or later. Review the
+[leakage exclusions](config/leakage_features.txt) for your prediction target before training.
 
 > **Compatibility** · The [public PIE-clean revision](https://github.com/MJFF-ResearchCommunity/PIE-clean/tree/f38ceea71979930ed3522f6def963d9f99616668)
 > exports `ALL_MODALITIES` but lacks `KNOWN_MODALITIES`, which the pipeline imports. The command
-> below requires a version that exports both. The viewer, imaging and statistics examples
-> above run independently of PIE-clean.
+> below requires a version that exports both. The direct PPMI import works with the public
+> revision. The CSV classifier runs independently of PIE-clean.
 
 ```bash
 uv pip install --python .venv/bin/python -r requirements.txt -e .
@@ -178,20 +316,13 @@ uv pip install --python .venv/bin/python -r requirements.txt -e .
 Add `--imaging-features Imaging/derived/fastsurfer_idps.csv` to include imaging features.
 Open `output/cohort/pipeline_report.html` to review the stages, model comparison and held-out scores.
 
-<details>
-<summary>Example classification report using synthetic data</summary>
-
-![Training-set model comparison with the selected classifier highlighted](assets/screenshots/classification_report_leaderboard.png)
-![Feature importance scores from the synthetic classification example](assets/screenshots/classification_report_features.png)
-
-</details>
-
 [Pipeline options and outputs](documentation/pipeline.md) · [Classification notebook](walkthroughs/basic_classification.ipynb)
 
 ## Check the evidence
 
-Choose a measure for the question you intend to ask. Two examples from PIE's validation work illustrate why.
-
+- **Time to diagnosis** · PIE's [survival study](documentation/preregistration_survival_positive_control.md)
+  used the interval between the last visit without a diagnosis and the first visit with one.
+  The model also accounted for deaths during follow-up.
 - **Change over time** · Regional T1 volumes can pass checks on individual scans while changes
   between visits remain uncertain. In PIE's [longitudinal study](documentation/imaging.md#longitudinal-t1-manifestt1_visits),
   the hippocampus met the prespecified criteria and the lateral ventricles failed two.
